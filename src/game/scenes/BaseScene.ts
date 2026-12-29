@@ -89,7 +89,7 @@ export abstract class BaseScene extends Phaser.Scene {
   /** 遊び方を重ねて出す。keywords なら言葉の説明も付ける */
   protected openHelp(lines: readonly string[], keywords = false): void {
     const rows: [string, number][] = lines.map((s) => [s, C.ink]);
-    if (keywords) for (const k of ['block', 'weak', 'thorns'] as const) rows.push([`${t(k)}：${t(`${k}.about`)}`, C.block]);
+    if (keywords) for (const k of ['block', 'weak', 'thorns'] as const) rows.push([t('keywordLine', { name: t(k), about: t(`${k}.about`) }), C.block]);
     this.openOverlay(() => {
       const h = 260 + rows.length * 84;
       const top = (H - h) / 2;

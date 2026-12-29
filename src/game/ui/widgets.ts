@@ -52,7 +52,8 @@ export function effectLines(k: GearId, tune: Tune, style: StyleId | null): strin
 /** 効果と耐久を並べた説明。効果が3つある物は、耐久を次の行にする */
 export function gearAbout(k: GearId, tune: Tune, style: StyleId | null, durability: string): string {
   const lines = effectLines(k, tune, style);
-  return lines.join('　') + (lines.length > 2 ? '\n' : '　') + durability;
+  const row = (list: string[]) => list.reduce((a, b) => (a ? t('join.items', { a, b }) : b), '');
+  return lines.length > 2 ? `${row(lines)}\n${durability}` : row([...lines, durability]);
 }
 
 export function styleAbout(style: StyleId, { style: s }: Tune): string {

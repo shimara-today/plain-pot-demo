@@ -79,7 +79,7 @@ export class Camp extends BaseScene {
       const spare = repairCost(run) === 1 && picked[0] === k;
       const on = left[k] > 0 && picked.length < 2 && !spare;
       const tile = new Tile(this, { id: `mat_${k}`, x: PAD + 200 + i * 340, y: 590, w: 310, h: 150, onTap: on ? () => this.pick(k) : null });
-      tile.add([art(this, -70, 0, `mat_${k}`, 100), label(this, 20, 0, `×${left[k]}`, { size: 60 })]);
+      tile.add([art(this, -70, 0, `mat_${k}`, 100), label(this, 20, 0, t('times', { n: left[k] }), { size: 60 })]);
       tile.setAlpha(on ? 1 : 0.45);
     });
 
@@ -126,7 +126,8 @@ export class Camp extends BaseScene {
   private helpLines(): string[] {
     const n = repairCost(this.run);
     const bonus = this.run.tune.repairBonus;
-    const first = t(n > 1 ? 'help.camp.repairSame' : 'help.camp.repairOne', { n }) + (bonus ? t('help.camp.bonus', { n: bonus }) : '');
+    const repair = t(n > 1 ? 'help.camp.repairSame' : 'help.camp.repairOne', { n });
+    const first = bonus ? t('join.sentences', { a: repair, b: t('help.camp.bonus', { n: bonus }) }) : repair;
     const release = this.run.tune.discardHeal ? [t('help.camp.release')] : [];
     return [first, t('help.camp.reforge'), t('help.camp.craft'), t('help.camp.edit'), ...release, t('help.camp.keep')];
   }

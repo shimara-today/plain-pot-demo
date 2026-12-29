@@ -42,7 +42,7 @@ export class Battle extends BaseScene {
     const b = run.battle!;
     if (!alive(b).some((e) => e.id === this.target)) this.target = alive(b)[0]?.id ?? 0;
 
-    label(this, PAD, 84, `${t('stewOf', { n: run.stew })}　${t('fightOf', { n: run.fight, all: run.path.length })}`, { display: true, size: 46 });
+    label(this, PAD, 84, t('join.items', { a: t('stewOf', { n: run.stew }), b: t('fightOf', { n: run.fight, all: run.path.length }) }), { display: true, size: 46 });
     label(this, PAD + 510, 86, t('turn', { n: b.turn }), { color: C.mut });
     this.relicStrip(780, 84, run.relics);
     matRow(this, 1050, 84, run.mats);

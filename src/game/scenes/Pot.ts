@@ -29,7 +29,7 @@ export class Pot extends BaseScene {
     this.backButton(t('toTitle'));
     label(this, W / 2, 84, t(run.win ? 'potWin' : 'potLose'), { display: true, size: 76, ox: 0.5, color: run.win ? C.ok : C.hot });
     label(this, W / 2, 176, t(run.win ? 'potWinNote' : 'potLoseNote'), { ox: 0.5, size: 44 });
-    label(this, W / 2, 232, t('potTitle') + '　' + t('pot.rest'), { ox: 0.5, color: C.mut });
+    label(this, W / 2, 232, t('join.items', { a: t('potTitle'), b: t('pot.rest') }), { ox: 0.5, color: C.mut });
 
     MAT_IDS.forEach((k, i) => {
       const x = W / 2 + (i - 1) * 520;

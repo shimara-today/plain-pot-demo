@@ -1,9 +1,9 @@
-import { globSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { readTexts } from './textsCsv.ts';
 
 /** 画面に出る可能性のある文字：文章、仮素材の1文字、英数字と記号 */
 export function usedChars(): Set<string> {
-  const files = [...globSync('src/i18n/**/*.ts'), 'src/assets/manifest.ts'];
   const ascii = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i));
-  const text = files.map((f) => readFileSync(f, 'utf8')).join('');
+  const text = readTexts().map((r) => r.ja + r.en).join('') + readFileSync('src/assets/manifest.ts', 'utf8');
   return new Set([...ascii, ...text].filter((c) => c >= ' '));
 }

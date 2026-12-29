@@ -1,6 +1,5 @@
-/** 監修用の文章の一覧を docs/TEXTS.md に書き出す */
-import { writeFileSync } from 'node:fs';
-import { textsDoc } from './textsDoc.ts';
+/** 文章のCSVから src/i18n/texts.gen.ts を作る */
+import { generateTexts } from './textsCsv.ts';
 
-writeFileSync('docs/TEXTS.md', textsDoc());
-console.log('docs/TEXTS.md を作りました');
+generateTexts();
+console.log('src/i18n/texts.gen.ts を作りました');

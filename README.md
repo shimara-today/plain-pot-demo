@@ -11,8 +11,8 @@ npm install
 npm run dev        # 開発用。表示されたURLを開く
 npm run check      # 型検査、テスト、ビルド
 npm run simulate   # 自動プレイで勝率を測る（打ち方ごと、流儀ごと）
-npm run texts      # 画面の文章の一覧（docs/TEXTS.md）を作り直す
-npm run fonts      # 文章の文字が変わったら、フォントを作り直す
+npm run texts      # 文章のCSVを直した後に。調べて、フォントも作り直す
+npm run fonts      # 仮素材の文字が変わったら、フォントを作り直す
 npm run build && npm run e2e   # 実ブラウザで最初から最後まで遊ぶ検査
 ```
 
@@ -26,16 +26,29 @@ npm run build && npm run e2e   # 実ブラウザで最初から最後まで遊�
 
 ## 文章を直す
 
-画面の文章は `src/i18n/ja/` にある。用語（`terms.ts`）、効果と遊び方（`rules.ts`）、ボタンや見出し（`ui.ts`）、物語文（`story.ts`）に分かれている。
+画面の文章は `src/i18n/texts/` の4つのCSVにある。CSVが監修の一覧も兼ねる。
 
-- 文章の中の `[block]` は用語、`{n}` は数が入る場所。用語は `terms.ts` を直すと、全部に効く
-- 監修が済んだ文は、3つ目の値を `true` にする
-- 直した後は `npm run texts` と `npm run fonts`。`npm test` が、言葉のぶれと一覧の古さを調べる
+| ファイル | 中身 |
+|---|---|
+| `terms.csv` | 用語とその説明。装備、敵、レリックの名前。言葉の決まりは [docs/TERMS.md](docs/TERMS.md) |
+| `rules.csv` | 効果と遊び方の説明。数値の意味は正確に書く |
+| `ui.csv` | ボタン、見出し、数の表示 |
+| `story.csv` | 物語の文。調子はここで整える。「狩り」はこの中だけで使える |
+
+列は「名前、使う場面、ja、ja監修、en、en監修」。
+
+- 直すのは ja と en の列。名前は変えない（コードが使う）
+- 監修が済んだら、監修の列に `済` と書く
+- `[block]` は用語、`{n}` は数が入る場所。用語は `terms.csv` を直すと、全部に効く
+- セルの中の改行は、画面でも改行になる
+- 表計算ソフトは LibreOffice か Google スプレッドシートが安全。文字コードは UTF-8、区切りはカンマ
+- 英語の列は、まだ画面に出ない（言語の切り替えは M4）
+
+`npm run dev` の間は、保存するとすぐ画面に出る。直し終わったら `npm run texts`（フォントも作り直す）。`npm test` は、言葉のぶれとCSVの形を調べる。
 
 ## 文書
 
 - [docs/TERMS.md](docs/TERMS.md)：用語表
-- [docs/TEXTS.md](docs/TEXTS.md)：画面の文章の一覧（監修用）
 - [docs/BALANCE.md](docs/BALANCE.md)：自動プレイの勝率の記録
 - [docs/PLAYTEST.md](docs/PLAYTEST.md)：デバッグ画面の使い方と、確かめる点
 - [docs/ASSETS.md](docs/ASSETS.md)：必要な絵の一覧
