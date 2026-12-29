@@ -79,18 +79,18 @@
 
 | ファイル | 絵 | 作者 | ライセンス | 入手元 |
 |---|---|---|---|---|
-| `relics/fang1.png` | 牙の首飾り | | | |
-| `relics/fang2.png` | 血を吸う牙 | | | |
-| `relics/fang3.png` | 竜の牙 | | | |
-| `relics/hide1.png` | 毛皮の胴着 | | | |
-| `relics/hide2.png` | 狩人の革袋 | | | |
-| `relics/hide3.png` | 鱗の外套 | | | |
-| `relics/core1.png` | 火種 | | | |
-| `relics/core2.png` | 熾火の輪 | | | |
-| `relics/core3.png` | 心臓炉 | | | |
-| `relics/mix1.png` | 継ぎはぎ人形 | | | |
-| `relics/mix2.png` | 錬金術師の匙 | | | |
-| `relics/mix3.png` | 賢者の石 | | | |
+| `relics/fang1.png` | 牙の佃煮 | | | |
+| `relics/fang2.png` | 血の腸詰め | | | |
+| `relics/fang3.png` | 竜牙酒 | | | |
+| `relics/hide1.png` | 皮の煮こごり | | | |
+| `relics/hide2.png` | 狩人の弁当 | | | |
+| `relics/hide3.png` | 鱗の軟膏 | | | |
+| `relics/core1.png` | 火種飴 | | | |
+| `relics/core2.png` | 熾火の燻製 | | | |
+| `relics/core3.png` | 心臓の丸煮 | | | |
+| `relics/mix1.png` | ごった煮 | | | |
+| `relics/mix2.png` | 錬金術師の隠し味 | | | |
+| `relics/mix3.png` | 賢者の丸薬 | | | |
 
 ### 背景（1920×1080、透過なし）
 

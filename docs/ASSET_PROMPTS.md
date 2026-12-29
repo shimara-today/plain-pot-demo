@@ -110,18 +110,18 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 
 | ファイル | キー | 系統と★ | 被写体 |
 |---|---|---|---|
-| `relics/fang1.png` | `relic_fang1` | 牙1 | `A simple cord necklace strung with three ivory fangs.` |
-| `relics/fang2.png` | `relic_fang2` | 牙2 | `A curved ivory fang dripping dark red, mounted in a small silver cap.` |
-| `relics/fang3.png` | `relic_fang3` | 牙3 | `A massive dragon fang bound with ornate gold bands, radiating a pale golden aura.` |
-| `relics/hide1.png` | `relic_hide1` | 皮1 | `A thick brown fur vest.` |
-| `relics/hide2.png` | `relic_hide2` | 皮2 | `A bulging stitched leather pouch with a drawstring, a fang peeking out.` |
-| `relics/hide3.png` | `relic_hide3` | 皮3 | `A hooded cloak made of overlapping bronze brown scales with an ornate clasp, faint glow.` |
-| `relics/core1.png` | `relic_core1` | 核1 | `A tiny glowing ember resting in a small clay cup.` |
-| `relics/core2.png` | `relic_core2` | 核2 | `An iron ring inlaid with smoldering red orange embers.` |
-| `relics/core3.png` | `relic_core3` | 核3 | `A heart shaped iron furnace with an intense red fire beating inside, ornate gold pipes, radiant glow.` |
-| `relics/mix1.png` | `relic_mix1` | 混ざり1 | ★ `A small patchwork doll stitched from lavender and brown scraps, button eyes.` |
-| `relics/mix2.png` | `relic_mix2` | 混ざり2 | ★ `An alchemist's long silver spoon holding a swirling lavender liquid, small rune-like ornaments without letters.` |
-| `relics/mix3.png` | `relic_mix3` | 混ざり3 | ★ `A floating faceted philosopher's stone shifting between lavender, gold and red, radiant halo.` |
+| `relics/fang1.png` | `relic_fang1` | 牙1 | `A small wooden bowl of dark glazed simmered fangs, glossy soy brown sauce.` |
+| `relics/fang2.png` | `relic_fang2` | 牙2 | `A coiled dark red blood sausage tied with twine, two small fangs poking out.` |
+| `relics/fang3.png` | `relic_fang3` | 牙3 | `A squat ceramic liquor bottle with a whole dragon fang steeping inside pale golden liquid, faint golden aura.` |
+| `relics/hide1.png` | `relic_hide1` | 皮1 | `A wobbly amber block of aspic jelly with slivers of hide set inside, on a small plate.` |
+| `relics/hide2.png` | `relic_hide2` | 皮2 | `A hunter's lunch box of woven bamboo, tied with a leather strap, rice balls and dried meat inside.` |
+| `relics/hide3.png` | `relic_hide3` | 皮3 | `A round ceramic jar of green bronze ointment with a few scales pressed into the lid, faint glow.` |
+| `relics/core1.png` | `relic_core1` | 核1 | `A glowing red orange hard candy on a small wooden stick, warm inner light.` |
+| `relics/core2.png` | `relic_core2` | 核2 | `Dark smoked meat strips hanging from an iron ring over glowing embers.` |
+| `relics/core3.png` | `relic_core3` | 核3 | `A heart shaped red stew bubbling in a tiny iron pot, intense inner fire, radiant glow.` |
+| `relics/mix1.png` | `relic_mix1` | 混ざり1 | ★ `A clay pot overflowing with a mixed hotchpotch stew of odd ingredients, lavender steam.` |
+| `relics/mix2.png` | `relic_mix2` | 混ざり2 | ★ `An alchemist's silver spoon holding a drop of swirling lavender seasoning, small rune-like ornaments without letters.` |
+| `relics/mix3.png` | `relic_mix3` | 混ざり3 | ★ `A single faceted round medicine pill shifting between lavender, gold and red, radiant halo.` |
 
 ### 流儀の印（256×256）
 
