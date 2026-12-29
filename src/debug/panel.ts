@@ -150,7 +150,7 @@ export function mountDebug(game: Phaser.Game): void {
         row('', ...GEAR_COLUMNS.map(([, name]) => name)),
         ...GEAR_IDS.map((g) =>
           row(
-            t.gear[g],
+            t(`gear.${g}`),
             ...GEAR_COLUMNS.map(([c]) =>
               g === 'fist' && c === 'd' ? '壊れない' : num(`${g}_${c}`, tune.gear[g][c], DEFAULT_TUNE.gear[g][c], (x, n) => (x.gear[g][c] = n)),
             ),
@@ -216,7 +216,7 @@ export function mountDebug(game: Phaser.Game): void {
     const hero = run.heroes[0]!;
     const inBattle = run.phase === 'battle';
     const enemyOptions = [...LEVELS.flat(), ...Object.keys(ENEMIES).map((k) => [k as EnemyId])]
-      .map((g): [string, string] => [g.join('+'), g.map((k) => t.enemy[k]).join('＋')])
+      .map((g): [string, string] => [g.join('+'), g.map((k) => t(`enemy.${k}`)).join('＋')])
       .filter(([v], i, all) => all.findIndex(([w]) => w === v) === i);
     const goTo = (n: number) => {
       run.fight = n - 1;
@@ -225,7 +225,7 @@ export function mountDebug(game: Phaser.Game): void {
     };
     const [fight, jump] = pick(
       'fight',
-      run.path.map((g, i) => [`${i + 1}`, `${i + 1}戦目　${g.map((k) => t.enemy[k]).join('＋')}`]),
+      run.path.map((g, i) => [`${i + 1}`, `${i + 1}戦目　${g.map((k) => t(`enemy.${k}`)).join('＋')}`]),
       button('移る', () => change(() => goTo(Number(fight.value)))),
     );
     fight.value = `${run.fight}`;
@@ -242,7 +242,7 @@ export function mountDebug(game: Phaser.Game): void {
     );
     const [gear, add] = pick(
       'gear',
-      GEAR_IDS.filter((k) => k !== 'fist').map((k) => [k, t.gear[k]]),
+      GEAR_IDS.filter((k) => k !== 'fist').map((k) => [k, t(`gear.${k}`)]),
       button('足す', () => change(() => run.gear.push(makeGear(run, gear.value as GearId, true))), run.gear.length >= GEAR_SLOTS),
     );
     const finish = (win: boolean) => () =>
@@ -264,13 +264,13 @@ export function mountDebug(game: Phaser.Game): void {
       el('div', {}, fight, ' ', jump),
       el('div', {}, enemy, ' ', meet),
       el('div', {}, '体力 ', number('hp', hero.hp, (n) => change(() => (hero.hp = Math.min(hero.max, Math.max(1, Math.round(n)))))), ` / ${hero.max}`),
-      el('div', {}, ...MAT_IDS.map((k) => el('label', {}, `${t.mat[k]} `, number(`mat_${k}`, run.mats[k], (n) => change(() => (run.mats[k] = Math.max(0, Math.round(n)))))))),
+      el('div', {}, ...MAT_IDS.map((k) => el('label', {}, `${t(`mat.${k}`)} `, number(`mat_${k}`, run.mats[k], (n) => change(() => (run.mats[k] = Math.max(0, Math.round(n)))))))),
       el('h2', { textContent: '持っている装備' }),
       el(
         'table', {},
         ...run.gear.map((g, i) =>
           row(
-            t.gear[g.k],
+            t(`gear.${g.k}`),
             el('span', {}, '耐久 ', number(`d${i}`, g.d, (n) => change(() => (g.d = Math.min(g.max, Math.max(0, Math.round(n))))))),
             el('span', {}, '最大 ', number(`max${i}`, g.max, (n) => change(() => {
               g.max = Math.max(1, Math.round(n));
@@ -284,7 +284,7 @@ export function mountDebug(game: Phaser.Game): void {
       el('h2', { textContent: `レリック（${RELIC_SLOTS}つまで）` }),
       ...RELIC_IDS.map((id) => {
         const on = run.relics.includes(id);
-        const [name, text] = t.relic[id];
+        const [name, text] = [t(`relic.${id}`), t(`relic.${id}.about`)];
         const check = el('input', { type: 'checkbox', name: id, checked: on, disabled: !on && run.relics.length >= RELIC_SLOTS, onchange: setRelic(id, !on) });
         return el('div', {}, el('label', {}, check, ` ${name} `, el('small', { textContent: text })));
       }),

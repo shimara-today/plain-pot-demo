@@ -75,23 +75,23 @@ export class EventPlayer {
         v.setHp(e.hp);
         v.setStatus(e.guard, 0);
         this.shake(v.body);
-        this.pop(v.tile.x, v.tile.y - 40, e.dmg ? `${e.dmg}` : t.blocked, e.dmg ? C.ink : C.block);
+        this.pop(v.tile.x, v.tile.y - 40, e.dmg ? `${e.dmg}` : t('blocked'), e.dmg ? C.ink : C.block);
         if (!e.hp) scene.tweens.add({ targets: v.tile, alpha: 0.3, duration: 200 });
         return this.wait(230);
       }
       case 'block':
         stage.setBlock(e.block);
-        this.pop(stage.hero.x + 610, stage.hero.y, t.block(e.amount), C.block, 60);
+        this.pop(stage.hero.x + 610, stage.hero.y, t('blockN', { n: e.amount }), C.block, 60);
         return this.wait(200);
       case 'heal':
         if (!e.amount) return;
         stage.setHp(e.hp);
-        this.pop(stage.hero.x - 160, stage.hero.y - 30, t.heal(e.amount), C.ok);
+        this.pop(stage.hero.x - 160, stage.hero.y - 30, t('healed', { n: e.amount }), C.ok);
         return this.wait(200);
       case 'gearBroke': {
         const card = stage.card(e.gearId);
         if (card) {
-          this.pop(card.x, card.y - 60, t.broken, C.hot, 60);
+          this.pop(card.x, card.y - 60, t('broken'), C.hot, 60);
           this.shake(card);
           scene.tweens.add({ targets: card, alpha: 0.45, duration: 200 });
         }
@@ -106,36 +106,36 @@ export class EventPlayer {
         if (e.dmg) {
           this.pop(stage.hero.x, stage.hero.y - 30, `-${e.dmg}`, C.hot);
           scene.cameras.main.shake(120, Math.min(0.012, 0.002 + e.dmg * 0.0007));
-        } else this.pop(stage.hero.x, stage.hero.y - 30, t.blocked, C.block, 60);
+        } else this.pop(stage.hero.x, stage.hero.y - 30, t('blocked'), C.block, 60);
         return this.wait(260);
       }
       case 'weaken': {
         const v = stage.enemy(e.enemyId);
         v.setStatus(0, e.amount);
-        this.pop(v.tile.x, v.tile.y - 40, t.weakened(e.amount), C.block, 60);
+        this.pop(v.tile.x, v.tile.y - 40, t('weakened', { n: e.amount }), C.block, 60);
         return this.wait(300);
       }
       case 'enemyGuard': {
         const v = stage.enemy(e.enemyId);
         v.setStatus(e.amount, 0);
-        this.pop(v.tile.x, v.tile.y - 40, t.guard(e.amount), C.block, 60);
+        this.pop(v.tile.x, v.tile.y - 40, t('guard', { v: e.amount }), C.block, 60);
         return this.wait(250);
       }
       case 'enemyCharge': {
         const v = stage.enemy(e.enemyId);
-        this.pop(v.tile.x, v.tile.y - 40, t.charge, C.hot, 60);
+        this.pop(v.tile.x, v.tile.y - 40, t('charge'), C.hot, 60);
         return this.wait(250);
       }
       case 'revive':
         stage.setHp(e.hp);
-        this.pop(stage.hero.x + 200, stage.hero.y - 40, t.revive, C.ok, 60);
+        this.pop(stage.hero.x + 200, stage.hero.y - 40, t('revive'), C.ok, 60);
         return this.wait(500);
       case 'win':
         stage.setHp(e.hp);
-        this.pop(W / 2, H / 2 - 120, t.won, C.ok, 130);
+        this.pop(W / 2, H / 2 - 120, t('won'), C.ok, 130);
         return this.wait(650);
       case 'lose':
-        this.pop(W / 2, H / 2 - 120, t.lost, C.hot, 130);
+        this.pop(W / 2, H / 2 - 120, t('lost'), C.hot, 130);
         return this.wait(900);
       case 'battleStart':
       case 'repaired':

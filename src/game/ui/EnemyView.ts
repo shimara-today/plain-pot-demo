@@ -38,10 +38,10 @@ export class EnemyView {
     this.hpText = label(scene, 220, 104, `${e.hp}/${e.max}`, { ox: 1 });
     this.guard = new Chip(scene, -110, 200, 'block');
     this.weak = new Chip(scene, 110, 200, 'weak');
-    this.tile.add([this.body, label(scene, -220, 104, t.enemy[e.k], { size: 44 }), this.hpText, this.bar, this.guard, this.weak]);
+    this.tile.add([this.body, label(scene, -220, 104, t(`enemy.${e.k}`), { size: 44 }), this.hpText, this.bar, this.guard, this.weak]);
     this.setStatus(e.guard, e.weak);
     if (live) {
-      const text = intent.t === 'attack' ? t.attack(intent.v) : intent.t === 'guard' ? t.guard(intent.v) : t.charge;
+      const text = intent.t === 'attack' ? t('attack', { v: intent.v }) : intent.t === 'guard' ? t('guard', { v: intent.v }) : t('charge');
       const color = intent.t === 'attack' && intent.v > 0 ? C.danger : C.deep;
       this.tile.add([box(scene, 0, -190, 300, 72, color, 20), label(scene, 0, -190, text, { ox: 0.5, size: 46 })]);
     } else this.tile.setAlpha(0.3);

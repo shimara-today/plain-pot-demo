@@ -42,12 +42,12 @@ export class Battle extends BaseScene {
     const b = run.battle!;
     if (!alive(b).some((e) => e.id === this.target)) this.target = alive(b)[0]?.id ?? 0;
 
-    label(this, PAD, 84, `${t.stewNo(run.stew)}　${t.fightOf(run.fight, run.path.length)}`, { display: true, size: 46 });
-    label(this, PAD + 510, 86, t.turn(b.turn), { color: C.mut });
+    label(this, PAD, 84, `${t('stewOf', { n: run.stew })}　${t('fightOf', { n: run.fight, all: run.path.length })}`, { display: true, size: 46 });
+    label(this, PAD + 510, 86, t('turn', { n: b.turn }), { color: C.mut });
     this.relicStrip(780, 84, run.relics);
     matRow(this, 1050, 84, run.mats);
-    this.helpButton(1530, 84, () => this.openHelp(t.helpBattle, true));
-    this.backButton(t.toTitle);
+    this.helpButton(1530, 84, () => this.openHelp([t('help.battle1'), t('help.battle2')], true));
+    this.backButton(t('toTitle'));
 
     this.views.clear();
     const gap = 60;
@@ -60,7 +60,7 @@ export class Battle extends BaseScene {
     const hero = run.heroes[0]!;
     const y = 680;
     art(this, PAD + 40, y, 'hero', 72);
-    const hpText = label(this, PAD + 100, y - 4, t.hp(hero.hp, hero.max), { size: 46 });
+    const hpText = label(this, PAD + 100, y - 4, t('hpOf', { hp: hero.hp, max: hero.max }), { size: 46 });
     const bar = new HpBar(this, PAD + 440, y, 460, hero.hp, hero.max, C.ok);
     const block = new Chip(this, PAD + 1020, y, 'block');
 
@@ -77,7 +77,7 @@ export class Battle extends BaseScene {
       card: (id: number) => this.cards.get(id),
       hero: { x: PAD + 670, y },
       setHp: (hp: number) => {
-        hpText.setText(t.hp(hp, hero.max));
+        hpText.setText(t('hpOf', { hp, max: hero.max }));
         bar.set(hp, hero.max);
       },
       setBlock: (n: number) => block.show(n),

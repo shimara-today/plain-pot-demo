@@ -4,6 +4,8 @@
   node_modules/phaser/skills/ の該当する SKILL.md を読む
 - src/core は Phaser、DOM、保存、Math.random を使わない
 - 数値は src/core/data（変えて試す値は tune.ts）、文章は src/i18n（デバッグ画面だけは src/debug）、素材は src/assets/manifest.ts に置く
+- 用語は docs/TERMS.md にそろえる。画面の文章は src/i18n/ja の4ファイルに分けて置き、足したら npm run texts で一覧を作り直す
+- 文章は「監修済み」の印が true の物を勝手に変えない
 - 文章や仮素材の文字を変えたら npm run fonts でフォントを作り直す
 - 変更後は npm run check（型検査、テスト、ビルド）を通す
 - 画面を変えたら npm run e2e（通しプレイと画面の撮影）も通す

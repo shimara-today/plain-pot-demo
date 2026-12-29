@@ -39,10 +39,10 @@ export class HpBar extends Phaser.GameObjects.Container {
 export function effectLines(k: GearId, tune: Tune): string[] {
   const g = tune.gear[k];
   return [
-    g.atk && t.effAtk(g.atk),
-    g.all && t.effAll(g.all),
-    g.heal && t.effHeal(g.heal),
-    g.block && t.effBlock(g.block),
+    g.atk && t('eff.atk', { n: g.atk }),
+    g.all && t('eff.all', { n: g.all }),
+    g.heal && t('eff.heal', { n: g.heal }),
+    g.block && t('eff.block', { n: g.block }),
   ].filter((s): s is string => !!s);
 }
 
@@ -80,16 +80,16 @@ export function gearCard(
     onTap: o.onTap,
   });
   if (!k) {
-    tile.add(label(scene, 0, 0, t.emptySlot, { ox: 0.5, color: C.line }));
+    tile.add(label(scene, 0, 0, t('emptySlot'), { ox: 0.5, color: C.line }));
     return tile;
   }
-  const lines = broken ? [t.broken] : effectLines(k, o.tune);
+  const lines = broken ? [t('broken')] : effectLines(k, o.tune);
   tile.add([
     art(scene, 0, -96, `gear_${k}`, 104),
-    label(scene, 0, -14, t.gear[k], { ox: 0.5, size: 42 }),
+    label(scene, 0, -14, t(`gear.${k}`), { ox: 0.5, size: 42 }),
     label(scene, 0, lines.length > 1 ? 58 : 44, lines.join('\n'), { ox: 0.5, color: C.mut, align: 'center' }).setLineSpacing(-8),
   ]);
-  if (!broken && o.tune.gear[k].block && o.onTap) bindTip(scene, tile, t.keyword.block);
+  if (!broken && o.tune.gear[k].block && o.onTap) bindTip(scene, tile, [t('block'), t('block.about')]);
   if (o.g) tile.add(pips(scene, 136, o.g, CARD_W - 40));
   if (o.hint) tile.add(label(scene, -CARD_W / 2 + 16, -CARD_H / 2 + 34, o.hint, { color: C.mut }));
   return tile.setAlpha(o.dim ? 0.45 : 1);
@@ -111,7 +111,7 @@ export function matTokens(scene: Phaser.Scene, x: number, y: number, list: reado
 
 /** 「牙系」と星の数。星はフォントにないので図形で描く。x は左端 */
 export function relicKind(scene: Phaser.Scene, x: number, y: number, series: Series, rank: number, color: number): Phaser.GameObjects.Container {
-  const name = label(scene, 0, 0, t.relicKind(t.series[series]), { color });
+  const name = label(scene, 0, 0, t('relicKind', { series: t(`series.${series}`) }), { color });
   const stars = Array.from({ length: rank }, (_, i) => scene.add.star(name.width + 32 + i * 42, 0, 5, 9, 20, color));
   return scene.add.container(x, y, [name, ...stars]);
 }

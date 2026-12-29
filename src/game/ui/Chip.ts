@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { t } from '../../i18n/index.ts';
-import type { Keyword } from '../../i18n/ja.ts';
 import { C, box, label } from '../theme.ts';
 import { bindTip } from './tip.ts';
+
+export type Keyword = 'block' | 'weak';
 
 /** 印の形。左上を 0,0 とした点の並び */
 const SHAPE: Record<Keyword, [points: number[], color: number]> = {
@@ -24,7 +25,7 @@ export class Chip extends Phaser.GameObjects.Container {
     // 見た目より縦に大きくして、指でも押せるようにする
     this.setSize(200, 90).setInteractive();
     scene.add.existing(this);
-    bindTip(scene, this, t.keyword[kind], true);
+    bindTip(scene, this, [t(kind), t(`${kind}.about`)], true);
     this.show(0);
   }
 

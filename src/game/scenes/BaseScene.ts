@@ -72,7 +72,7 @@ export abstract class BaseScene extends Phaser.Scene {
     this.setMark(`${this.scene.key}:${this.mark()}${this.overlay ? '?' : ''}`);
   }
 
-  protected backButton(text = t.back): void {
+  protected backButton(text = t('back')): void {
     button(this, { id: 'back', x: W - PAD - 130, y: 84, w: 260, h: 130, text, onTap: () => this.back() });
   }
 
@@ -89,19 +89,19 @@ export abstract class BaseScene extends Phaser.Scene {
   /** 遊び方を重ねて出す。keywords なら言葉の説明も付ける */
   protected openHelp(lines: readonly string[], keywords = false): void {
     const rows: [string, number][] = lines.map((s) => [s, C.ink]);
-    if (keywords) for (const [name, text] of Object.values(t.keyword)) rows.push([`${name}：${text}`, C.block]);
+    if (keywords) for (const k of ['block', 'weak'] as const) rows.push([`${t(k)}：${t(`${k}.about`)}`, C.block]);
     this.openOverlay(() => {
       const h = 260 + rows.length * 84;
       const top = (H - h) / 2;
       panel(this, 160, top, W - 320, h);
-      label(this, W / 2, top + 76, t.howto, { display: true, size: 56, ox: 0.5 });
+      label(this, W / 2, top + 76, t('howto'), { display: true, size: 56, ox: 0.5 });
       rows.forEach(([s, color], i) => label(this, 230, top + 180 + i * 84, s, { size: 44, color }));
-      label(this, W / 2, top + h - 48, t.closeHint, { ox: 0.5, color: C.mut });
+      label(this, W / 2, top + h - 48, t('closeHint'), { ox: 0.5, color: C.mut });
     });
   }
 
   protected helpButton(x: number, y: number, onTap: () => void): void {
-    button(this, { id: 'help', x, y, w: 130, h: 130, text: t.help, size: 56, onTap });
+    button(this, { id: 'help', x, y, w: 130, h: 130, text: t('help'), size: 56, onTap });
   }
 
   /** この煮で効いているレリックの絵。押すと効果を出す。x は左端 */
@@ -115,15 +115,15 @@ export abstract class BaseScene extends Phaser.Scene {
   private openRelics(relics: readonly RelicId[]): void {
     this.openOverlay(() => {
       panel(this, 260, 190, W - 520, 700);
-      label(this, W / 2, 266, t.relicsUsing, { display: true, size: 50, ox: 0.5 });
+      label(this, W / 2, 266, t('relicsUsing'), { display: true, size: 50, ox: 0.5 });
       relics.forEach((id, i) => {
-        const [name, text] = t.relic[id];
+        const [name, text] = [t(`relic.${id}`), t(`relic.${id}.about`)];
         const y = 400 + i * 160;
         art(this, 370, y, `relic_${id}`, 120);
         label(this, 460, y - 34, name, { size: 50 });
         label(this, 460, y + 34, text, { size: 44, color: C.mut });
       });
-      label(this, W / 2, 846, t.closeHint, { ox: 0.5, color: C.mut });
+      label(this, W / 2, 846, t('closeHint'), { ox: 0.5, color: C.mut });
     });
   }
 
