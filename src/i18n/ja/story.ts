@@ -3,6 +3,8 @@ import { e } from '../entry.ts';
 
 export const story = {
   start: e('狩りに出る', 'タイトルのボタン'),
+  enrage: e('怒り狂う！', '敵が後半の動きに変わる'),
+  carryNothing: e('持っていける装備はない', '引き継ぎの画面'),
   revive: e('起き上がった！', '賢者の石'),
   won: e('勝った！', '戦闘の終わり'),
   lost: e('力尽きた…', '戦闘の終わり'),

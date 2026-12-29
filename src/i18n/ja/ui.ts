@@ -23,6 +23,11 @@ export const ui = {
 
   blockN: e('[block] {n}', '戦闘の演出'),
   attack: e('攻撃 {v}', '敵の予告'),
+  attackTimes: e('攻撃 {v}×{n}', '敵の予告（連続攻撃）'),
+  biteOf: e('[bite] {v}', '敵の予告'),
+  threatenOf: e('[threaten] {v}', '敵の予告と演出'),
+  thornsUp: e('[thorns]+{n}', '戦闘の演出'),
+  bitten: e('かじられた', '戦闘の演出'),
   guard: e('守る {v}', '敵の予告と演出'),
   weakened: e('[weak] -{n}', '戦闘の演出'),
   broken: e('壊れた', '戦闘の演出、装備の札'),
@@ -31,8 +36,12 @@ export const ui = {
 
   campEmpty: e('素材を選んで入れる', '小釜'),
   campMore: e('もう1つ入れる', '小釜'),
-  campRepair: e('下から[repair]装備を選ぶ', '小釜'),
-  campCannotRepair: e('この素材で[repair]装備がない', '小釜'),
+  campRepair: e('下から装備を選ぶ\n緑は[repair]、青は[reforge]', '小釜'),
+  campCannotRepair: e('この素材で[repair]装備も、[reforge]装備もない', '小釜'),
+  reforgeButton: e('[reforge]', '小釜のボタンと、装備の札'),
+  reforgeTo: e('{from}を{to}に', '鍛え直しの見本'),
+  releaseHeal: e('捨てると[hp]+{n}', '装備の編集'),
+  swapHeal: e('入れ替えた装備の分、[hp]が戻る', '小釜'),
   campMake: e('{name}を作る', '小釜のボタン'),
   campReplace: e('枠がいっぱい\n下から入れ替える装備を選ぶ', '小釜'),
   durabilityMax: e('[durability]{max}', '装備の説明'),
@@ -54,6 +63,18 @@ export const ui = {
   relicOwned: e('すでに持っている', '結果'),
   stats: e('{turns}ターン　直した {repair}　作った {craft}　壊れた {broke}', '結果'),
 
+  resumePot: e('続きから\n{stew}煮目　[pot]', 'タイトル'),
+  styleTitle: e('[style]を選ぶ', '流儀の画面、タイトル'),
+  styleStart: e('この[style]で始める', '流儀の画面'),
+  styleGear: e('最初の装備', '流儀の画面'),
+  potTitle: e('[pot]素材を選ぶ', '煮込む画面'),
+  potConfirm: e('[pot]', '煮込む画面のボタン'),
+  minus: e('-', '煮込む画面'),
+  plus: e('+', '煮込む画面'),
+  carryTitle: e('[carry]装備を選ぶ', '引き継ぎの画面'),
+  carryCount: e('{k}/{n}つ', '引き継ぎの画面'),
+  carryHp: e('[hp] {from}から{to}へ', '引き継ぎの画面'),
+
   toFinal: e('成績を見る', '結果、タイトル'),
   finalStew: e('{n}煮目', '成績'),
   finalWin: e('成功', '成績'),
@@ -64,7 +85,6 @@ export const ui = {
 
   relicsNote: e('3つまで装備。次の[stew]から効く', 'レリックの画面'),
   relicsUsing: e('この[stew]で効いている[relic]', '戦闘、小釜'),
-  codexOnly: e('[codex]のみ', 'レリックの画面'),
   unknown: e('？？？', 'レリックの画面'),
   relicKind: e('{series}系', 'レリックの札'),
 };

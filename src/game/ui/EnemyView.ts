@@ -5,11 +5,27 @@ import { t } from '../../i18n/index.ts';
 import { C, box, label } from '../theme.ts';
 import { art } from './art.ts';
 import { Chip } from './Chip.ts';
+import { bindTip } from './tip.ts';
 import { Tile } from './Tile.ts';
 import { HpBar } from './widgets.ts';
 
 export const ENEMY_W = 560;
 export const ENEMY_H = 480;
+
+function intentText(a: Intent): string {
+  switch (a.t) {
+    case 'attack':
+      return a.times ? t('attackTimes', { v: a.v, n: a.times }) : t('attack', { v: a.v });
+    case 'bite':
+      return t('biteOf', { v: a.v });
+    case 'threaten':
+      return t('threatenOf', { v: a.v });
+    case 'guard':
+      return t('guard', { v: a.v });
+    case 'charge':
+      return t('charge');
+  }
+}
 
 export class EnemyView {
   readonly tile: Tile;
@@ -39,12 +55,24 @@ export class EnemyView {
     this.guard = new Chip(scene, -110, 200, 'block');
     this.weak = new Chip(scene, 110, 200, 'weak');
     this.tile.add([this.body, label(scene, -220, 104, t(`enemy.${e.k}`), { size: 44 }), this.hpText, this.bar, this.guard, this.weak]);
-    this.setStatus(e.guard, e.weak);
-    if (live) {
-      const text = intent.t === 'attack' ? t('attack', { v: intent.v }) : intent.t === 'guard' ? t('guard', { v: intent.v }) : t('charge');
-      const color = intent.t === 'attack' && intent.v > 0 ? C.danger : C.deep;
-      this.tile.add([box(scene, 0, -190, 300, 72, color, 20), label(scene, 0, -190, text, { ox: 0.5, size: 46 })]);
-    } else this.tile.setAlpha(0.3);
+    this.setGuard(e.guard);
+    this.setWeak(e.weak);
+    if (!live) {
+      this.tile.setAlpha(0.3);
+      return;
+    }
+    const harm = (intent.t === 'attack' || intent.t === 'bite') && intent.v > 0;
+    const next = scene.add.container(0, -190, [
+      box(scene, 0, 0, 320, 72, harm ? C.danger : C.deep, 20),
+      label(scene, 0, 0, intentText(intent), { ox: 0.5, size: 46 }),
+    ]);
+    this.tile.add(next);
+    // 攻撃と守り以外は、何が起きるかを説明する
+    if (intent.t === 'threaten' || intent.t === 'bite' || intent.t === 'charge') {
+      next.setSize(320, 90).setInteractive();
+      bindTip(scene, next, [t(intent.t), t(`${intent.t}.about`)], true);
+      next.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, onTap);
+    }
   }
 
   setHp(hp: number): void {
@@ -52,8 +80,11 @@ export class EnemyView {
     this.hpText.setText(`${hp}/${this.max}`);
   }
 
-  setStatus(guard: number, weak: number): void {
-    this.guard.show(guard);
-    this.weak.show(weak);
+  setGuard(n: number): void {
+    this.guard.show(n);
+  }
+
+  setWeak(n: number): void {
+    this.weak.show(n);
   }
 }

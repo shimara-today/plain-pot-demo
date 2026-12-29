@@ -2,6 +2,7 @@
 import { e } from '../entry.ts';
 
 export const rules = {
+  'help.title0': e('[course]の最初に[style]を選ぶ。', 'タイトルの遊び方'),
   'help.title1': e('装備を1つ使うと、敵も動く。使うたびに[durability]が減る。', 'タイトルの遊び方'),
   'help.title2': e('素材は[camp]で使うか、残して[cauldron]へ。残すほど良い[relic]が出る。', 'タイトルの遊び方'),
   'help.title3': e('7[fight]で1[stew]、3[stew]で1[course]。敵は[stew]ごとに強くなる。', 'タイトルの遊び方'),
@@ -12,8 +13,14 @@ export const rules = {
   'help.camp.repairOne': e('素材{n}つで装備を1つ[repair]。', '小釜の遊び方（素材が1つで済む時）'),
   'help.camp.bonus': e('最大[durability]も{n}増える。', '小釜の遊び方'),
   'help.camp.craft': e('違う素材2つで新しい装備を[craft]。', '小釜の遊び方'),
+  'help.camp.reforge': e('装備に合わない素材を同じ数使うと、[reforge]（別の装備に変わる。1回だけ）。', '小釜の遊び方'),
+  'help.camp.release': e('装備を捨てる、入れ替えると、残りの[durability]+1だけ[hp]が戻る。', '小釜の遊び方'),
   'help.camp.edit': e('素材を入れずに装備を押すと、並べ替えと、捨てることができる。', '小釜の遊び方'),
   'help.camp.keep': e('使わずに残した素材は、[stew]の最後に[cauldron]へ入る。', '小釜の遊び方'),
+
+  'pot.rest': e('入れなかった素材は消える。', '煮込む画面'),
+  'carry.note': e('最初の装備に加わる。[durability]はそのまま。', '引き継ぎの画面'),
+  'codex.about': e('前のコースで手に入れた。今は使えないが、[codex]に残っている。', '図鑑の印の説明'),
 
   'eff.atk': e('攻撃{n}', '装備の効果'),
   'eff.all': e('全体に{n}', '装備の効果'),

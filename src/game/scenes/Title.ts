@@ -18,28 +18,40 @@ export class Title extends BaseScene {
     label(this, W / 2, 200, t('title'), { display: true, size: 170, ox: 0.5 });
     if (progress.plays) label(this, W / 2, 350, t('record', { plays: progress.plays, wins: progress.wins }), { ox: 0.5, color: C.mut });
 
-    const go = (start: () => void) => () => {
-      start();
-      this.scene.start('Battle');
+    const openStyle = () => {
+      session.openCourse();
+      this.scene.start('Style');
     };
     const at = { y: 510, w: 540, h: 180, size: 52 };
     const left = { ...at, id: 'resume', x: W / 2 - 290, primary: true };
     const right = { ...at, id: 'restart', x: W / 2 + 290 };
+    const restart = () =>
+      this.confirmButton({
+        ...right, text: t('restart'), sure: t('restartSure'),
+        onTap: () => {
+          session.restart();
+          this.scene.start('Style');
+        },
+      });
     if (courseDone(course)) {
       button(this, { ...left, text: t('toFinal'), onTap: () => this.scene.start('Final') });
-      button(this, { ...right, text: t('newCourse'), onTap: go(() => session.begin()) });
-    } else if (run || course.stews.length) {
-      if (run) button(this, { ...left, text: t('resume', { stew: run.stew, fight: run.fight }), onTap: () => this.scene.start(sceneFor(run)) });
-      else button(this, { ...left, text: t('nextStew', { n: session.stew }), onTap: go(() => session.begin()) });
-      this.confirmButton({ ...right, text: t('restart'), sure: t('restartSure'), onTap: go(() => session.restart()) });
+      button(this, { ...right, text: t('newCourse'), onTap: openStyle });
+    } else if (run) {
+      const text = run.phase === 'pot' ? t('resumePot', { stew: run.stew }) : t('resume', { stew: run.stew, fight: run.fight });
+      button(this, { ...left, text, onTap: () => this.scene.start(sceneFor(run)) });
+      restart();
+    } else if (course.style) {
+      button(this, { ...left, text: t('nextStew', { n: session.stew }), onTap: () => this.scene.start('Carry') });
+      restart();
     } else {
-      button(this, { ...at, id: 'start', x: W / 2, w: 640, text: t('start'), primary: true, size: 60, onTap: go(() => session.begin()) });
+      button(this, { ...at, id: 'start', x: W / 2, w: 640, text: course.offer.length ? t('styleTitle') : t('start'), primary: true, size: 60, onTap: openStyle });
     }
 
     const y = 740;
     const seen = progress.codex.length;
     const relics = session.owned.length ? t('relicsButton', { n: course.equipped.length }) : t('codexButton', { n: seen });
-    button(this, { id: 'howto', x: seen ? W / 2 - 290 : W / 2, y, w: 540, h: 140, text: t('howto'), onTap: () => this.openHelp((['help.title1', 'help.title2', 'help.title3', 'help.title4'] as const).map((k) => t(k)), true) });
+    const lines = () => (['help.title0', 'help.title1', 'help.title2', 'help.title3', 'help.title4'] as const).map((k) => t(k));
+    button(this, { id: 'howto', x: seen ? W / 2 - 290 : W / 2, y, w: 540, h: 140, text: t('howto'), onTap: () => this.openHelp(lines(), true) });
     if (seen) button(this, { id: 'relics', x: W / 2 + 290, y, w: 540, h: 140, text: relics, onTap: () => this.scene.start('Relics', { from: 'Title' }) });
     if (!session.canSave) label(this, W / 2, 1000, t('noSave'), { ox: 0.5, color: C.hot });
   }

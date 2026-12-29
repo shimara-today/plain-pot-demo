@@ -84,10 +84,11 @@
 | relic.mix2 | 錬金術師の匙 | レリック |  |
 | relic.mix3 | 賢者の石 | レリック |  |
 
-## 効果と遊び方の説明（src/i18n/ja/rules.ts、監修済み 0/35）
+## 効果と遊び方の説明（src/i18n/ja/rules.ts、監修済み 0/41）
 
 | 名前 | 文章 | 使う場面 | 監修 |
 |---|---|---|---|
+| help.title0 | [course]の最初に[style]を選ぶ。 | タイトルの遊び方 |  |
 | help.title1 | 装備を1つ使うと、敵も動く。使うたびに[durability]が減る。 | タイトルの遊び方 |  |
 | help.title2 | 素材は[camp]で使うか、残して[cauldron]へ。残すほど良い[relic]が出る。 | タイトルの遊び方 |  |
 | help.title3 | 7[fight]で1[stew]、3[stew]で1[course]。敵は[stew]ごとに強くなる。 | タイトルの遊び方 |  |
@@ -98,8 +99,13 @@
 | help.camp.repairOne | 素材{n}つで装備を1つ[repair]。 | 小釜の遊び方（素材が1つで済む時） |  |
 | help.camp.bonus | 最大[durability]も{n}増える。 | 小釜の遊び方 |  |
 | help.camp.craft | 違う素材2つで新しい装備を[craft]。 | 小釜の遊び方 |  |
+| help.camp.reforge | 装備に合わない素材を同じ数使うと、[reforge]（別の装備に変わる。1回だけ）。 | 小釜の遊び方 |  |
+| help.camp.release | 装備を捨てる、入れ替えると、残りの[durability]+1だけ[hp]が戻る。 | 小釜の遊び方 |  |
 | help.camp.edit | 素材を入れずに装備を押すと、並べ替えと、捨てることができる。 | 小釜の遊び方 |  |
 | help.camp.keep | 使わずに残した素材は、[stew]の最後に[cauldron]へ入る。 | 小釜の遊び方 |  |
+| pot.rest | 入れなかった素材は消える。 | 煮込む画面 |  |
+| carry.note | 最初の装備に加わる。[durability]はそのまま。 | 引き継ぎの画面 |  |
+| codex.about | 前のコースで手に入れた。今は使えないが、[codex]に残っている。 | 図鑑の印の説明 |  |
 | eff.atk | 攻撃{n} | 装備の効果 |  |
 | eff.all | 全体に{n} | 装備の効果 |  |
 | eff.block | [block]{n} | 装備の効果 |  |
@@ -124,7 +130,7 @@
 | relic.mix2.about | 勝つたびに素材がもう1つ出る | レリックの効果 |  |
 | relic.mix3.about | 1回だけ[hp]半分で起き上がる | レリックの効果 |  |
 
-## ボタン、見出し、数の表示（src/i18n/ja/ui.ts、監修済み 0/60）
+## ボタン、見出し、数の表示（src/i18n/ja/ui.ts、監修済み 0/79）
 
 | 名前 | 文章 | 使う場面 | 監修 |
 |---|---|---|---|
@@ -148,6 +154,11 @@
 | hpOf | [hp] {hp}/{max} | 戦闘、小釜 |  |
 | blockN | [block] {n} | 戦闘の演出 |  |
 | attack | 攻撃 {v} | 敵の予告 |  |
+| attackTimes | 攻撃 {v}×{n} | 敵の予告（連続攻撃） |  |
+| biteOf | [bite] {v} | 敵の予告 |  |
+| threatenOf | [threaten] {v} | 敵の予告と演出 |  |
+| thornsUp | [thorns]+{n} | 戦闘の演出 |  |
+| bitten | かじられた | 戦闘の演出 |  |
 | guard | 守る {v} | 敵の予告と演出 |  |
 | weakened | [weak] -{n} | 戦闘の演出 |  |
 | broken | 壊れた | 戦闘の演出、装備の札 |  |
@@ -155,8 +166,12 @@
 | healed | +{n} | 戦闘の演出 |  |
 | campEmpty | 素材を選んで入れる | 小釜 |  |
 | campMore | もう1つ入れる | 小釜 |  |
-| campRepair | 下から[repair]装備を選ぶ | 小釜 |  |
-| campCannotRepair | この素材で[repair]装備がない | 小釜 |  |
+| campRepair | 下から装備を選ぶ⏎緑は[repair]、青は[reforge] | 小釜 |  |
+| campCannotRepair | この素材で[repair]装備も、[reforge]装備もない | 小釜 |  |
+| reforgeButton | [reforge] | 小釜のボタンと、装備の札 |  |
+| reforgeTo | {from}を{to}に | 鍛え直しの見本 |  |
+| releaseHeal | 捨てると[hp]+{n} | 装備の編集 |  |
+| swapHeal | 入れ替えた装備の分、[hp]が戻る | 小釜 |  |
 | campMake | {name}を作る | 小釜のボタン |  |
 | campReplace | 枠がいっぱい⏎下から入れ替える装備を選ぶ | 小釜 |  |
 | durabilityMax | [durability]{max} | 装備の説明 |  |
@@ -176,6 +191,17 @@
 | relicNew | この[course]で初めて | 結果 |  |
 | relicOwned | すでに持っている | 結果 |  |
 | stats | {turns}ターン　直した {repair}　作った {craft}　壊れた {broke} | 結果 |  |
+| resumePot | 続きから⏎{stew}煮目　[pot] | タイトル |  |
+| styleTitle | [style]を選ぶ | 流儀の画面、タイトル |  |
+| styleStart | この[style]で始める | 流儀の画面 |  |
+| styleGear | 最初の装備 | 流儀の画面 |  |
+| potTitle | [pot]素材を選ぶ | 煮込む画面 |  |
+| potConfirm | [pot] | 煮込む画面のボタン |  |
+| minus | - | 煮込む画面 |  |
+| plus | + | 煮込む画面 |  |
+| carryTitle | [carry]装備を選ぶ | 引き継ぎの画面 |  |
+| carryCount | {k}/{n}つ | 引き継ぎの画面 |  |
+| carryHp | [hp] {from}から{to}へ | 引き継ぎの画面 |  |
 | toFinal | 成績を見る | 結果、タイトル |  |
 | finalStew | {n}煮目 | 成績 |  |
 | finalWin | 成功 | 成績 |  |
@@ -185,15 +211,16 @@
 | newCourse | 新しい[course]を始める | 成績、タイトル |  |
 | relicsNote | 3つまで装備。次の[stew]から効く | レリックの画面 |  |
 | relicsUsing | この[stew]で効いている[relic] | 戦闘、小釜 |  |
-| codexOnly | [codex]のみ | レリックの画面 |  |
 | unknown | ？？？ | レリックの画面 |  |
 | relicKind | {series}系 | レリックの札 |  |
 
-## 物語の文（src/i18n/ja/story.ts、監修済み 0/11）
+## 物語の文（src/i18n/ja/story.ts、監修済み 0/13）
 
 | 名前 | 文章 | 使う場面 | 監修 |
 |---|---|---|---|
 | start | 狩りに出る | タイトルのボタン |  |
+| enrage | 怒り狂う！ | 敵が後半の動きに変わる |  |
+| carryNothing | 持っていける装備はない | 引き継ぎの画面 |  |
 | revive | 起き上がった！ | 賢者の石 |  |
 | won | 勝った！ | 戦闘の終わり |  |
 | lost | 力尽きた… | 戦闘の終わり |  |

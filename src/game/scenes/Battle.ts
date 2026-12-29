@@ -9,7 +9,7 @@ import { art } from '../ui/art.ts';
 import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
 import type { Tile } from '../ui/Tile.ts';
-import { HpBar, gearCard, matRow } from '../ui/widgets.ts';
+import { HpBar, gearCard, matRow, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -61,26 +61,34 @@ export class Battle extends BaseScene {
     const y = 680;
     art(this, PAD + 40, y, 'hero', 72);
     const hpText = label(this, PAD + 100, y - 4, t('hpOf', { hp: hero.hp, max: hero.max }), { size: 46 });
-    const bar = new HpBar(this, PAD + 440, y, 460, hero.hp, hero.max, C.ok);
-    const block = new Chip(this, PAD + 1020, y, 'block');
+    const bar = new HpBar(this, PAD + 440, y, 420, hero.hp, hero.max, C.ok);
+    styleBadge(this, PAD + 940, y, run.style, run.tune);
+    const block = new Chip(this, PAD + 1110, y, 'block');
+    const thorns = new Chip(this, PAD + 1310, y, 'thorns');
+    const weak = new Chip(this, PAD + 1510, y, 'weak');
+    block.show(hero.block);
+    thorns.show(hero.thorns);
+    weak.show(hero.weak);
 
     this.cards.clear();
     const touch = this.sys.game.device.input.touch;
     this.order().forEach((g, i) => {
       const broken = g.d <= 0;
-      this.cards.set(g.id, gearCard(this, { tune: run.tune, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, dim: broken, onTap: broken ? null : () => this.use(g.id) }));
+      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, dim: broken, onTap: broken ? null : () => this.use(g.id) }));
     });
-    this.cards.set(0, gearCard(this, { tune: run.tune, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', onTap: () => this.use(0) }));
+    this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', onTap: () => this.use(0) }));
 
     this.stage = {
       enemy: (id: number) => this.views.get(id)!,
       card: (id: number) => this.cards.get(id),
-      hero: { x: PAD + 670, y },
+      hero: { x: PAD + 500, y },
       setHp: (hp: number) => {
         hpText.setText(t('hpOf', { hp, max: hero.max }));
         bar.set(hp, hero.max);
       },
       setBlock: (n: number) => block.show(n),
+      setThorns: (n: number) => thorns.show(n),
+      setWeak: (n: number) => weak.show(n),
     };
   }
 
@@ -96,7 +104,7 @@ export class Battle extends BaseScene {
   }
 
   private aim(id: number): void {
-    if (this.player) return;
+    if (this.player || this.target === id) return;
     this.target = id;
     this.redraw();
   }
@@ -113,13 +121,18 @@ export class Battle extends BaseScene {
     if (this.player !== player || !this.scene.isActive()) return;
     this.player = null;
     if (this.run.phase === 'battle') this.redraw();
-    else this.scene.start(sceneFor(this.run));
+    else this.leave();
+  }
+
+  /** 戦が終わった後の画面へ。最後の煮に負けた時は記録済みで、大釜を通らない */
+  private leave(): void {
+    this.scene.start(session.run ? sceneFor(session.run) : 'Final');
   }
 
   protected override back(): void {
     this.player = null;
     // 煮が終わっていたら、結果を見ずに戻らせない
-    if (this.run.phase === 'pot') this.scene.start(sceneFor(this.run));
+    if (this.run.phase === 'pot') this.leave();
     else super.back();
   }
 

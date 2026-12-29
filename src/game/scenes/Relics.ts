@@ -1,9 +1,11 @@
+import type Phaser from 'phaser';
 import { RANKS, RELIC_SLOTS, SERIES, type RelicId } from '../../core/data/relics.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
-import { C, PAD, W, label } from '../theme.ts';
+import { C, PAD, W, box, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile } from '../ui/Tile.ts';
+import { bindTip } from '../ui/tip.ts';
 import { relicKind } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
@@ -60,11 +62,23 @@ export class Relics extends BaseScene {
           label(this, -w / 2 + 24, -32, name, { size: 46 }),
           label(this, -w / 2 + 24, 60, text, { wrap: w - 44, color: C.mut }).setLineSpacing(-6),
         ]);
-        // 図鑑だけに残っている物は、暗い地に書く
-        if (!have) tile.add(label(this, w / 2 - 24, 112, t('codexOnly'), { ox: 1, color: C.line }));
+        // 図鑑だけに残っている物は、暗い地に本の印を付ける
+        if (!have) tile.add(this.codexMark(w / 2 - 56, 96));
         else if (!free) tile.setAlpha(0.6);
       }),
     );
+  }
+
+  private codexMark(x: number, y: number): Phaser.GameObjects.Container {
+    const book = this.add.container(x, y, [
+      box(this, 0, 0, 52, 64, C.mut, 8),
+      this.add.rectangle(-14, 0, 6, 64, C.deep),
+      this.add.rectangle(8, -14, 24, 6, C.deep),
+      this.add.rectangle(8, 2, 24, 6, C.deep),
+    ]);
+    book.setSize(90, 90).setInteractive();
+    bindTip(this, book, [t('codex'), t('codex.about')], true);
+    return book;
   }
 
   protected override mark(): string {

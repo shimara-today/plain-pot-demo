@@ -42,8 +42,8 @@ export class Final extends BaseScene {
     button(this, {
       id: 'again', x: W / 2, y, w: 660, h: 160, text: t('newCourse'), primary: true, size: 60,
       onTap: () => {
-        session.begin();
-        this.scene.start('Battle');
+        session.openCourse();
+        this.scene.start('Style');
       },
     });
     button(this, { id: 'relics', x: W / 2 + 600, y, w: 460, h: 160, text: t('codexButton', { n: codex.length }), onTap: codex.length ? () => this.scene.start('Relics', { from: 'Final' }) : null });

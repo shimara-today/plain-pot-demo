@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import type { GearId } from '../../core/data/gear.ts';
 import type { Series } from '../../core/data/relics.ts';
+import type { StyleId } from '../../core/data/styles.ts';
 import type { Tune } from '../../core/data/tune.ts';
+import { gearNumbers } from '../../core/style.ts';
 import type { Gear, MatId } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
 import { C, box, label } from '../theme.ts';
@@ -36,14 +38,40 @@ export class HpBar extends Phaser.GameObjects.Container {
   }
 }
 
-export function effectLines(k: GearId, tune: Tune): string[] {
-  const g = tune.gear[k];
+export function effectLines(k: GearId, tune: Tune, style: StyleId | null): string[] {
+  const g = gearNumbers(tune, style, k);
   return [
     g.atk && t('eff.atk', { n: g.atk }),
     g.all && t('eff.all', { n: g.all }),
     g.heal && t('eff.heal', { n: g.heal }),
     g.block && t('eff.block', { n: g.block }),
+    g.thorns && t('eff.thorns', { n: g.thorns }),
   ].filter((s): s is string => !!s);
+}
+
+export function styleAbout(style: StyleId, { style: s }: Tune): string {
+  switch (style) {
+    case 'guard':
+      return t('style.guard.about', { block: s.guardBlock, thorns: s.guardThorns });
+    case 'blood':
+      return t('style.blood.about', { heal: s.bloodHeal, down: s.bloodHpDown });
+    case 'staff':
+      return t('style.staff.about', { n: s.staffAll });
+    case 'smith':
+      return t('style.smith.about', { n: s.smithBonus });
+    case 'fist':
+      return t('style.fist.about', { n: s.fistAtk, slots: s.fistSlots });
+    case 'last':
+      return t('style.last.about', { n: s.lastMult });
+  }
+}
+
+/** 流儀の小さな印。乗せるかタッチすると説明が出る */
+export function styleBadge(scene: Phaser.Scene, x: number, y: number, style: StyleId | null, tune: Tune): void {
+  if (!style) return;
+  const badge = scene.add.container(x, y, [art(scene, 0, 0, `style_${style}`, 68)]);
+  badge.setSize(72, 90).setInteractive();
+  bindTip(scene, badge, [t(`style.${style}`), styleAbout(style, tune)], true);
 }
 
 function pips(scene: Phaser.Scene, y: number, g: Gear, w: number): Phaser.GameObjects.GameObject[] {
@@ -65,7 +93,7 @@ export const CARD_Y = 1080 - 24 - CARD_H / 2;
 /** 装備の札。g が null なら空き枠 */
 export function gearCard(
   scene: Phaser.Scene,
-  o: { tune: Tune; id: string; i: number; g: Gear | null; k?: GearId; hint?: string; ring?: number; dim?: boolean; onTap?: (() => void) | null },
+  o: { tune: Tune; style: StyleId | null; id: string; i: number; g: Gear | null; k?: GearId; hint?: string; tag?: string; ring?: number; dim?: boolean; onTap?: (() => void) | null },
 ): Tile {
   const k = o.g?.k ?? o.k;
   const broken = !!o.g && o.g.d <= 0;
@@ -83,15 +111,20 @@ export function gearCard(
     tile.add(label(scene, 0, 0, t('emptySlot'), { ox: 0.5, color: C.line }));
     return tile;
   }
-  const lines = broken ? [t('broken')] : effectLines(k, o.tune);
+  const all = broken ? [t('broken')] : effectLines(k, o.tune, o.style);
+  // 効果が3つある装備は、2行にまとめる
+  const lines = all.length > 2 ? [all.slice(0, 2).join(' '), ...all.slice(2)] : all;
   tile.add([
     art(scene, 0, -96, `gear_${k}`, 104),
     label(scene, 0, -14, t(`gear.${k}`), { ox: 0.5, size: 42 }),
     label(scene, 0, lines.length > 1 ? 58 : 44, lines.join('\n'), { ox: 0.5, color: C.mut, align: 'center' }).setLineSpacing(-8),
   ]);
-  if (!broken && o.tune.gear[k].block && o.onTap) bindTip(scene, tile, [t('block'), t('block.about')]);
+  const n = gearNumbers(o.tune, o.style, k);
+  const word = n.thorns ? 'thorns' : n.block ? 'block' : null;
+  if (!broken && word && o.onTap) bindTip(scene, tile, [t(word), t(`${word}.about`)]);
   if (o.g) tile.add(pips(scene, 136, o.g, CARD_W - 40));
   if (o.hint) tile.add(label(scene, -CARD_W / 2 + 16, -CARD_H / 2 + 34, o.hint, { color: C.mut }));
+  if (o.tag) tile.add([box(scene, 0, -60, CARD_W - 24, 62, C.deep, 14), label(scene, 0, -60, o.tag, { ox: 0.5, color: o.ring })]);
   return tile.setAlpha(o.dim ? 0.45 : 1);
 }
 

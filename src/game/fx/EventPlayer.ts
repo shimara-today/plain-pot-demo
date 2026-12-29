@@ -12,6 +12,8 @@ export interface Stage {
   hero: { x: number; y: number };
   setHp(hp: number): void;
   setBlock(block: number): void;
+  setThorns(thorns: number): void;
+  setWeak(weak: number): void;
 }
 
 /** 起きたことを順に見せる。タップで残りを早送りする */
@@ -68,12 +70,13 @@ export class EventPlayer {
       case 'useGear': {
         const card = stage.card(e.gearId);
         if (card) scene.tweens.add({ targets: card, y: '-=50', duration: 90, yoyo: true });
+        if (e.weak) stage.setWeak(0);
         return this.wait(130);
       }
       case 'hit': {
         const v = stage.enemy(e.enemyId);
         v.setHp(e.hp);
-        v.setStatus(e.guard, 0);
+        v.setGuard(e.guard);
         this.shake(v.body);
         this.pop(v.tile.x, v.tile.y - 40, e.dmg ? `${e.dmg}` : t('blocked'), e.dmg ? C.ink : C.block);
         if (!e.hp) scene.tweens.add({ targets: v.tile, alpha: 0.3, duration: 200 });
@@ -111,13 +114,14 @@ export class EventPlayer {
       }
       case 'weaken': {
         const v = stage.enemy(e.enemyId);
-        v.setStatus(0, e.amount);
+        v.setWeak(e.amount);
         this.pop(v.tile.x, v.tile.y - 40, t('weakened', { n: e.amount }), C.block, 60);
         return this.wait(300);
       }
       case 'enemyGuard': {
         const v = stage.enemy(e.enemyId);
-        v.setStatus(e.amount, 0);
+        v.setGuard(e.amount);
+        v.setWeak(0);
         this.pop(v.tile.x, v.tile.y - 40, t('guard', { v: e.amount }), C.block, 60);
         return this.wait(250);
       }
@@ -125,6 +129,38 @@ export class EventPlayer {
         const v = stage.enemy(e.enemyId);
         this.pop(v.tile.x, v.tile.y - 40, t('charge'), C.hot, 60);
         return this.wait(250);
+      }
+      case 'thornsUp':
+        stage.setThorns(e.thorns);
+        this.pop(stage.hero.x + 610, stage.hero.y, t('thornsUp', { n: e.amount }), C.ok, 60);
+        return this.wait(200);
+      case 'thorns': {
+        const v = stage.enemy(e.enemyId);
+        v.setHp(e.hp);
+        this.shake(v.body);
+        this.pop(v.tile.x + 120, v.tile.y + 20, `${e.dmg}`, C.ok, 70);
+        if (!e.hp) scene.tweens.add({ targets: v.tile, alpha: 0.3, duration: 200 });
+        return this.wait(220);
+      }
+      case 'threaten': {
+        const v = stage.enemy(e.enemyId);
+        stage.setWeak(e.weak);
+        this.pop(v.tile.x, v.tile.y - 40, t('threatenOf', { v: e.amount }), C.hot, 60);
+        return this.wait(320);
+      }
+      case 'bite': {
+        const card = stage.card(e.gearId);
+        if (card) {
+          this.pop(card.x, card.y - 120, t('bitten'), C.hot, 60);
+          this.shake(card);
+        }
+        return this.wait(320);
+      }
+      case 'enrage': {
+        const v = stage.enemy(e.enemyId);
+        this.shake(v.tile, 30);
+        this.pop(v.tile.x, v.tile.y - 100, t('enrage'), C.hot, 70);
+        return this.wait(550);
       }
       case 'revive':
         stage.setHp(e.hp);
@@ -139,6 +175,7 @@ export class EventPlayer {
         return this.wait(900);
       case 'battleStart':
       case 'repaired':
+      case 'reforged':
       case 'crafted':
       case 'discarded':
       case 'moved':

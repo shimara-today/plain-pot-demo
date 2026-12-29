@@ -13,15 +13,17 @@ function show(scene: Phaser.Scene, target: Phaser.GameObjects.Container, [name, 
   hide(scene);
   const { tx, ty } = target.getWorldTransformMatrix();
   const w = 760;
-  const h = 210;
+  // 文の行数に合わせて、高さを決める
+  const body = label(scene, -w / 2 + 32, 0, text, { wrap: w - 60, oy: 0 }).setLineSpacing(-8);
+  const h = Math.max(190, body.height + 112);
+  body.setY(-h / 2 + 88);
   const x = Phaser.Math.Clamp(tx, w / 2 + 20, W - w / 2 - 20);
   // 画面の上の方にある物は、下に出す
   const up = ty > 420;
   const y = ty + (up ? -1 : 1) * (target.height / 2 + h / 2 + 24);
-  const body = label(scene, -w / 2 + 32, 28, text, { wrap: w - 60 }).setLineSpacing(-8);
   const tip = scene.add.container(x, y, [
     box(scene, 0, 0, w, h, C.deep).setStrokeStyle(5, C.block),
-    label(scene, -w / 2 + 32, -66, name, { color: C.block, size: 44 }),
+    label(scene, -w / 2 + 32, -h / 2 + 46, name, { color: C.block, size: 44 }),
     body,
   ]);
   shown.set(scene, tip.setDepth(40));

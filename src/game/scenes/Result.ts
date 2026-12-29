@@ -10,11 +10,6 @@ export class Result extends BaseScene {
     super('Result');
   }
 
-  override create(): void {
-    session.run = null;
-    super.create();
-  }
-
   protected draw(): void {
     const r = session.result!;
     label(this, 60, 84, t('stewOf', { n: r.stew }), { display: true, size: 52, color: C.mut });
@@ -39,10 +34,7 @@ export class Result extends BaseScene {
     else {
       button(this, {
         id: 'again', x: W / 2, y, w: 660, h: 160, text: t('nextStew', { n: r.stew + 1 }), primary: true, size: 52,
-        onTap: () => {
-          session.begin();
-          this.scene.start('Battle');
-        },
+        onTap: () => this.scene.start('Carry'),
       });
     }
     const { codex, course } = session.progress;
