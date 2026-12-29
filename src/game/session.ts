@@ -1,3 +1,4 @@
+import { isExtra } from '../core/data/extra.ts';
 import type { RelicId } from '../core/data/relics.ts';
 import type { StyleId } from '../core/data/styles.ts';
 import { DEFAULT_TUNE, type Tune } from '../core/data/tune.ts';
@@ -7,8 +8,10 @@ import {
   courseDone,
   emptyCourse,
   emptyProgress,
+  endCourse,
   missingAfterRest,
   offerStyles,
+  relicsFor,
   settle,
   STEWS,
   stewNo,
@@ -62,16 +65,22 @@ class Session {
     return true;
   }
 
-  /** 次の煮を始める。carry は、前の煮から引き継ぐ装備の番号 */
+  /** 次の煮を始める。carry は、前の煮から引き継ぐ装備の番号。追い煮へは全部持っていく */
   begin(carry: readonly number[] = [], seed = newSeed()): void {
     const { course, tune } = this;
+    const stew = stewNo(course);
     this.result = null;
-    this.run = newRun(seed, course.equipped, tune, stewNo(course), {
+    this.run = newRun(seed, relicsFor(course, stew), tune, stew, {
       style: course.style,
       missing: missingAfterRest(course.lost, tune),
-      carried: carried(course, tune, carry),
+      carried: isExtra(stew) ? course.chest : carried(course, tune, carry),
     });
     this.save();
+  }
+
+  /** 追い煮へ進まずに、コースを終える */
+  endCourse(): void {
+    if (endCourse(this.course)) this.save();
   }
 
   /** 今のコースを捨てて、流儀を選ぶ所から始める。図鑑は残る */

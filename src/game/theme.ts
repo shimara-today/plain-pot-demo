@@ -17,6 +17,8 @@ export const C = {
   danger: 0x7a2b1b,
   block: 0x9ad0ff,
   ok: 0xa8e6a1,
+  /** 上質な素材 */
+  fine: 0xffd75e,
 } as const;
 
 export const css = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;

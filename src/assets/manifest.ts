@@ -1,6 +1,7 @@
 import type { EnemyId } from '../core/data/enemies.ts';
 import type { GearId } from '../core/data/gear.ts';
 import type { RelicId } from '../core/data/relics.ts';
+import type { EventId } from '../core/data/road.ts';
 import type { StyleId } from '../core/data/styles.ts';
 import type { MatId } from '../core/types.ts';
 
@@ -9,6 +10,8 @@ export type ArtKey =
   | `gear_${GearId}`
   | `style_${StyleId}`
   | `mat_${MatId}`
+  | `fine_${MatId}`
+  | `event_${EventId}`
   | `relic_${RelicId}`
   | 'hero'
   | 'bg_forest'
@@ -63,6 +66,13 @@ export const PLACEHOLDER: Record<Exclude<ArtKey, `bg_${string}`>, [glyph: string
   mat_fang: ['牙', 0xf0e6cd],
   mat_hide: ['皮', 0xdba062],
   mat_core: ['核', 0xff6d57],
+  fine_fang: ['牙', 0xffd75e],
+  fine_hide: ['皮', 0xffd75e],
+  fine_core: ['核', 0xffd75e],
+  event_peddler: ['商', 0xf0cfa0],
+  event_spring: ['泉', 0x9ad0ff],
+  event_forge: ['鎚', 0xc0c8d0],
+  event_oddPot: ['鍋', 0xc9b8e8],
   relic_fang1: ['佃', 0xf0e6cd],
   relic_fang2: ['腸', 0xf0e6cd],
   relic_fang3: ['酒', 0xf0e6cd],

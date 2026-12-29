@@ -54,7 +54,8 @@ export class EnemyView {
     this.hpText = label(scene, 220, 104, `${e.hp}/${e.max}`, { ox: 1 });
     this.guard = new Chip(scene, -110, 200, 'block');
     this.weak = new Chip(scene, 110, 200, 'weak');
-    this.tile.add([this.body, label(scene, -220, 104, t(`enemy.${e.k}`), { size: 44 }), this.hpText, this.bar, this.guard, this.weak]);
+    const name = t(`enemy.${e.k}`);
+    this.tile.add([this.body, label(scene, -220, 104, e.strong ? t('strongName', { name }) : name, { size: 44, color: e.strong ? C.hot : C.ink }), this.hpText, this.bar, this.guard, this.weak]);
     this.setGuard(e.guard);
     this.setWeak(e.weak);
     if (!live) {

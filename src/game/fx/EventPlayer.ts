@@ -179,6 +179,9 @@ export class EventPlayer {
       case 'crafted':
       case 'discarded':
       case 'moved':
+      case 'mixed':
+      case 'eventStart':
+      case 'eventDone':
         return;
     }
   }

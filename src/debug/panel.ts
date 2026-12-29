@@ -8,8 +8,9 @@ import { makeGear } from '../core/camp.ts';
 import { ENEMIES, type EnemyId } from '../core/data/enemies.ts';
 import { GEAR_IDS, type GearId } from '../core/data/gear.ts';
 import { LEVELS } from '../core/data/levels.ts';
+import { EVENT_IDS, type EventId } from '../core/data/road.ts';
 import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
-import { RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
+import { countOf, RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
 import { DEFAULT_TUNE, changedOnly, readTune, type GearNumbers, type Tune } from '../core/data/tune.ts';
 import { STEWS, emptyCourse, courseDone } from '../core/progress.ts';
 import { slotsOf } from '../core/style.ts';
@@ -17,6 +18,7 @@ import { MAT_IDS, type Run } from '../core/types.ts';
 import { session } from '../game/session.ts';
 import { sceneFor } from '../game/scenes/flow.ts';
 import { t } from '../i18n/index.ts';
+import { relicAbout } from '../game/ui/widgets.ts';
 
 const NEXT_STEW = '次の煮から';
 const SCALARS: [key: Exclude<keyof Tune, 'stews' | 'gear' | 'carry' | 'style' | 'extra'>, name: string, when: string][] = [
@@ -41,6 +43,27 @@ const STYLE_NUMBERS: [key: keyof Tune['style'], name: string][] = [
   ['fistAtk', '拳：素手の追加'],
   ['fistSlots', '拳：装備の枠（3〜6）'],
   ['lastMult', '散り際：壊れる一振りの倍率'],
+];
+const EXTRA_NUMBERS: [key: keyof Tune['extra'], name: string][] = [
+  ['fights', '1煮の戦の数（2〜12）'],
+  ['hpGrow', '1煮ごとの敵の体力（%）'],
+  ['atkGrow', '1煮ごとの敵の攻撃（%）'],
+  ['lvRate', '段1つで増える効果（%）'],
+  ['great', '上出来の確率（%）'],
+  ['shieldGreat', '盾の上出来の確率（%）'],
+  ['strongHp', '強敵の体力（%）'],
+  ['strongAtk', '強敵の攻撃（%）'],
+  ['fineDrop', '普通の敵の上質な素材（%）'],
+  ['fineAtk', '上質な牙の攻撃'],
+  ['fineBlock', '上質な皮の守り'],
+  ['fineHeal', '上質な核の回復'],
+  ['mixThorns', '牙と皮のトゲ'],
+  ['mixAll', '牙と核の全体'],
+  ['mixHeal', '皮と核の回復'],
+  ['eventChance', '出来事が出る確率（%）'],
+  ['springHeal', '湧き水の回復（%）'],
+  ['forgeHp', '鍛冶場で失う体力'],
+  ['oddPotHp', '怪しい鍋で失う体力（%）'],
 ];
 const GEAR_COLUMNS: [key: keyof GearNumbers, name: string][] = [
   ['atk', '攻撃'],
@@ -99,7 +122,7 @@ export function mountDebug(game: Phaser.Game): void {
     const now = game.scene.getScenes(true)[0];
     if (!now || now.scene.key === 'Boot') return;
     const { run } = session;
-    const playing = ['Battle', 'Camp', 'Pot'].includes(now.scene.key);
+    const playing = ['Battle', 'Camp', 'Road', 'Pot'].includes(now.scene.key);
     if (key) now.scene.start(key);
     else if (run && playing) now.scene.start(sceneFor(run));
     else if (playing) now.scene.start(session.result ? 'Final' : 'Title');
@@ -169,6 +192,8 @@ export function mountDebug(game: Phaser.Game): void {
       el('h2', { textContent: '流儀の数値' }),
       el('table', {}, ...STYLE_NUMBERS.map(([k, name]) => row(name, num(k, tune.style[k], DEFAULT_TUNE.style[k], (x, v) => (x.style[k] = v))))),
       el('small', { textContent: '効果はすぐ。最大体力と枠、最初の装備は次の煮から' }),
+      el('h2', { textContent: '追い煮の数値' }),
+      el('table', {}, ...EXTRA_NUMBERS.map(([k, name]) => row(name, num(`extra_${k}`, tune.extra[k], DEFAULT_TUNE.extra[k], (x, v) => (x.extra[k] = v))))),
       el('h2', { textContent: '装備' }),
       el(
         'table', {},
@@ -229,8 +254,13 @@ export function mountDebug(game: Phaser.Game): void {
     const courseAt = (i: number) => {
       const old = courseDone(session.course) ? emptyCourse() : session.course;
       const skipped = { win: true, fight: 0, turns: 0, relic: null };
-      session.progress.course = { ...old, style: style.value as StyleId, stews: Array.from({ length: i }, (_, n) => old.stews[n] ?? skipped) };
+      const stews = Array.from({ length: i }, (_, n) => old.stews[n] ?? skipped);
+      // 先の煮へ進めるように、飛ばした煮は勝ったことにする
+      if (i >= STEWS) stews.forEach((h, n) => (stews[n] = { ...h, win: true }));
+      session.progress.course = { ...old, ended: false, style: style.value as StyleId, stews };
     };
+    const extraNo = el('input', { type: 'number', name: 'extraNo', value: `${Math.max(STEWS + 1, run?.stew ?? 0)}`, min: `${STEWS + 1}` });
+    extraNo.style.width = '64px';
     const start = [
       el('h2', { textContent: '煮を始める' }),
       el('div', {}, ...Array.from({ length: STEWS }, (_, i) =>
@@ -240,6 +270,14 @@ export function mountDebug(game: Phaser.Game): void {
             session.begin([], seed.valueAsNumber | 0);
           }, 'Battle'),
         ),
+      )),
+      el('div', {}, '追い煮 ', extraNo, ' 煮目 ', button('追い煮を始める', () =>
+        change(() => {
+          courseAt(Math.max(STEWS, Math.round(extraNo.valueAsNumber) - 1));
+          // 持ち込む装備は、今の煮の物。なければ直前の煮の物
+          if (run) session.course.chest = run.gear.map((g) => ({ ...g }));
+          session.begin([], seed.valueAsNumber | 0);
+        }, 'Road'),
       )),
       el('label', {}, '流儀 ', style),
       el('label', {}, 'シード ', seed),
@@ -275,12 +313,14 @@ export function mountDebug(game: Phaser.Game): void {
     const goTo = (n: number) => {
       run.fight = n - 1;
       run.loot = [];
+      run.road = [];
+      run.event = null;
       startBattle(run, run.path[n - 1]!);
     };
     const [fight, jump] = pick(
       'fight',
-      run.path.map((g, i) => [`${i + 1}`, `${i + 1}戦目　${g.map((k) => t(`enemy.${k}`)).join('＋')}`]),
-      button('移る', () => change(() => goTo(Number(fight.value)))),
+      run.path.flatMap((g, i): [string, string][] => (g.length ? [[`${i + 1}`, `${i + 1}戦目　${g.map((k) => t(`enemy.${k}`)).join('＋')}`]] : [])),
+      button('移る', () => change(() => goTo(Number(fight.value)), 'Battle')),
     );
     fight.value = `${run.fight}`;
     const [enemy, meet] = pick(
@@ -291,7 +331,21 @@ export function mountDebug(game: Phaser.Game): void {
           const n = inBattle ? run.fight : run.fight + 1;
           run.path[n - 1] = enemy.value.split('+') as EnemyId[];
           if (inBattle) goTo(n);
+          else run.road = [];
         }),
+      ),
+    );
+    const [event, force] = pick(
+      'event',
+      EVENT_IDS.map((id) => [id, t(`event.${id}`)]),
+      button('出来事を起こす', () =>
+        change(() => {
+          run.fight = Math.min(run.path.length - 1, Math.max(1, run.fight));
+          run.battle = null;
+          run.road = [];
+          run.phase = 'event';
+          run.event = event.value as EventId;
+        }, 'Road'),
       ),
     );
     const [gear, add] = pick(
@@ -310,7 +364,7 @@ export function mountDebug(game: Phaser.Game): void {
         run.relics = on ? [...run.relics, id] : run.relics.filter((x) => x !== id);
         const { course } = session;
         if (on && !course.owned.includes(id)) course.owned.push(id);
-        course.equipped = [...run.relics];
+        course.equipped = [...new Set(run.relics)];
       });
 
     return [
@@ -332,6 +386,11 @@ export function mountDebug(game: Phaser.Game): void {
         return select;
       })()),
       el('div', {}, ...MAT_IDS.map((k) => el('label', {}, `${t(`mat.${k}`)} `, number(`mat_${k}`, run.mats[k], (n) => change(() => (run.mats[k] = Math.max(0, Math.round(n)))))))),
+      el('div', {}, ...MAT_IDS.map((k) => el('label', {}, `上質な${t(`mat.${k}`)} `, number(`fine_${k}`, run.fine[k], (n) => change(() => (run.fine[k] = Math.max(0, Math.round(n)))))))),
+      el('div', {}, event, ' ', force),
+      el('div', {}, button('今の敵を強敵にする', () => change(() => {
+        for (const e of run.battle!.enemies) Object.assign(e, { strong: true });
+      }), !inBattle)),
       el('h2', { textContent: '持っている装備' }),
       el(
         'table', {},
@@ -343,6 +402,7 @@ export function mountDebug(game: Phaser.Game): void {
               g.max = Math.max(1, Math.round(n));
               g.d = Math.min(g.d, g.max);
             }))),
+            el('span', {}, '段 ', number(`lv${i}`, g.lv, (n) => change(() => (g.lv = Math.max(0, Math.round(n)))))),
             button('消す', () => change(() => run.gear.splice(i, 1))),
           ),
         ),
@@ -351,9 +411,18 @@ export function mountDebug(game: Phaser.Game): void {
       el('h2', { textContent: `煮物（${RELIC_SLOTS}つまで）` }),
       ...RELIC_IDS.map((id) => {
         const on = run.relics.includes(id);
-        const [name, text] = [t(`relic.${id}`), t(`relic.${id}.about`)];
-        const check = el('input', { type: 'checkbox', name: id, checked: on, disabled: !on && run.relics.length >= RELIC_SLOTS, onchange: setRelic(id, !on) });
-        return el('div', {}, el('label', {}, check, ` ${name} `, el('small', { textContent: text })));
+        const [name, text] = [t(`relic.${id}`), relicAbout(id, Math.max(1, countOf(run.relics, id)))];
+        const full = new Set(run.relics).size >= RELIC_SLOTS;
+        const check = el('input', { type: 'checkbox', name: id, checked: on, disabled: !on && full, onchange: setRelic(id, !on) });
+        // 重ねた数。効くのは追い煮だけ
+        const times = on
+          ? number(`count_${id}`, countOf(run.relics, id), (n) => change(() => {
+              const count = Math.min(9, Math.max(1, Math.round(n)));
+              run.relics = [...run.relics.filter((x) => x !== id), ...Array<RelicId>(count).fill(id)];
+              session.course.counts[id] = count;
+            }))
+          : '';
+        return el('div', {}, el('label', {}, check, ` ${name} `, el('small', { textContent: text })), times);
       }),
       el('small', { textContent: '煮の最初に効く物（最大体力、最初の素材や装備）は、次の煮から' }),
     ];

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { alive, intent } from '../../core/battle.ts';
+import { isExtra } from '../../core/data/extra.ts';
 import type { Gear, Run } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
 import { EventPlayer } from '../fx/EventPlayer.ts';
@@ -44,9 +45,9 @@ export class Battle extends BaseScene {
 
     label(this, PAD, 84, t('join.items', { a: t('stewOf', { n: run.stew }), b: t('fightOf', { n: run.fight, all: run.path.length }) }), { display: true, size: 46 });
     label(this, PAD + 510, 86, t('turn', { n: b.turn }), { color: C.mut });
-    this.relicStrip(780, 84, run.relics);
-    matRow(this, 1050, 84, run.mats);
-    this.helpButton(1530, 84, () => this.openHelp([t('help.battle1'), t('help.battle2')], true));
+    this.relicStrip(780, 84, run.relics, isExtra(run.stew));
+    matRow(this, 1040, 84, run.mats, isExtra(run.stew) ? 44 : 60, run.fine);
+    this.helpButton(1530, 84, () => this.openHelp([t('help.battle1'), t('help.battle2')], true, { tune: run.tune, style: run.style }));
     this.backButton(t('toTitle'));
 
     this.views.clear();
@@ -74,9 +75,9 @@ export class Battle extends BaseScene {
     const touch = this.sys.game.device.input.touch;
     this.order().forEach((g, i) => {
       const broken = g.d <= 0;
-      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, dim: broken, onTap: broken ? null : () => this.use(g.id) }));
+      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, dim: broken, onTap: broken ? null : () => this.use(g.id) }));
     });
-    this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', onTap: () => this.use(0) }));
+    this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', onTap: () => this.use(0) }));
 
     this.stage = {
       enemy: (id: number) => this.views.get(id)!,

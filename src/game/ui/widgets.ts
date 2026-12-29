@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
+import { isExtra } from '../../core/data/extra.ts';
 import type { GearId } from '../../core/data/gear.ts';
-import type { Series } from '../../core/data/relics.ts';
+import type { RelicId, Series } from '../../core/data/relics.ts';
 import type { StyleId } from '../../core/data/styles.ts';
-import type { Tune } from '../../core/data/tune.ts';
-import { gearNumbers } from '../../core/style.ts';
-import type { Gear, MatId } from '../../core/types.ts';
+import type { GearNumbers, Tune } from '../../core/data/tune.ts';
+import { lvOf, statsOf } from '../../core/style.ts';
+import { MAT_IDS, type Gear, type MatId, type Mats, type PlusKey } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
 import { C, box, label } from '../theme.ts';
 import { art } from './art.ts';
@@ -38,22 +39,40 @@ export class HpBar extends Phaser.GameObjects.Container {
   }
 }
 
-export function effectLines(k: GearId, tune: Tune, style: StyleId | null): string[] {
-  const g = gearNumbers(tune, style, k);
-  return [
-    g.atk && t('eff.atk', { n: g.atk }),
-    g.all && t('eff.all', { n: g.all }),
-    g.heal && t('eff.heal', { n: g.heal }),
-    g.block && t('eff.block', { n: g.block }),
-    g.thorns && t('eff.thorns', { n: g.thorns }),
-  ].filter((s): s is string => !!s);
+const STAT_KEYS = ['atk', 'all', 'heal', 'block', 'thorns'] satisfies PlusKey[];
+
+export const effectLines = (n: GearNumbers): string[] => STAT_KEYS.filter((k) => n[k]).map((k) => t(`eff.${k}`, { n: n[k] }));
+
+/** 横に並べる */
+export const joinItems = (list: readonly string[]): string => list.reduce((a, b) => (a ? t('join.items', { a, b }) : b), '');
+
+/** 効果と耐久を並べた説明。効果が3つ以上ある物は、耐久を次の行にする */
+export function gearAbout(n: GearNumbers, durability: string): string {
+  const lines = effectLines(n);
+  return lines.length > 2 ? `${joinItems(lines)}\n${durability}` : joinItems([...lines, durability]);
 }
 
-/** 効果と耐久を並べた説明。効果が3つある物は、耐久を次の行にする */
-export function gearAbout(k: GearId, tune: Tune, style: StyleId | null, durability: string): string {
-  const lines = effectLines(k, tune, style);
-  const row = (list: string[]) => list.reduce((a, b) => (a ? t('join.items', { a, b }) : b), '');
-  return lines.length > 2 ? `${row(lines)}\n${durability}` : row([...lines, durability]);
+/** 上質な素材と混ぜ鍛錬で付いた補正。なければ空 */
+export function plusLine(plus: Gear['plus']): string {
+  const list = STAT_KEYS.filter((k) => plus?.[k]).map((k) => t(`plus.${k}`, { n: plus![k]! }));
+  return list.length ? t('plusLine', { list: joinItems(list) }) : '';
+}
+
+/** 段と補正の説明。まだ何もなければ null。gear が null なら素手 */
+export function lvTip(tune: Tune, stew: number, k: GearId, gear: Gear | null): [string, string] | null {
+  const lv = gear ? gear.lv : lvOf(stew, null);
+  const plus = plusLine(gear?.plus);
+  if (!lv && !plus) return null;
+  const about = lv ? t(isExtra(stew) ? 'lvNow' : 'lvAbout', { n: lv, p: lv * tune.extra.lvRate }) : '';
+  return [t('lvName', { name: t(`gear.${k}`), n: lv + 1 }), [about, plus].filter(Boolean).join('\n')];
+}
+
+/** 煮物の効果。n は重ねた数。extra は追い煮 */
+export function relicAbout(id: RelicId, n = 1, extra = false): string {
+  if (id === 'core3' && n > 1) return t('relic.core3.stack', { n: n - 1 });
+  if (id === 'mix1' && extra) return t('relic.mix1.extra', { n });
+  const v = { fang2: 3 * n, fang3: n + 1, hide1: 6 * n, core1: 2 * n, core2: 4 + n }[id as string] ?? n;
+  return t(`relic.${id}.about`, { n: v });
 }
 
 export function styleAbout(style: StyleId, { style: s }: Tune): string {
@@ -97,10 +116,14 @@ export const cardX = (i: number): number => PAD_LEFT + CARD_W / 2 + i * (CARD_W 
 const PAD_LEFT = (1920 - (CARD_W * 7 + 16 * 6)) / 2;
 export const CARD_Y = 1080 - 24 - CARD_H / 2;
 
-/** 装備の札。g が null なら空き枠 */
+/** 素材の絵。上質な物は色が違う */
+export const matArt = (scene: Phaser.Scene, x: number, y: number, k: MatId, size: number, fine = false) =>
+  art(scene, x, y, fine ? `fine_${k}` : `mat_${k}`, size);
+
+/** 装備の札。g が null で k もなければ、空き枠 */
 export function gearCard(
   scene: Phaser.Scene,
-  o: { tune: Tune; style: StyleId | null; id: string; i: number; g: Gear | null; k?: GearId; hint?: string; tag?: string; ring?: number; dim?: boolean; onTap?: (() => void) | null },
+  o: { tune: Tune; style: StyleId | null; stew: number; id: string; i: number; g: Gear | null; k?: GearId; hint?: string; tag?: string; ring?: number; dim?: boolean; onTap?: (() => void) | null },
 ): Tile {
   const k = o.g?.k ?? o.k;
   const broken = !!o.g && o.g.d <= 0;
@@ -118,35 +141,51 @@ export function gearCard(
     tile.add(label(scene, 0, 0, t('emptySlot'), { ox: 0.5, color: C.line }));
     return tile;
   }
-  const all = broken ? [t('broken')] : effectLines(k, o.tune, o.style);
-  // 効果が3つある装備は、2行にまとめる
-  const lines = all.length > 2 ? [all.slice(0, 2).join(' '), ...all.slice(2)] : all;
+  const n = statsOf(o.tune, o.style, o.stew, o.g);
+  const keys = STAT_KEYS.filter((x) => n[x]);
+  // 効果が3つ以上ある装備は、短い言葉を2つずつ並べる
+  const lines = broken
+    ? [t('broken')]
+    : keys.length > 2
+      ? keys.map((x) => t(`short.${x}`, { n: n[x] })).reduce<string[]>((rows, w, i) => (i % 2 ? [...rows.slice(0, -1), `${rows.at(-1)} ${w}`] : [...rows, w]), [])
+      : effectLines(n);
+  const tall = lines.length > 2;
   tile.add([
-    art(scene, 0, -96, `gear_${k}`, 104),
-    label(scene, 0, -14, t(`gear.${k}`), { ox: 0.5, size: 42 }),
-    label(scene, 0, lines.length > 1 ? 58 : 44, lines.join('\n'), { ox: 0.5, color: C.mut, align: 'center' }).setLineSpacing(-8),
+    art(scene, 0, tall ? -108 : -96, `gear_${k}`, tall ? 84 : 104),
+    label(scene, 0, tall ? -40 : -14, t(`gear.${k}`), { ox: 0.5, size: 42 }),
+    label(scene, 0, tall ? 54 : lines.length > 1 ? 58 : 44, lines.join('\n'), { ox: 0.5, color: C.mut, align: 'center' }).setLineSpacing(-8),
   ]);
-  const n = gearNumbers(o.tune, o.style, k);
+  const lv = o.g ? o.g.lv : lvOf(o.stew, null);
+  if (lv) tile.add(label(scene, CARD_W / 2 - 14, -CARD_H / 2 + 34, t('lvShort', { n: lv + 1 }), { ox: 1, color: C.ok }));
+  const tip = lvTip(o.tune, o.stew, k, o.g);
   const word = n.thorns ? 'thorns' : n.block ? 'block' : null;
-  if (!broken && word && o.onTap) bindTip(scene, tile, [t(word), t(`${word}.about`)]);
+  if (tip) {
+    if (!o.onTap) tile.setInteractive();
+    bindTip(scene, tile, tip);
+  } else if (!broken && word && o.onTap) bindTip(scene, tile, [t(word), t(`${word}.about`)]);
   if (o.g) tile.add(pips(scene, 136, o.g, CARD_W - 40));
   if (o.hint) tile.add(label(scene, -CARD_W / 2 + 16, -CARD_H / 2 + 34, o.hint, { color: C.mut }));
   if (o.tag) tile.add([box(scene, 0, -96, CARD_W - 24, 62, C.deep, 14), label(scene, 0, -96, o.tag, { ox: 0.5, color: o.ring })]);
   return tile.setAlpha(o.dim ? 0.45 : 1);
 }
 
-/** 素材と数を横に並べる。x は左端 */
-export function matRow(scene: Phaser.Scene, x: number, y: number, mats: Record<MatId, number>, size = 60): Phaser.GameObjects.Container {
+/** 素材と数を横に並べる。上質な素材を持っていれば、数の後ろに足して示す。x は左端 */
+export function matRow(scene: Phaser.Scene, x: number, y: number, mats: Mats, size = 60, fine?: Mats): Phaser.GameObjects.Container {
   const row = scene.add.container(x, y);
-  (['fang', 'hide', 'core'] as const).forEach((k, i) => {
-    const left = i * (size + 74);
-    row.add([art(scene, left + size / 2, 0, `mat_${k}`, size), label(scene, left + size + 12, 0, `${mats[k]}`, { size: 44 })]);
+  const extra = !!fine && MAT_IDS.some((k) => fine[k]);
+  let left = 0;
+  MAT_IDS.forEach((k) => {
+    const count = label(scene, left + size + 12, 0, `${mats[k]}`, { size: 44 });
+    row.add([art(scene, left + size / 2, 0, `mat_${k}`, size), count]);
+    if (extra && fine[k]) row.add(label(scene, count.x + count.width, 0, `+${fine[k]}`, { size: 44, color: C.fine }));
+    left += extra ? size + 36 + count.width + (fine[k] ? 46 : 0) : size + 74;
   });
   return row;
 }
 
-export function matTokens(scene: Phaser.Scene, x: number, y: number, list: readonly MatId[], size = 60): Phaser.GameObjects.Container {
-  return scene.add.container(x, y, list.map((k, i) => art(scene, size / 2 + i * (size + 10), 0, `mat_${k}`, size)));
+export function matTokens(scene: Phaser.Scene, x: number, y: number, list: readonly MatId[], size = 60, fine: readonly MatId[] = []): Phaser.GameObjects.Container {
+  const all = [...list.map((k) => ({ k, fine: false })), ...fine.map((k) => ({ k, fine: true }))];
+  return scene.add.container(x, y, all.map((m, i) => matArt(scene, size / 2 + i * (size + 10), 0, m.k, size, m.fine)));
 }
 
 /** 「牙系」と星の数。星はフォントにないので図形で描く。x は左端 */

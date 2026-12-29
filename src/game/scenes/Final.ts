@@ -1,4 +1,4 @@
-import { STEWS } from '../../core/progress.ts';
+import { canExtend, STEWS } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
@@ -17,17 +17,27 @@ export class Final extends BaseScene {
     super.create();
   }
 
+  protected override mark(): string {
+    return canExtend(session.course) ? 'choose' : '';
+  }
+
   protected draw(): void {
     const { stews } = session.course;
-    const { codex } = session.progress;
+    const { codex, best } = session.progress;
     const wins = stews.filter((h) => h.win).length;
-    label(this, W / 2, 130, t('finalTitle', { wins }), { display: true, size: 90, ox: 0.5, color: wins === STEWS ? C.ok : C.ink });
+    const choose = canExtend(session.course);
+    const n = stews.length;
+    const title = choose ? t('finalChoose', { n }) : n > STEWS ? t('finalExtra', { n, wins }) : t('finalTitle', { wins });
+    label(this, W / 2, 130, title, { display: true, size: 90, ox: 0.5, color: choose || wins === STEWS ? C.ok : C.ink });
+    if (best > STEWS) label(this, W / 2, 210, t('bestRecord', { n: best }), { ox: 0.5, color: C.mut });
 
-    stews.forEach((h, i) => {
+    // 追い煮まで進んだら、直近の3煮だけを並べる
+    const first = Math.max(0, n - STEWS);
+    stews.slice(first).forEach((h, i) => {
       const y = 320 + i * 160;
       const x = 200;
       panel(this, x, y - 70, W - 2 * x, 140, C.deep);
-      label(this, x + 50, y, t('finalStew', { n: i + 1 }), { size: 50 });
+      label(this, x + 50, y, t('finalStew', { n: first + i + 1 }), { size: 50 });
       label(this, x + 250, y, h.win ? t('finalWin') : t('finalLose', { fight: h.fight }), { size: 50, color: h.win ? C.ok : C.hot });
       label(this, x + 700, y, t('finalTurns', { n: h.turns }), { size: 46, color: C.mut });
       if (h.relic) {
@@ -36,9 +46,20 @@ export class Final extends BaseScene {
       } else label(this, x + 950, y, t('finalNoRelic'), { size: 46, color: C.line });
     });
 
-    label(this, W / 2, 780, t('finalNote', { n: codex.length }), { ox: 0.5, size: 44, color: C.mut });
+    label(this, W / 2, 780, choose ? t('finalChooseNote') : t('finalNote', { n: codex.length }), { ox: 0.5, size: 44, color: C.mut });
     const y = 930;
     button(this, { id: 'title', x: W / 2 - 600, y, w: 460, h: 160, text: t('toTitle'), onTap: () => this.back() });
+    if (choose) {
+      button(this, { id: 'extra', x: W / 2, y, w: 660, h: 160, text: t('toExtra'), primary: true, size: 60, onTap: () => this.scene.start('Carry') });
+      this.confirmButton({
+        id: 'end', x: W / 2 + 600, y, w: 460, h: 160, text: t('endHere'), sure: t('endSure'),
+        onTap: () => {
+          session.endCourse();
+          this.redraw();
+        },
+      });
+      return;
+    }
     button(this, {
       id: 'again', x: W / 2, y, w: 660, h: 160, text: t('newCourse'), primary: true, size: 60,
       onTap: () => {

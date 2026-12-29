@@ -1,4 +1,4 @@
-import { courseDone } from '../../core/progress.ts';
+import { canExtend, courseDone, STEWS } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
@@ -16,7 +16,8 @@ export class Title extends BaseScene {
   protected draw(): void {
     const { run, progress, course } = session;
     label(this, W / 2, 200, t('title'), { display: true, size: 170, ox: 0.5 });
-    if (progress.plays) label(this, W / 2, 350, t('record', { plays: progress.plays, wins: progress.wins }), { ox: 0.5, color: C.mut });
+    if (progress.plays) label(this, W / 2, 340, t('record', { plays: progress.plays, wins: progress.wins }), { ox: 0.5, color: C.mut });
+    if (progress.best > STEWS) label(this, W / 2, 394, t('bestRecord', { n: progress.best }), { ox: 0.5, color: C.ok });
 
     const openStyle = () => {
       session.openCourse();
@@ -40,6 +41,9 @@ export class Title extends BaseScene {
       const text = run.phase === 'pot' ? t('resumePot', { stew: run.stew }) : t('resume', { stew: run.stew, fight: run.fight });
       button(this, { ...left, text, onTap: () => this.scene.start(sceneFor(run)) });
       restart();
+    } else if (canExtend(course)) {
+      button(this, { ...left, text: t('toFinal'), onTap: () => this.scene.start('Final') });
+      restart();
     } else if (course.style) {
       button(this, { ...left, text: t('nextStew', { n: session.stew }), onTap: () => this.scene.start('Carry') });
       restart();
@@ -50,8 +54,7 @@ export class Title extends BaseScene {
     const y = 740;
     const seen = progress.codex.length;
     const relics = session.owned.length ? t('relicsButton', { n: course.equipped.length }) : t('codexButton', { n: seen });
-    const lines = () => (['help.title0', 'help.title1', 'help.title2', 'help.title3', 'help.title4'] as const).map((k) => t(k));
-    button(this, { id: 'howto', x: seen ? W / 2 - 290 : W / 2, y, w: 540, h: 140, text: t('howto'), onTap: () => this.openHelp(lines(), true) });
+    button(this, { id: 'settings', x: seen ? W / 2 - 290 : W / 2, y, w: 540, h: 140, text: t('settings'), onTap: () => this.scene.start('Settings') });
     if (seen) button(this, { id: 'relics', x: W / 2 + 290, y, w: 540, h: 140, text: relics, onTap: () => this.scene.start('Relics', { from: 'Title' }) });
     if (!session.canSave) label(this, W / 2, 1000, t('noSave'), { ox: 0.5, color: C.hot });
   }

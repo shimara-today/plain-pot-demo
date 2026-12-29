@@ -2,7 +2,7 @@ import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
-import { button, matRow, panel, relicKind } from '../ui/widgets.ts';
+import { button, matRow, panel, relicAbout, relicKind } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 export class Result extends BaseScene {
@@ -19,10 +19,10 @@ export class Result extends BaseScene {
 
     panel(this, W / 2 - 620, 390, 1240, 300, C.deep);
     if (r.relic) {
-      const [name, text] = [t(`relic.${r.relic.id}`), t(`relic.${r.relic.id}.about`)];
+      const [name, text] = [t(`relic.${r.relic.id}`), relicAbout(r.relic.id)];
       art(this, W / 2 - 450, 540, `relic_${r.relic.id}`, 200);
       relicKind(this, W / 2 - 300, 456, r.relic.series, r.relic.rank, C.hot);
-      label(this, W / 2 + 580, 456, t(r.firstSeen ? 'relicFirst' : r.isNew ? 'relicNew' : 'relicOwned'), { ox: 1, color: C.mut });
+      label(this, W / 2 + 580, 456, r.firstSeen ? t('relicFirst') : r.isNew ? t('relicNew') : t('relicStacked', { n: r.count }), { ox: 1, color: C.mut });
       label(this, W / 2 - 300, 540, name, { display: true, size: 64 });
       label(this, W / 2 - 300, 628, text, { size: 44 });
     } else label(this, W / 2, 540, t('potNothing'), { ox: 0.5, size: 46 });

@@ -4,7 +4,7 @@ import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
-import { button, panel, relicKind } from '../ui/widgets.ts';
+import { button, panel, relicAbout, relicKind } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 /** 煮の終わりに、大釜へ入れる素材を選ぶ */
@@ -30,6 +30,7 @@ export class Pot extends BaseScene {
     label(this, W / 2, 84, t(run.win ? 'potWin' : 'potLose'), { display: true, size: 76, ox: 0.5, color: run.win ? C.ok : C.hot });
     label(this, W / 2, 176, t(run.win ? 'potWinNote' : 'potLoseNote'), { ox: 0.5, size: 44 });
     label(this, W / 2, 232, t('join.items', { a: t('potTitle'), b: t('pot.rest') }), { ox: 0.5, color: C.mut });
+    if (MAT_IDS.some((k) => run.fine[k])) label(this, W / 2, 520, t('potFine'), { ox: 0.5, color: C.fine });
 
     MAT_IDS.forEach((k, i) => {
       const x = W / 2 + (i - 1) * 520;
@@ -46,9 +47,10 @@ export class Pot extends BaseScene {
       const { owned, codex } = { owned: session.course.owned, codex: session.progress.codex };
       art(this, W / 2 - 450, 694, `relic_${r.id}`, 190);
       relicKind(this, W / 2 - 300, 610, r.series, r.rank, C.hot);
-      label(this, W / 2 + 580, 610, t(!codex.includes(r.id) ? 'relicFirst' : owned.includes(r.id) ? 'relicOwned' : 'relicNew'), { ox: 1, color: C.mut });
+      const stacked = owned.includes(r.id) ? t('relicOwned', { n: (session.course.counts[r.id] ?? 1) + 1 }) : t('relicNew');
+      label(this, W / 2 + 580, 610, codex.includes(r.id) ? stacked : t('relicFirst'), { ox: 1, color: C.mut });
       label(this, W / 2 - 300, 694, t(`relic.${r.id}`), { display: true, size: 60 });
-      label(this, W / 2 - 300, 780, t(`relic.${r.id}.about`), { size: 44 });
+      label(this, W / 2 - 300, 780, relicAbout(r.id), { size: 44 });
     } else label(this, W / 2, 694, t('forecastNone'), { ox: 0.5, size: 46 });
 
     button(this, { id: 'brew', x: W / 2, y: 952, w: 700, h: 160, text: t('potConfirm'), primary: true, size: 64, onTap: () => this.brew() });

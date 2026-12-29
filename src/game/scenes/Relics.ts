@@ -1,12 +1,13 @@
 import type Phaser from 'phaser';
+import { isExtra } from '../../core/data/extra.ts';
 import { RANKS, RELIC_SLOTS, SERIES, type RelicId } from '../../core/data/relics.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
-import { C, PAD, W, box, label } from '../theme.ts';
+import { C, PAD, W, box, css, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile } from '../ui/Tile.ts';
 import { bindTip } from '../ui/tip.ts';
-import { relicKind } from '../ui/widgets.ts';
+import { relicAbout, relicKind } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 export class Relics extends BaseScene {
@@ -56,12 +57,16 @@ export class Relics extends BaseScene {
           tile.add(label(this, 0, 20, t('unknown'), { ox: 0.5, color: C.line, size: 48 }));
           return;
         }
-        const [name, text] = [t(`relic.${id}`), t(`relic.${id}.about`)];
+        // 追い煮に入ったら、重ねた後の効果を出す
+        const count = have ? (progress.course.counts[id] ?? 1) : 1;
+        const extra = have && isExtra(session.stew);
+        const [name, text] = [t(`relic.${id}`), relicAbout(id, extra ? count : 1, extra)];
         tile.add([
           art(this, w / 2 - 60, -84, `relic_${id}`, 80),
           label(this, -w / 2 + 24, -32, name, { size: 46 }),
           label(this, -w / 2 + 24, 60, text, { wrap: w - 44, color: C.mut }).setLineSpacing(-6),
         ]);
+        if (count > 1) tile.add(label(this, w / 2 - 16, -52, t('times', { n: count }), { ox: 1, color: C.ok }).setStroke(css(C.deep), 10));
         // 図鑑だけに残っている物は、暗い地に本の印を付ける
         if (!have) tile.add(this.codexMark(w / 2 - 60, -16).setScale(0.75));
         else if (!free) tile.setAlpha(0.6);
