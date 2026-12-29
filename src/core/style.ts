@@ -1,14 +1,29 @@
 /** 流儀で変わる値。戦い、小釜、画面の表示は、必ずここを通す */
+import { isExtra, STEWS } from './data/extra.ts';
 import { GEAR_SLOTS, START_GEAR, type GearId } from './data/gear.ts';
-import type { RelicId } from './data/relics.ts';
+import { countOf, type RelicId } from './data/relics.ts';
 import { STYLE_GEAR, type StyleId } from './data/styles.ts';
 import type { GearNumbers, Tune } from './data/tune.ts';
+import type { Gear, PlusKey } from './types.ts';
 
 export function gearNumbers(tune: Tune, style: StyleId | null, k: GearId): GearNumbers {
   const n = { ...tune.gear[k] };
   if (style === 'guard' && n.block) n.block += tune.style.guardBlock;
   if (style === 'staff' && n.all) n.all += tune.style.staffAll;
   if (style === 'fist' && k === 'fist') n.atk += tune.style.fistAtk;
+  return n;
+}
+
+/** 効いている段。素手は、追い煮が1つ進むごとに1段 */
+export const lvOf = (stew: number, gear: Pick<Gear, 'lv'> | null): number => (!isExtra(stew) ? 0 : gear ? gear.lv : stew - STEWS);
+
+/** 段と補正を足した、実際の効果。戦い、画面、自動プレイは必ずここを通す。gear が null なら素手 */
+export function statsOf(tune: Tune, style: StyleId | null, stew: number, gear: Pick<Gear, 'k' | 'lv' | 'plus'> | null): GearNumbers {
+  const n = gearNumbers(tune, style, gear?.k ?? 'fist');
+  const rate = 100 + lvOf(stew, gear) * tune.extra.lvRate;
+  for (const key of ['atk', 'all', 'block', 'heal', 'thorns'] satisfies PlusKey[]) {
+    n[key] = Math.round((n[key] * rate) / 100) + (gear?.plus?.[key] ?? 0);
+  }
   return n;
 }
 
@@ -22,7 +37,7 @@ export const startThorns = (tune: Tune, style: StyleId | null): number => (style
 export const forgeBonus = (tune: Tune, style: StyleId | null): number => (style === 'smith' ? tune.style.smithBonus : 0);
 
 export function maxHp(tune: Tune, style: StyleId | null, relics: readonly RelicId[]): number {
-  const relic = relics.includes('hide1') ? 6 : 0;
+  const relic = 6 * countOf(relics, 'hide1');
   const cost = style === 'blood' ? tune.style.bloodHpDown : 0;
   return Math.max(1, tune.heroHp + relic - cost);
 }

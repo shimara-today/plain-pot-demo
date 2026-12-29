@@ -24,7 +24,8 @@ test('途中経過と煮物を保存して読み直せる', () => {
     codex: ['mix1', 'fang1'],
     plays: 2,
     wins: 1,
-    course: { stews: [{ win: true, fight: 7, turns: 30, relic: 'fang1' }], owned: ['fang1'], equipped: ['fang1'], style: 'guard', offer: ['guard', 'fist', 'last'], lost: 3, chest: [] },
+    best: 1,
+    course: { counts: { fang1: 2 }, ended: false, stews: [{ win: true, fight: 7, turns: 30, relic: 'fang1' }], owned: ['fang1'], equipped: ['fang1'], style: 'guard', offer: ['guard', 'fist', 'last'], lost: 3, chest: [] },
   };
   a.saveProgress(p);
   const b = createStore(() => s);
@@ -34,7 +35,7 @@ test('途中経過と煮物を保存して読み直せる', () => {
   expect(b.loadRun()).toBeNull();
 });
 
-test.each(['{', 'null', '{"version":0,"run":{}}', '{"version":3,"run":{"phase":"battle"}}'])(
+test.each(['{', 'null', '{"version":0,"run":{}}', '{"version":4,"run":{"phase":"battle"}}'])(
   '読めない途中経過 %s は捨て、図鑑は残す',
   (bad) => {
     const s = fake();
@@ -54,14 +55,15 @@ test('持っていない煮物や知らない煮物は装備から外す', () =>
     codex: ['fang1'],
     plays: 0,
     wins: 0,
-    course: { ...emptyCourse(), owned: ['fang1'], equipped: ['fang1'] },
+    best: 0,
+    course: { ...emptyCourse(), owned: ['fang1'], equipped: ['fang1'], counts: { fang1: 1 } },
   });
 });
 
 test('以前の形の記録は、煮物を図鑑に移す', () => {
   const s = fake();
   s.map.set('plain-pot/progress', JSON.stringify({ owned: ['fang1'], stew: { owned: ['mix2'] }, plays: 4, wins: 3 }));
-  expect(createStore(() => s).loadProgress()).toEqual({ codex: ['fang1', 'mix2'], plays: 4, wins: 3, course: emptyCourse() });
+  expect(createStore(() => s).loadProgress()).toEqual({ codex: ['fang1', 'mix2'], plays: 4, wins: 3, best: 0, course: emptyCourse() });
 });
 
 test('デバッグの数値を保存して読み直せる', () => {

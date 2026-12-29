@@ -50,6 +50,33 @@ export interface Tune {
     /** 壊れる一振りの倍率 */
     lastMult: number;
   };
+  /** 追い煮（4煮目から）の数値。％は百分率 */
+  extra: {
+    fights: number;
+    /** 1煮ごとに、敵の体力と攻撃が何％になるか */
+    hpGrow: number;
+    atkGrow: number;
+    /** 段が1上がるごとに増える効果（％） */
+    lvRate: number;
+    /** 上出来の確率（％） */
+    great: number;
+    shieldGreat: number;
+    strongHp: number;
+    strongAtk: number;
+    /** 普通の敵が上質な素材を落とす確率（％） */
+    fineDrop: number;
+    fineAtk: number;
+    fineBlock: number;
+    fineHeal: number;
+    mixThorns: number;
+    mixAll: number;
+    mixHeal: number;
+    /** 行き先に出来事が出る確率（％） */
+    eventChance: number;
+    springHeal: number;
+    forgeHp: number;
+    oddPotHp: number;
+  };
   gear: Record<GearId, GearNumbers>;
 }
 
@@ -82,6 +109,27 @@ export const DEFAULT_TUNE: Tune = {
     fistAtk: 4,
     fistSlots: 5,
     lastMult: 2,
+  },
+  extra: {
+    fights: 5,
+    hpGrow: 118,
+    atkGrow: 112,
+    lvRate: 20,
+    great: 10,
+    shieldGreat: 40,
+    strongHp: 150,
+    strongAtk: 120,
+    fineDrop: 8,
+    fineAtk: 3,
+    fineBlock: 3,
+    fineHeal: 2,
+    mixThorns: 1,
+    mixAll: 2,
+    mixHeal: 2,
+    eventChance: 35,
+    springHeal: 30,
+    forgeHp: 8,
+    oddPotHp: 25,
   },
   gear: {
     sword: gear({ atk: 6 }),
@@ -116,6 +164,8 @@ const LIMITS: Record<string, [min: number, max: number]> = {
   fistSlots: [3, 6],
   lastMult: [1, 9],
   d: [1, 20],
+  hpGrow: [100, 300],
+  atkGrow: [100, 300],
 };
 
 /**

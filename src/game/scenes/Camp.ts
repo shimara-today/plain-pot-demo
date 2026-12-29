@@ -1,4 +1,4 @@
-import { canRepair, gearFull, newDurability, reforged, reforgeOf, releaseHeal, repairCost } from '../../core/camp.ts';
+import { afterReforge, canRepair, gearFull, newDurability, reforgeOf, releaseHeal, repairCost } from '../../core/camp.ts';
 import { relicOf } from '../../core/cauldron.ts';
 import { recipeOf, type ForgedGearId } from '../../core/data/gear.ts';
 import { slotsOf } from '../../core/style.ts';
@@ -117,7 +117,7 @@ export class Camp extends BaseScene {
   /** 合成するとどうなるかを見せて、ボタンで決める */
   private drawForge(x: number, g: Gear, to: ForgedGearId): void {
     const { run } = this;
-    const { max } = reforged(run, to, g);
+    const { max } = afterReforge(run, g, to, this.picked[0]!);
     label(this, x, 222, t('reforgeTo', { from: t(`gear.${g.k}`), to: t(`gear.${to}`) }), { size: 50 });
     label(this, x, 262, gearAbout(to, run.tune, run.style, t('durabilityMax', { max })), { color: C.mut, wrap: 640, oy: 0 });
     button(this, { id: 'reforge', x: x + 300, y: 440, w: 600, h: 130, text: t('reforgeButton'), primary: true, size: 52, onTap: () => this.forge(g.id) });

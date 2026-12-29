@@ -32,6 +32,10 @@ const BASE_MATS: Record<BaseGearId | 'fist', readonly MatId[]> = {
   fist: [],
 };
 
+/** 合成する前の装備。合成した物でなければ、そのまま */
+export const baseOf = (k: GearId): GearId =>
+  (Object.entries(REFORGE).find(([, to]) => Object.values(to).includes(k as ForgedGearId))?.[0] as GearId | undefined) ?? k;
+
 /** 鍛錬に使える素材。合成した装備は、使った素材でも鍛錬できる。攻撃や守りの数値は tune.ts にある */
 export const GEAR_MATS = { ...BASE_MATS } as Record<GearId, readonly MatId[]>;
 for (const [from, to] of Object.entries(REFORGE))

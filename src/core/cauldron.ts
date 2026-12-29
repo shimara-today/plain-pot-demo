@@ -20,9 +20,10 @@ export function relicOf(m: Mats, tune: Pick<Tune, 'rank2' | 'rank3'>): RelicResu
   return { id: `${series}${rank}`, series, rank, count };
 }
 
-/** 大釜に入れられる素材。負けたら種類ごとに半分（切り上げ） */
+/** 大釜に入れられる素材。上質な素材は2つ分。負けたら種類ごとに半分（切り上げ） */
 export function potMats(run: Run): Mats {
   const m = { ...run.mats };
+  for (const k of MAT_IDS) m[k] += 2 * run.fine[k];
   if (!run.win) for (const k of MAT_IDS) m[k] = Math.ceil(m[k] / 2);
   return m;
 }

@@ -14,6 +14,11 @@ export const PLAIN: Tune = {
   discardHeal: 0,
   stews: DEFAULT_TUNE.stews.map(() => ({ hp: 1, atk: 1 })),
   // ルールのテストが、調整のたびに壊れないように決めておく
+  extra: {
+    fights: 5, hpGrow: 100, atkGrow: 100, lvRate: 20, great: 0, shieldGreat: 0, strongHp: 150, strongAtk: 120,
+    fineDrop: 0, fineAtk: 3, fineBlock: 3, fineHeal: 2, mixThorns: 1, mixAll: 2, mixHeal: 2,
+    eventChance: 0, springHeal: 30, forgeHp: 8, oddPotHp: 25,
+  },
   style: { guardBlock: 2, guardThorns: 2, bloodHeal: 2, bloodHpDown: 10, staffAll: 2, smithBonus: 1, fistAtk: 4, fistSlots: 5, lastMult: 2 },
 };
 
@@ -40,6 +45,6 @@ export function use(run: Run, k: GearId, targetId = 0): GameEvent[] {
 
 export const give = (run: Run, k: GearId, d = 3): number => {
   const id = ++run.nextId;
-  run.gear.push({ id, k, d, max: 3, up: 0 });
+  run.gear.push({ id, k, d, max: 3, up: 0, lv: 0 });
   return id;
 };

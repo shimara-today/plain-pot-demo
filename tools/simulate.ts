@@ -8,7 +8,7 @@
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { alive } from '../src/core/battle.ts';
-import { canRepair, gearFull, newDurability, reforged, reforgeOf, releaseHeal, repairCost } from '../src/core/camp.ts';
+import { afterReforge, canRepair, gearFull, newDurability, reforgeOf, releaseHeal, repairCost } from '../src/core/camp.ts';
 import { potMats, relicOf } from '../src/core/cauldron.ts';
 import { GEAR_IDS, recipeOf, REFORGE, type GearId } from '../src/core/data/gear.ts';
 import type { RelicId } from '../src/core/data/relics.ts';
@@ -114,7 +114,7 @@ function campMove(r: Run, p: Policy): Action | null {
         consider(worth(r, p, g.k, max) - worth(r, p, g.k, g.d) - cost, { type: 'repair', mat, gearId: g.id });
       }
       const k = p.reforge && reforgeOf(r, mat, g);
-      if (k) consider(worth(r, p, k, reforged(r, k, g).max) - worth(r, p, g.k, g.d) - cost, { type: 'reforge', mat, gearId: g.id });
+      if (k) consider(worth(r, p, k, afterReforge(r, g, k, mat).max) - worth(r, p, g.k, g.d) - cost, { type: 'reforge', mat, gearId: g.id });
     }
   return best;
 }

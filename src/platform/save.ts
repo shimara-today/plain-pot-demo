@@ -1,13 +1,14 @@
 import { ENEMIES } from '../core/data/enemies.ts';
 import { GEAR_IDS } from '../core/data/gear.ts';
+import { EVENT_IDS, type Road } from '../core/data/road.ts';
 import { RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
-import { STEWS, emptyProgress, emptyCourse, type StewRecord, type Progress, type Course } from '../core/progress.ts';
+import { emptyProgress, emptyCourse, type StewRecord, type Progress, type Course } from '../core/progress.ts';
 import type { Gear, Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、煮物は残す */
-export const RUN_VERSION = 3;
+export const RUN_VERSION = 4;
 const PROGRESS_KEY = 'plain-pot/progress';
 const RUN_KEY = 'plain-pot/run';
 const TUNE_KEY = 'plain-pot/debug-tune';
@@ -34,24 +35,38 @@ const relicList = (v: unknown): RelicId[] =>
 const styleList = (v: unknown): StyleId[] =>
   Array.isArray(v) ? [...new Set(v)].filter((x): x is StyleId => STYLE_IDS.includes(x)) : [];
 
+const PLUS_KEYS = ['atk', 'all', 'block', 'heal', 'thorns'];
 const goodGear = (g: Gear): boolean =>
-  !!g && GEAR_IDS.includes(g.k) && g.k !== 'fist' && [g.id, g.d, g.max, g.up].every(Number.isInteger) && g.d >= 0 && g.d <= g.max;
+  !!g &&
+  GEAR_IDS.includes(g.k) &&
+  g.k !== 'fist' &&
+  [g.id, g.d, g.max, g.up, g.lv].every(Number.isInteger) &&
+  g.d >= 0 &&
+  g.d <= g.max &&
+  Object.entries(g.plus ?? {}).every(([k, v]) => PLUS_KEYS.includes(k) && Number.isFinite(v));
+
+const goodRoad = (r: Road): boolean =>
+  'foes' in r ? r.foes.length > 0 && r.foes.every((f) => f.k in ENEMIES) : EVENT_IDS.includes(r.event);
 
 function readCourse(v: unknown): Course {
   if (!v || typeof v !== 'object') return emptyCourse();
   const o = v as Record<string, unknown>;
   const owned = relicList(o.owned);
-  const stews = (Array.isArray(o.stews) ? o.stews : []).slice(0, STEWS).map(
+  const stews = (Array.isArray(o.stews) ? o.stews : []).slice(0, 999).map(
     (h): StewRecord => ({ win: h?.win === true, fight: count(h?.fight), turns: count(h?.turns), relic: relicList([h?.relic])[0] ?? null }),
   );
+  const counts = (o.counts ?? {}) as Partial<Record<RelicId, unknown>>;
   return {
     stews,
     owned,
     equipped: relicList(o.equipped).filter((x) => owned.includes(x)).slice(0, RELIC_SLOTS),
+    counts: Object.fromEntries(owned.map((id) => [id, Math.max(1, count(counts[id]))])),
+    ended: o.ended === true,
     style: styleList([o.style])[0] ?? null,
     offer: styleList(o.offer),
     lost: count(o.lost),
-    chest: (Array.isArray(o.chest) ? (o.chest as Gear[]) : []).filter(goodGear),
+    // 以前の装備には、段がない
+    chest: (Array.isArray(o.chest) ? (o.chest as Gear[]) : []).map((g) => g && { ...g, lv: g.lv ?? 0 }).filter(goodGear),
   };
 }
 
@@ -62,7 +77,7 @@ export function readProgress(text: string | null): Progress {
     const course = readCourse(o.course);
     // 以前の記録は、煮物の置き場が違う。どれも図鑑に移す（stew は、以前のコースの名前）
     const codex = relicList([...relicList(o.codex), ...relicList(o.owned), ...relicList(o.stew?.owned), ...course.owned]);
-    return { codex, plays: count(o.plays), wins: count(o.wins), course };
+    return { codex, plays: count(o.plays), wins: count(o.wins), best: count(o.best), course };
   } catch {
     return emptyProgress();
   }
@@ -74,7 +89,11 @@ export function readRun(text: string | null): Run | null {
     if (o?.version !== RUN_VERSION) return null;
     const r = o.run as Run;
     const good =
-      ['battle', 'camp', 'pot'].includes(r.phase) &&
+      ['battle', 'camp', 'road', 'event', 'pot'].includes(r.phase) &&
+      (r.phase !== 'road' || r.road.length > 0) &&
+      (r.phase !== 'event' || EVENT_IDS.includes(r.event!)) &&
+      r.road.every(goodRoad) &&
+      [r.fine.fang, r.fine.hide, r.fine.core, r.revived].every(Number.isInteger) &&
       (r.phase !== 'battle' || r.battle!.enemies.some((e) => e.hp > 0)) &&
       (r.battle?.enemies ?? []).every((e) => e.k in ENEMIES && Number.isFinite(e.hp) && Number.isFinite(e.weak) && typeof e.half === 'boolean') &&
       r.gear.every(goodGear) &&

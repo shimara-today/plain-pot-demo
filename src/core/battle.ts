@@ -1,23 +1,34 @@
 import { ENEMIES, type EnemyId, type EnemyMove } from './data/enemies.ts';
+import { isExtra, STEWS } from './data/extra.ts';
 import type { GearId } from './data/gear.ts';
+import { countOf } from './data/relics.ts';
+import type { Foe } from './data/road.ts';
+import type { Tune } from './data/tune.ts';
 import { pick, rnd } from './rng.ts';
-import { gearNumbers, startThorns } from './style.ts';
+import { rollRoads } from './roll.ts';
+import { startThorns, statsOf } from './style.ts';
 import { MAT_IDS, type Battle, type Enemy, type Gear, type GameEvent, type Run } from './types.ts';
 
 export type Intent = EnemyMove;
 
 export const alive = (b: Battle): Enemy[] => b.enemies.filter((e) => e.hp > 0);
 
-/** 今の周の、敵の強さの倍率 */
-const scaleOf = (run: Run) => run.tune.stews[Math.min(run.stew, run.tune.stews.length) - 1]!;
+/** その煮の、敵の強さの倍率。追い煮は、3煮目の倍率から伸び続ける */
+export function scaleOf(tune: Tune, stew: number): { hp: number; atk: number } {
+  const base = tune.stews[Math.min(stew, tune.stews.length) - 1]!;
+  if (!isExtra(stew)) return base;
+  const n = stew - STEWS;
+  return { hp: base.hp * (tune.extra.hpGrow / 100) ** n, atk: base.atk * (tune.extra.atkGrow / 100) ** n };
+}
 
-export function startBattle(run: Run, group: readonly EnemyId[]): GameEvent[] {
+export function startBattle(run: Run, group: readonly (EnemyId | Foe)[]): GameEvent[] {
   run.battle = {
-    enemies: group.map((k, id) => {
+    enemies: group.map((x, id) => {
+      const { k, strong } = typeof x === 'string' ? ({ k: x } as Foe) : x;
       const def = ENEMIES[k];
-      const step = def.boss ? 0 : Math.floor(rnd(run) * def.moves.length);
-      const hp = Math.max(1, Math.round(def.hp * scaleOf(run).hp));
-      return { id, k, hp, max: hp, step, guard: 0, weak: 0, half: false };
+      const step = def.boss && !isExtra(run.stew) ? 0 : Math.floor(rnd(run) * def.moves.length);
+      const hp = Math.max(1, Math.round(def.hp * scaleOf(run.tune, run.stew).hp * (strong ? run.tune.extra.strongHp / 100 : 1)));
+      return { id, k, hp, max: hp, step, guard: 0, weak: 0, half: false, ...(strong ? { strong } : {}) };
     }),
     turn: 1,
     fresh: true,
@@ -39,19 +50,26 @@ export function intent(run: Run, e: Enemy): Intent {
   const m = moves[e.step % moves.length]!;
   if (m.t !== 'attack' && m.t !== 'bite') return m;
   const rage = run.battle ? Math.max(0, run.battle.turn - run.tune.rageAfter) : 0;
-  const armor = run.relics.includes('hide3') ? 1 : 0;
-  return { ...m, v: Math.max(0, Math.max(1, Math.round(m.v * scaleOf(run).atk) + rage - armor) - e.weak) };
+  const armor = countOf(run.relics, 'hide3');
+  const atk = scaleOf(run.tune, run.stew).atk * (e.strong ? run.tune.extra.strongAtk / 100 : 1);
+  return { ...m, v: Math.max(0, Math.max(1, Math.round(m.v * atk) + rage - armor) - e.weak) };
 }
 
-function hit(run: Run, e: Enemy, base: number, double: boolean, weak: number, out: GameEvent[]): void {
-  let dmg = Math.max(0, base + (run.relics.includes('fang1') ? 1 : 0) - weak);
-  if (double) dmg *= 2;
+/** boost は、竜牙酒で最初の攻撃が何倍か */
+function hit(run: Run, e: Enemy, base: number, boost: number, weak: number, out: GameEvent[]): void {
+  const dmg = Math.max(0, base + countOf(run.relics, 'fang1') - weak) * boost;
   const guarded = Math.min(e.guard, dmg);
   e.guard -= guarded;
   const dealt = dmg - guarded;
   e.hp = Math.max(0, e.hp - dealt);
   out.push({ type: 'hit', enemyId: e.id, dmg: dealt, guarded, hp: e.hp, guard: e.guard });
-  if (!e.hp && run.relics.includes('fang2')) heal(run, 3, out);
+  if (!e.hp) drain(run, out);
+}
+
+/** 血の腸詰め：撃破で回復 */
+function drain(run: Run, out: GameEvent[]): void {
+  const n = countOf(run.relics, 'fang2');
+  if (n) heal(run, 3 * n, out);
 }
 
 function heal(run: Run, amount: number, out: GameEvent[]): void {
@@ -69,7 +87,7 @@ export function useGear(run: Run, gearId: number, targetId: number): GameEvent[]
   if (gearId && (!gear || gear.d <= 0)) return null;
 
   const k: GearId = gear ? gear.k : 'fist';
-  const def = gearNumbers(run.tune, run.style, k);
+  const def = statsOf(run.tune, run.style, run.stew, gear);
   const hero = run.heroes[0]!;
   const out: GameEvent[] = [];
   if (gear) gear.d--;
@@ -80,13 +98,13 @@ export function useGear(run: Run, gearId: number, targetId: number): GameEvent[]
   // 散り際の流儀：壊れる一振りは、効果がすべて大きくなる
   const mult = gear && gear.d === 0 && run.style === 'last' ? run.tune.style.lastMult : 1;
   const attacks = !!(def.atk || def.all);
-  const double = attacks && b.fresh && run.relics.includes('fang3');
+  const boost = attacks && b.fresh ? 1 + countOf(run.relics, 'fang3') : 1;
   if (attacks) b.fresh = false;
   if (def.atk) {
     const target = alive(b).find((e) => e.id === targetId) ?? alive(b)[0]!;
-    hit(run, target, def.atk * mult, double, weak, out);
+    hit(run, target, def.atk * mult, boost, weak, out);
   }
-  if (def.all) for (const e of alive(b)) hit(run, e, def.all * mult, double, weak, out);
+  if (def.all) for (const e of alive(b)) hit(run, e, def.all * mult, boost, weak, out);
   if (def.block) {
     hero.block += def.block * mult;
     out.push({ type: 'block', amount: def.block * mult, block: hero.block });
@@ -133,8 +151,8 @@ function enemyPhase(run: Run, b: Battle, used: Gear | null, out: GameEvent[]): v
         out.push({ type: 'weaken', enemyId: e.id, amount: total });
       }
       if (a.t === 'bite' && used && used.d > 0) bite(run, used, out);
-      if (!hero.hp && !run.revived && run.relics.includes('mix3')) {
-        run.revived = true;
+      if (!hero.hp && run.revived < countOf(run.relics, 'mix3')) {
+        run.revived++;
         hero.hp = Math.ceil(hero.max / 2);
         out.push({ type: 'revive', hp: hero.hp });
       }
@@ -151,11 +169,14 @@ function enemyPhase(run: Run, b: Battle, used: Gear | null, out: GameEvent[]): v
     } else {
       out.push({ type: 'enemyCharge', enemyId: e.id });
     }
-    e.step++;
+    const extra = isExtra(run.stew);
+    // 追い煮の敵は、次の行動を乱数で選ぶ。ためた後だけは、続きの大技になる
+    const charged = a.t === 'charge';
+    e.step = extra && !charged ? nextStep(run, e) : e.step + 1;
     // 予告した行動を終えてから、後半の動きに切り替える
-    if (ENEMIES[e.k].half && !e.half && e.hp && e.hp * 2 <= e.max) {
+    if (ENEMIES[e.k].half && !e.half && e.hp && e.hp * 2 <= e.max && !(extra && charged)) {
       e.half = true;
-      e.step = 0;
+      e.step = extra ? nextStep(run, e) : 0;
       out.push({ type: 'enrage', enemyId: e.id });
     }
   }
@@ -165,12 +186,17 @@ function enemyPhase(run: Run, b: Battle, used: Gear | null, out: GameEvent[]): v
   b.turn++;
 }
 
+function nextStep(run: Run, e: Enemy): number {
+  const def = ENEMIES[e.k];
+  return Math.floor(rnd(run) * (e.half && def.half ? def.half : def.moves).length);
+}
+
 /** トゲは守りを通らない */
 function thorns(run: Run, e: Enemy, out: GameEvent[]): void {
   const dmg = run.heroes[0]!.thorns;
   e.hp = Math.max(0, e.hp - dmg);
   out.push({ type: 'thorns', enemyId: e.id, dmg, hp: e.hp });
-  if (!e.hp && run.relics.includes('fang2')) heal(run, 3, out);
+  if (!e.hp) drain(run, out);
 }
 
 function bite(run: Run, gear: Gear, out: GameEvent[]): void {
@@ -200,11 +226,17 @@ function win(run: Run, b: Battle, out: GameEvent[]): void {
   // 最後の戦いに勝ったら、小釜を挟まずに大釜へ
   const boss = run.fight >= run.path.length;
   run.loot = b.enemies.flatMap((e) => ENEMIES[e.k].drops);
-  if (run.relics.includes('mix2')) run.loot.push(pick(run, MAT_IDS));
+  for (let i = countOf(run.relics, 'mix2'); i > 0; i--) run.loot.push(pick(run, MAT_IDS));
   for (const k of run.loot) run.mats[k]++;
+  // 追い煮では、強敵が必ず、ほかの敵もまれに上質な素材を落とす
+  run.lootFine = isExtra(run.stew)
+    ? b.enemies.filter((e) => e.strong || rnd(run) * 100 < run.tune.extra.fineDrop).map((e) => pick(run, ENEMIES[e.k].drops))
+    : [];
+  for (const k of run.lootFine) run.fine[k]++;
   hero.block = 0;
   hero.hp = Math.min(hero.max, hero.hp + run.tune.winHeal);
   run.phase = boss ? 'pot' : 'camp';
   run.win = boss;
-  out.push({ type: 'win', loot: [...run.loot], hp: hero.hp, boss });
+  if (!boss) rollRoads(run);
+  out.push({ type: 'win', loot: [...run.loot], hp: hero.hp, boss, ...(run.lootFine.length ? { fine: [...run.lootFine] } : {}) });
 }

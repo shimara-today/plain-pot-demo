@@ -1,4 +1,5 @@
 import { potMats, relicOf, type RelicResult } from './cauldron.ts';
+import { isExtra, STEWS } from './data/extra.ts';
 import { RELIC_SLOTS, type RelicId } from './data/relics.ts';
 import { STYLE_IDS, STYLE_OFFER, type StyleId } from './data/styles.ts';
 import type { Tune } from './data/tune.ts';
@@ -6,8 +7,7 @@ import { rnd } from './rng.ts';
 import { slotsOf, startGear } from './style.ts';
 import { MAT_IDS, type Gear, type Mats, type Run, type Stats } from './types.ts';
 
-/** 1コースの煮の数 */
-export const STEWS = 3;
+export { STEWS };
 
 /** 終わった煮1回分の記録 */
 export interface StewRecord {
@@ -18,11 +18,15 @@ export interface StewRecord {
   relic: RelicId | null;
 }
 
-/** コース：3煮のまとまり。煮物と装備は、この中だけで持ち越す */
+/** コース：3煮と、その先の追い煮。煮物と装備は、この中だけで持ち越す */
 export interface Course {
   stews: StewRecord[];
   owned: RelicId[];
   equipped: RelicId[];
+  /** 同じ煮物を作った数。追い煮では、数だけ効果が増える */
+  counts: Partial<Record<RelicId, number>>;
+  /** 3煮目より後で、自分で終えた */
+  ended: boolean;
   style: StyleId | null;
   /** 流儀の候補。選び直せないように、出した時に残す */
   offer: StyleId[];
@@ -38,29 +42,46 @@ export interface Progress {
   codex: RelicId[];
   plays: number;
   wins: number;
+  /** 勝った中で、一番先の煮 */
+  best: number;
   course: Course;
 }
 
 export interface StewResult {
   win: boolean;
   stew: number;
-  /** コースの最後の煮だった */
+  /** 3煮目以降だった。次は成績の画面へ */
   last: boolean;
   mats: Mats;
   relic: RelicResult | null;
   /** このコースで初めて手に入れた */
   isNew: boolean;
+  /** この煮物を、コースで何個持ったか */
+  count: number;
   /** 図鑑に初めて載った */
   firstSeen: boolean;
   stats: Stats;
 }
 
-export const emptyCourse = (): Course => ({ stews: [], owned: [], equipped: [], style: null, offer: [], lost: 0, chest: [] });
-export const emptyProgress = (): Progress => ({ codex: [], plays: 0, wins: 0, course: emptyCourse() });
+export const emptyCourse = (): Course => ({ stews: [], owned: [], equipped: [], counts: {}, ended: false, style: null, offer: [], lost: 0, chest: [] });
+export const emptyProgress = (): Progress => ({ codex: [], plays: 0, wins: 0, best: 0, course: emptyCourse() });
 
-export const courseDone = (c: Course): boolean => c.stews.length >= STEWS;
+/** 自分で終えたか、3煮目以降に負けたら、コースは終わり */
+export const courseDone = (c: Course): boolean => c.ended || (c.stews.length >= STEWS && !c.stews[c.stews.length - 1]!.win);
+/** 追い煮へ進むか、終えるかを選べる */
+export const canExtend = (c: Course): boolean => c.stews.length >= STEWS && !courseDone(c);
 /** 次に行う、または今行っているのが何煮目か */
-export const stewNo = (c: Course): number => Math.min(c.stews.length + 1, STEWS);
+export const stewNo = (c: Course): number => (courseDone(c) ? Math.max(1, c.stews.length) : c.stews.length + 1);
+
+export function endCourse(c: Course): boolean {
+  if (!canExtend(c)) return false;
+  c.ended = true;
+  return true;
+}
+
+/** その煮に持っていく煮物。重ねた数が効くのは追い煮だけ */
+export const relicsFor = (c: Course, stew: number): RelicId[] =>
+  isExtra(stew) ? c.equipped.flatMap((id) => Array<RelicId>(c.counts[id] ?? 1).fill(id)) : [...c.equipped];
 
 /** 流儀の候補を出す。同じシードなら同じ */
 export function offerStyles(seed: number): StyleId[] {
@@ -77,6 +98,8 @@ export function chooseStyle(c: Course, style: StyleId): boolean {
 
 export function gainRelic(p: Progress, id: RelicId): void {
   if (!p.codex.includes(id)) p.codex.push(id);
+  const { counts } = p.course;
+  counts[id] = (counts[id] ?? (p.course.owned.includes(id) ? 1 : 0)) + 1;
   if (p.course.owned.includes(id)) return;
   p.course.owned.push(id);
   if (p.course.equipped.length < RELIC_SLOTS) p.course.equipped.push(id);
@@ -89,7 +112,7 @@ export function chosenMats(run: Run, chosen?: Mats): Mats {
   return m;
 }
 
-/** 終わった煮の素材を大釜で煮込み、次の煮へ進める。最後の煮に負けたら、何も作らない */
+/** 終わった煮の素材を大釜で煮込み、次の煮へ進める。3煮目以降に負けたら、何も作らない */
 export function settle(p: Progress, run: Run, chosen?: Mats): StewResult {
   const { course } = p;
   const stew = stewNo(course);
@@ -99,22 +122,26 @@ export function settle(p: Progress, run: Run, chosen?: Mats): StewResult {
   const isNew = !!relic && !course.owned.includes(relic.id);
   const firstSeen = !!relic && !p.codex.includes(relic.id);
   p.plays++;
-  if (run.win) p.wins++;
+  if (run.win) {
+    p.wins++;
+    p.best = Math.max(p.best, stew);
+  }
   if (relic) gainRelic(p, relic.id);
   course.stews.push({ win: run.win, fight: run.fight, turns: run.stats.turns, relic: relic?.id ?? null });
   const hero = run.heroes[0]!;
   course.lost = Math.max(0, hero.max - hero.hp);
   course.chest = run.gear.map((g) => ({ ...g }));
-  return { win: run.win, stew, last, mats, relic, isNew, firstSeen, stats: { ...run.stats } };
+  const count = relic ? (course.counts[relic.id] ?? 1) : 0;
+  return { win: run.win, stew, last, mats, relic, isNew, count, firstSeen, stats: { ...run.stats } };
 }
 
 /** 休んだ後に、まだ減っている体力 */
 export const missingAfterRest = (lost: number, tune: Tune): number => lost - Math.floor((lost * tune.stewHeal) / 100);
 
-/** 今、引き継げる装備の数。最初の装備と合わせて、枠は超えない */
+/** 今、選んで引き継げる装備の数。最初の装備と合わせて、枠は超えない。追い煮へは全部持っていくので0 */
 export function carryCount(c: Course, tune: Tune): number {
   const n = tune.carry[c.stews.length - 1] ?? 0;
-  return courseDone(c) ? 0 : Math.max(0, Math.min(n, c.chest.length, slotsOf(tune, c.style) - startGear(c.style).length));
+  return courseDone(c) || c.stews.length >= STEWS ? 0 : Math.max(0, Math.min(n, c.chest.length, slotsOf(tune, c.style) - startGear(c.style).length));
 }
 
 /** 選んだ装備。数を超えた分は持っていかない */

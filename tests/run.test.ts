@@ -108,7 +108,7 @@ test('固定の行動300回分の結果が変わらない（敵や装備の数�
         JSON.stringify([
           e,
           r.mats,
-          r.gear.map(({ up: _up, ...g }) => g),
+          r.gear.map(({ up: _up, lv: _lv, ...g }) => g),
           r.heroes.map(({ thorns: _t, weak: _w, ...x }) => x),
           r.phase,
           r.r,

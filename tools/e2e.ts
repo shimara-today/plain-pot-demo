@@ -385,7 +385,7 @@ async function furnace(name: string, options: BrowserContextOptions): Promise<st
     r.loot = ['core', 'hide', 'hide', 'fang', 'fang', 'fang'];
     r.gear[0]!.d = 1;
     r.heroes[0]!.hp = 20;
-    for (const k of ['flame', 'tonic'] as const) r.gear.push({ id: ++r.nextId, k, d: 5, max: 5, up: 0 });
+    for (const k of ['flame', 'tonic'] as const) r.gear.push({ id: ++r.nextId, k, d: 5, max: 5, up: 0, lv: 0 });
   }));
   await g.tap(670, 510);
   await g.until('Camp:1-0-0-', true);
