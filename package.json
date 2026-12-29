@@ -1,0 +1,31 @@
+{
+  "name": "plain-pot-demo",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run build",
+    "simulate": "node tools/simulate.ts"
+  },
+  "dependencies": {
+    "phaser": "4.3.0"
+  },
+  "devDependencies": {
+    "@fontsource/dela-gothic-one": "6.0.1",
+    "@fontsource/zen-kaku-gothic-new": "6.0.1",
+    "@types/node": "24.19.5",
+    "playwright": "1.66.1",
+    "subset-font": "2.10.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
