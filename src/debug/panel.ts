@@ -1,0 +1,310 @@
+/**
+ * テストプレイ用のデバッグ画面。npm run dev か ?debug=1 の時だけ読み込まれる。
+ * 遊ぶ人には見せないので、文章は i18n ではなくここに書く。
+ */
+import type Phaser from 'phaser';
+import { endBattle, startBattle } from '../core/battle.ts';
+import { makeGear } from '../core/camp.ts';
+import { ENEMIES, type EnemyId } from '../core/data/enemies.ts';
+import { GEAR_IDS, GEAR_SLOTS, type GearId } from '../core/data/gear.ts';
+import { LEVELS } from '../core/data/levels.ts';
+import { RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
+import { DEFAULT_TUNE, changedOnly, readTune, type GearNumbers, type Tune } from '../core/data/tune.ts';
+import { LAPS, emptyStew, stewDone } from '../core/progress.ts';
+import { MAT_IDS, type Run } from '../core/types.ts';
+import { session } from '../game/session.ts';
+import { sceneFor } from '../game/scenes/flow.ts';
+import { t } from '../i18n/index.ts';
+
+const NEXT_HUNT = '次の狩りから';
+const SCALARS: [key: Exclude<keyof Tune, 'laps' | 'gear'>, name: string, when: string][] = [
+  ['fights', '1狩りの戦闘数（2〜12）', NEXT_HUNT],
+  ['heroHp', '狩人の最大体力', NEXT_HUNT],
+  ['winHeal', '勝つたびに回復', 'すぐ'],
+  ['rageAfter', '敵の攻撃が上がり始めるターン', 'すぐ'],
+  ['repairCost', '修繕に使う素材（1か2）', 'すぐ'],
+  ['repairBonus', '修繕で増える最大耐久', 'すぐ'],
+  ['rank2', '★2に必要な素材', 'すぐ'],
+  ['rank3', '★3に必要な素材', 'すぐ'],
+];
+const GEAR_COLUMNS: [key: keyof GearNumbers, name: string][] = [
+  ['atk', '攻撃'],
+  ['all', '全体'],
+  ['block', '守り'],
+  ['heal', '回復'],
+  ['d', '耐久'],
+];
+
+const CSS = `
+#debug-open { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 10; padding: 14px 6px; border: 0; border-radius: 0 10px 10px 0; background: #ff8258; color: #2a0f07; font: 700 16px sans-serif; writing-mode: vertical-rl; opacity: .75; cursor: pointer; }
+#debug { position: fixed; inset: 0 auto 0 0; z-index: 11; width: min(560px, 100vw); box-sizing: border-box; overflow: auto; padding: 12px 16px 40px; background: #10211ff2; color: #f6f0e1; font: 14px/1.5 sans-serif; }
+#debug[hidden] { display: none; }
+#debug h2 { margin: 18px 0 6px; font-size: 16px; color: #ff8258; }
+#debug table { border-collapse: collapse; }
+#debug td, #debug th { padding: 3px 8px 3px 0; text-align: left; font-weight: 400; }
+#debug small { color: #b3cbc4; }
+#debug input[type=number] { width: 64px; }
+#debug input, #debug select, #debug button, #debug textarea { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid #3b6c66; background: #1e4340; color: inherit; }
+#debug input.changed { border-color: #ff8258; background: #7a2b1b; }
+#debug button { cursor: pointer; margin: 2px 4px 2px 0; }
+#debug button:disabled { opacity: .4; }
+#debug textarea { width: 100%; height: 72px; box-sizing: border-box; }
+#debug label { display: inline-block; margin-right: 12px; }
+#debug .close { position: sticky; top: 0; float: right; background: #ff8258; color: #2a0f07; }
+`;
+
+type Child = Node | string;
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+}
+
+export function mountDebug(game: Phaser.Game): void {
+  session.loadTune();
+  let armed = '';
+  let message = '';
+  const panel = el('div', { id: 'debug', hidden: true });
+  const open = el('button', { id: 'debug-open', textContent: '調整' });
+  open.onclick = () => {
+    panel.hidden = false;
+    render();
+  };
+  // ゲームのキー操作に、入力欄の文字を渡さない
+  for (const type of ['keydown', 'keyup'] as const) panel.addEventListener(type, (e) => e.stopPropagation());
+  document.head.append(el('style', { textContent: CSS }));
+  document.body.append(open, panel);
+
+  /** ゲームの画面を、今の状態に合わせて開き直す */
+  const show = (key?: string) => {
+    const now = game.scene.getScenes(true)[0];
+    if (!now || now.scene.key === 'Boot') return;
+    const { run } = session;
+    const playing = ['Battle', 'Camp'].includes(now.scene.key);
+    if (key) now.scene.start(key);
+    else if (run && playing) now.scene.start(sceneFor(run));
+    else now.scene.restart();
+  };
+  /** 状態を変えて、保存し、両方の画面を描き直す */
+  const change = (f: () => void, key?: string) => {
+    f();
+    session.save();
+    show(key);
+    render();
+  };
+  const button = (text: string, onclick: () => void, disabled = false) => el('button', { textContent: text, onclick, disabled });
+  /** 2回押すと実行する */
+  const sure = (text: string, f: () => void) =>
+    button(armed === text ? 'もう一度押すと実行' : text, () => {
+      const go = armed === text;
+      armed = go ? '' : text;
+      if (go) f();
+      render();
+    });
+  const number = (name: string, value: number, set: (n: number) => void, base = value, step = 1) => {
+    const i = el('input', { type: 'number', name, value: `${value}`, step: `${step}`, min: '0' });
+    i.classList.toggle('changed', value !== base);
+    i.onchange = () => {
+      if (Number.isFinite(i.valueAsNumber)) set(i.valueAsNumber);
+      else render();
+    };
+    return i;
+  };
+  const row = (...cells: Child[]) => el('tr', {}, ...cells.map((c) => el('td', {}, c)));
+  const pick = (name: string, options: [string, string][], button: HTMLButtonElement) =>
+    [el('select', { name }, ...options.map(([value, text]) => el('option', { value, textContent: text }))), button] as const;
+
+  function tuneSection(): Child[] {
+    const { tune } = session;
+    const edit = (f: (x: Tune) => void) => (): void => {
+      const next = structuredClone(tune);
+      f(next);
+      session.setTune(readTune(next));
+      show();
+      render();
+    };
+    const num = (name: string, value: number, base: number, set: (x: Tune, n: number) => void, step = 1) =>
+      number(name, value, (n) => edit((x) => set(x, n))(), base, step);
+
+    const text = el('textarea', { name: 'json', value: JSON.stringify(changedOnly(tune)) });
+    return [
+      el('h2', { textContent: '数値' }),
+      el('table', {}, ...SCALARS.map(([k, name, when]) => row(name, num(k, tune[k], DEFAULT_TUNE[k], (x, n) => (x[k] = n)), el('small', { textContent: when })))),
+      el('h2', { textContent: '敵の強さ（倍率）' }),
+      el(
+        'table', {},
+        row('', '体力', '攻撃'),
+        ...tune.laps.map((l, i) => {
+          const base = DEFAULT_TUNE.laps[i]!;
+          return row(
+            `${i + 1}周目`,
+            num(`lap${i}_hp`, l.hp, base.hp, (x, n) => (x.laps[i]!.hp = n), 0.05),
+            num(`lap${i}_atk`, l.atk, base.atk, (x, n) => (x.laps[i]!.atk = n), 0.05),
+          );
+        }),
+      ),
+      el('small', { textContent: '攻撃はすぐ、体力は次の戦いから' }),
+      el('h2', { textContent: '装備' }),
+      el(
+        'table', {},
+        row('', ...GEAR_COLUMNS.map(([, name]) => name)),
+        ...GEAR_IDS.map((g) =>
+          row(
+            t.gear[g],
+            ...GEAR_COLUMNS.map(([c]) =>
+              g === 'fist' && c === 'd' ? '壊れない' : num(`${g}_${c}`, tune.gear[g][c], DEFAULT_TUNE.gear[g][c], (x, n) => (x.gear[g][c] = n)),
+            ),
+          ),
+        ),
+      ),
+      el('small', { textContent: '効果はすぐ、耐久は次に手に入れる物から' }),
+      el('h2', { textContent: '変えた値' }),
+      text,
+      button('値をコピー', () => {
+        const done = (s: string) => {
+          message = s;
+          render();
+        };
+        // スマホから http で開いた時などは、コピーの機能が使えない
+        if (navigator.clipboard) navigator.clipboard.writeText(text.value).then(() => done('コピーしました'), () => done('コピーできませんでした。上の欄から選んでコピーしてください'));
+        else done('コピーできませんでした。上の欄から選んでコピーしてください');
+      }),
+      button('欄の値を使う', () => {
+        try {
+          const v = readTune(JSON.parse(text.value));
+          message = '反映しました';
+          session.setTune(v);
+          show();
+        } catch {
+          message = '読めない値です';
+        }
+        render();
+      }),
+      button('初期値に戻す', () => {
+        session.setTune(structuredClone(DEFAULT_TUNE));
+        show();
+        render();
+      }),
+      el('div', { className: 'message', textContent: message }),
+    ];
+  }
+
+  function huntSection(): Child[] {
+    const { run } = session;
+    const seed = el('input', { type: 'number', name: 'seed', value: `${run?.seed ?? 1}` });
+    seed.style.width = '130px';
+    const start = [
+      el('h2', { textContent: '狩りを始める' }),
+      el('div', {}, ...Array.from({ length: LAPS }, (_, i) =>
+        button(`${i + 1}周目`, () =>
+          change(() => {
+            const old = stewDone(session.stew) ? emptyStew() : session.stew;
+            const skipped = { win: true, fight: 0, turns: 0, relic: null };
+            session.progress.stew = { ...old, hunts: Array.from({ length: i }, (_, n) => old.hunts[n] ?? skipped) };
+            session.begin(seed.valueAsNumber | 0);
+          }, 'Battle'),
+        ),
+      )),
+      el('label', {}, 'シード ', seed),
+      el('small', { textContent: '同じシードなら、同じ敵が同じ順に出る' }),
+    ];
+    if (!run || run.phase === 'pot') return start;
+    return [...start, ...runSection(run)];
+  }
+
+  function runSection(run: Run): Child[] {
+    const hero = run.heroes[0]!;
+    const inBattle = run.phase === 'battle';
+    const enemyOptions = [...LEVELS.flat(), ...Object.keys(ENEMIES).map((k) => [k as EnemyId])]
+      .map((g): [string, string] => [g.join('+'), g.map((k) => t.enemy[k]).join('＋')])
+      .filter(([v], i, all) => all.findIndex(([w]) => w === v) === i);
+    const goTo = (n: number) => {
+      run.fight = n - 1;
+      run.loot = [];
+      startBattle(run, run.path[n - 1]!);
+    };
+    const [fight, jump] = pick(
+      'fight',
+      run.path.map((g, i) => [`${i + 1}`, `${i + 1}戦目　${g.map((k) => t.enemy[k]).join('＋')}`]),
+      button('移る', () => change(() => goTo(Number(fight.value)))),
+    );
+    fight.value = `${run.fight}`;
+    const [enemy, meet] = pick(
+      'enemy',
+      enemyOptions,
+      button(inBattle ? '今の敵を替える' : '次の敵を替える', () =>
+        change(() => {
+          const n = inBattle ? run.fight : run.fight + 1;
+          run.path[n - 1] = enemy.value.split('+') as EnemyId[];
+          if (inBattle) goTo(n);
+        }),
+      ),
+    );
+    const [gear, add] = pick(
+      'gear',
+      GEAR_IDS.filter((k) => k !== 'fist').map((k) => [k, t.gear[k]]),
+      button('足す', () => change(() => run.gear.push(makeGear(run, gear.value as GearId, true))), run.gear.length >= GEAR_SLOTS),
+    );
+    const finish = (win: boolean) => () =>
+      change(() => {
+        endBattle(run, win);
+        if (run.phase === 'pot') session.finish();
+      });
+    const setRelic = (id: RelicId, on: boolean) => () =>
+      change(() => {
+        run.relics = on ? [...run.relics, id] : run.relics.filter((x) => x !== id);
+        const { stew } = session;
+        if (on && !stew.owned.includes(id)) stew.owned.push(id);
+        stew.equipped = [...run.relics];
+      });
+
+    return [
+      el('h2', { textContent: `今の狩り（${run.lap}周目 ${run.fight}/${run.path.length}戦目）` }),
+      el('div', {}, button('勝つ', finish(true), !inBattle), button('負ける', finish(false), !inBattle)),
+      el('div', {}, fight, ' ', jump),
+      el('div', {}, enemy, ' ', meet),
+      el('div', {}, '体力 ', number('hp', hero.hp, (n) => change(() => (hero.hp = Math.min(hero.max, Math.max(1, Math.round(n)))))), ` / ${hero.max}`),
+      el('div', {}, ...MAT_IDS.map((k) => el('label', {}, `${t.mat[k]} `, number(`mat_${k}`, run.mats[k], (n) => change(() => (run.mats[k] = Math.max(0, Math.round(n)))))))),
+      el('h2', { textContent: '持っている装備' }),
+      el(
+        'table', {},
+        ...run.gear.map((g, i) =>
+          row(
+            t.gear[g.k],
+            el('span', {}, '耐久 ', number(`d${i}`, g.d, (n) => change(() => (g.d = Math.min(g.max, Math.max(0, Math.round(n))))))),
+            el('span', {}, '最大 ', number(`max${i}`, g.max, (n) => change(() => {
+              g.max = Math.max(1, Math.round(n));
+              g.d = Math.min(g.d, g.max);
+            }))),
+            button('消す', () => change(() => run.gear.splice(i, 1))),
+          ),
+        ),
+      ),
+      el('div', {}, gear, ' ', add),
+      el('h2', { textContent: `レリック（${RELIC_SLOTS}つまで）` }),
+      ...RELIC_IDS.map((id) => {
+        const on = run.relics.includes(id);
+        const [name, text] = t.relic[id];
+        const check = el('input', { type: 'checkbox', name: id, checked: on, disabled: !on && run.relics.length >= RELIC_SLOTS, onchange: setRelic(id, !on) });
+        return el('div', {}, el('label', {}, check, ` ${name} `, el('small', { textContent: text })));
+      }),
+      el('small', { textContent: '狩りの最初に効く物（最大体力、最初の素材や装備）は、次の狩りから' }),
+    ];
+  }
+
+  function render(): void {
+    if (panel.hidden) return;
+    const top = panel.scrollTop;
+    panel.replaceChildren(
+      el('button', { className: 'close', textContent: '閉じる', onclick: () => { panel.hidden = true; message = armed = ''; } }),
+      ...huntSection(),
+      ...tuneSection(),
+      el('h2', { textContent: '記録' }),
+      sure('記録をすべて消す', () => {
+        session.wipe();
+        show('Title');
+      }),
+    );
+    panel.scrollTop = top;
+  }
+}
