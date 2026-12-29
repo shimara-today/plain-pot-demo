@@ -74,6 +74,20 @@
 | `mats/fang.png` | 牙（白系） | | | |
 | `mats/hide.png` | 皮（茶系） | | | |
 | `mats/core.png` | 核（赤系） | | | |
+| `mats/fine_fang.png` | 上質な牙（金色の輝きを足す） | | | |
+| `mats/fine_hide.png` | 上質な皮 | | | |
+| `mats/fine_core.png` | 上質な核 | | | |
+
+### 出来事（256×256）
+
+追い煮の行き先の札と、出来事の画面に出る。
+
+| ファイル | 絵 | 作者 | ライセンス | 入手元 |
+|---|---|---|---|---|
+| `events/peddler.png` | 行商 | | | |
+| `events/spring.png` | 湧き水 | | | |
+| `events/forge.png` | 古い鍛冶場 | | | |
+| `events/oddPot.png` | 怪しい鍋 | | | |
 
 ### 煮物（256×256）
 

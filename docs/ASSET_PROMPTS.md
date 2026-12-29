@@ -104,6 +104,25 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 | `mats/hide.png` | `mat_hide` | `One single stretched tan animal hide, very simple shape.` |
 | `mats/core.png` | `mat_core` | `One single faceted glowing coral red gemstone orb, very simple shape.` |
 
+上質な素材は、普通の素材の絵を参照画像にして、輪郭を保ったまま金色を足す。小さくても普通の物と見分けられるようにする。
+
+| ファイル | キー | 被写体 |
+|---|---|---|
+| `mats/fine_fang.png` | `fine_fang` | `The same curved ivory fang with a golden band at its root and one large sparkle.` |
+| `mats/fine_hide.png` | `fine_hide` | `The same stretched tan hide with a thick golden edge and one large sparkle.` |
+| `mats/fine_core.png` | `fine_core` | `The same glowing coral red orb inside a golden ring with one large sparkle.` |
+
+### 出来事（256×256）
+
+行き先の札では約90px。
+
+| ファイル | キー | 被写体 |
+|---|---|---|
+| `events/peddler.png` | `event_peddler` | `A travelling merchant's big backpack overflowing with rolled hides and small pouches, a little lantern hanging from it.` |
+| `events/spring.png` | `event_spring` | `A clear blue spring bubbling out between mossy rocks, a few droplets in the air.` |
+| `events/forge.png` | `event_forge` | `An old stone forge with a worn anvil and a hammer, faint embers still glowing.` |
+| `events/oddPot.png` | `event_oddPot` | ★ `A suspicious lidded iron pot bubbling with violet steam, lid slightly lifted.` |
+
 ### 煮物（256×256）
 
 系統の色（牙はクリーム、皮は茶、核は赤、混ざりは薄紫）を主役にする。★の数が多いほど、装飾と光を増やす。
