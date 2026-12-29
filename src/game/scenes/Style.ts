@@ -32,7 +32,7 @@ export class Style extends BaseScene {
       tile.add([
         art(this, 0, -224, `style_${s}`, 150),
         label(this, 0, -104, t(`style.${s}`), { display: true, size: 50, ox: 0.5 }),
-        label(this, 0, -44, styleAbout(s, session.tune), { ox: 0.5, oy: 0, wrap: 500, align: 'center', size: 44 }),
+        label(this, 0, -44, styleAbout(s, session.tune), { ox: 0.5, oy: 0, wrap: 530, align: 'center' }),
         label(this, 0, 180, t('styleGear'), { ox: 0.5, color: C.mut }),
         ...gear.map((k, n) => art(this, (n - (gear.length - 1) / 2) * 110, 256, `gear_${k}`, 90)),
       ]);

@@ -6,11 +6,13 @@ import type Phaser from 'phaser';
 import { endBattle, startBattle } from '../core/battle.ts';
 import { makeGear } from '../core/camp.ts';
 import { ENEMIES, type EnemyId } from '../core/data/enemies.ts';
-import { GEAR_IDS, GEAR_SLOTS, type GearId } from '../core/data/gear.ts';
+import { GEAR_IDS, type GearId } from '../core/data/gear.ts';
 import { LEVELS } from '../core/data/levels.ts';
+import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
 import { DEFAULT_TUNE, changedOnly, readTune, type GearNumbers, type Tune } from '../core/data/tune.ts';
 import { STEWS, emptyCourse, courseDone } from '../core/progress.ts';
+import { slotsOf } from '../core/style.ts';
 import { MAT_IDS, type Run } from '../core/types.ts';
 import { session } from '../game/session.ts';
 import { sceneFor } from '../game/scenes/flow.ts';
@@ -26,12 +28,26 @@ const SCALARS: [key: Exclude<keyof Tune, 'stews' | 'gear' | 'carry' | 'style'>, 
   ['repairBonus', '直すと増える最大耐久', 'すぐ'],
   ['rank2', '★2に必要な素材', 'すぐ'],
   ['rank3', '★3に必要な素材', 'すぐ'],
+  ['discardHeal', '手放すと回復（1で有効）', 'すぐ'],
+  ['stewHeal', '次の煮の前に戻る体力（%）', NEXT_STEW],
+];
+const STYLE_NUMBERS: [key: keyof Tune['style'], name: string][] = [
+  ['guardBlock', '盾：守りの追加'],
+  ['guardThorns', '盾：戦の始めのトゲ'],
+  ['bloodHeal', '血：攻撃のたびの回復'],
+  ['bloodHpDown', '血：最大体力の減り'],
+  ['staffAll', '杖：全体攻撃の追加'],
+  ['smithBonus', '鍛冶：最大耐久の追加'],
+  ['fistAtk', '拳：素手の追加'],
+  ['fistSlots', '拳：装備の枠（3〜6）'],
+  ['lastMult', '散り際：壊れる一振りの倍率'],
 ];
 const GEAR_COLUMNS: [key: keyof GearNumbers, name: string][] = [
   ['atk', '攻撃'],
   ['all', '全体'],
   ['block', '守り'],
   ['heal', '回復'],
+  ['thorns', 'トゲ'],
   ['d', '耐久'],
 ];
 
@@ -72,6 +88,9 @@ export function mountDebug(game: Phaser.Game): void {
   };
   // ゲームのキー操作に、入力欄の文字を渡さない
   for (const type of ['keydown', 'keyup'] as const) panel.addEventListener(type, (e) => e.stopPropagation());
+  // Phaser は画面の外の押下も拾い、同じ場所の物を押してしまうので、ここで止める
+  for (const type of ['mousedown', 'mouseup', 'touchstart', 'touchend'] as const)
+    for (const node of [panel, open]) node.addEventListener(type, (e) => e.stopPropagation(), { passive: true });
   document.head.append(el('style', { textContent: CSS }));
   document.body.append(open, panel);
 
@@ -80,9 +99,10 @@ export function mountDebug(game: Phaser.Game): void {
     const now = game.scene.getScenes(true)[0];
     if (!now || now.scene.key === 'Boot') return;
     const { run } = session;
-    const playing = ['Battle', 'Camp'].includes(now.scene.key);
+    const playing = ['Battle', 'Camp', 'Pot'].includes(now.scene.key);
     if (key) now.scene.start(key);
     else if (run && playing) now.scene.start(sceneFor(run));
+    else if (playing) now.scene.start(session.result ? 'Final' : 'Title');
     else now.scene.restart();
   };
   /** 状態を変えて、保存し、両方の画面を描き直す */
@@ -144,6 +164,11 @@ export function mountDebug(game: Phaser.Game): void {
         }),
       ),
       el('small', { textContent: '攻撃はすぐ、体力は次の戦いから' }),
+      el('h2', { textContent: '引き継ぐ装備の数' }),
+      el('table', {}, ...tune.carry.map((n, i) => row(`${i + 1}煮目の後`, num(`carry${i}`, n, DEFAULT_TUNE.carry[i]!, (x, v) => (x.carry[i] = v))))),
+      el('h2', { textContent: '流儀の数値' }),
+      el('table', {}, ...STYLE_NUMBERS.map(([k, name]) => row(name, num(k, tune.style[k], DEFAULT_TUNE.style[k], (x, v) => (x.style[k] = v))))),
+      el('small', { textContent: '効果はすぐ。最大体力と枠、最初の装備は次の煮から' }),
       el('h2', { textContent: '装備' }),
       el(
         'table', {},
@@ -189,24 +214,53 @@ export function mountDebug(game: Phaser.Game): void {
     ];
   }
 
+  const styleSelect = (name: string, value: StyleId | null) => {
+    const select = el('select', { name }, ...STYLE_IDS.map((id) => el('option', { value: id, textContent: t(`style.${id}`) })));
+    select.value = value ?? STYLE_IDS[0]!;
+    return select;
+  };
+
   function startSection(): Child[] {
     const { run } = session;
     const seed = el('input', { type: 'number', name: 'seed', value: `${run?.seed ?? 1}` });
     seed.style.width = '130px';
+    const style = styleSelect('startStyle', session.course.style);
+    /** i煮を終えたコースにする。足りない分は勝ったことにする */
+    const courseAt = (i: number) => {
+      const old = courseDone(session.course) ? emptyCourse() : session.course;
+      const skipped = { win: true, fight: 0, turns: 0, relic: null };
+      session.progress.course = { ...old, style: style.value as StyleId, stews: Array.from({ length: i }, (_, n) => old.stews[n] ?? skipped) };
+    };
     const start = [
       el('h2', { textContent: '煮を始める' }),
       el('div', {}, ...Array.from({ length: STEWS }, (_, i) =>
         button(`${i + 1}煮目`, () =>
           change(() => {
-            const old = courseDone(session.course) ? emptyCourse() : session.course;
-            const skipped = { win: true, fight: 0, turns: 0, relic: null };
-            session.progress.course = { ...old, stews: Array.from({ length: i }, (_, n) => old.stews[n] ?? skipped) };
+            courseAt(i);
             session.begin([], seed.valueAsNumber | 0);
           }, 'Battle'),
         ),
       )),
+      el('label', {}, '流儀 ', style),
       el('label', {}, 'シード ', seed),
       el('small', { textContent: '同じシードなら、同じ敵が同じ順に出る' }),
+      el('div', {},
+        button('流儀を選ぶ画面へ', () =>
+          change(() => {
+            session.progress.course = emptyCourse();
+            session.run = null;
+            session.openCourse(seed.valueAsNumber | 0);
+          }, 'Style'),
+        ),
+        button('引き継ぎの画面へ', () =>
+          change(() => {
+            const chest = run?.gear ?? session.course.chest;
+            courseAt(Math.min(STEWS - 1, Math.max(1, session.course.stews.length)));
+            session.course.chest = chest.map((g) => ({ ...g }));
+            session.run = null;
+          }, 'Carry'),
+        ),
+      ),
     ];
     if (!run || run.phase === 'pot') return start;
     return [...start, ...stewSection(run)];
@@ -243,12 +297,13 @@ export function mountDebug(game: Phaser.Game): void {
     const [gear, add] = pick(
       'gear',
       GEAR_IDS.filter((k) => k !== 'fist').map((k) => [k, t(`gear.${k}`)]),
-      button('足す', () => change(() => run.gear.push(makeGear(run, gear.value as GearId, true))), run.gear.length >= GEAR_SLOTS),
+      button('足す', () => change(() => run.gear.push(makeGear(run, gear.value as GearId, true))), run.gear.length >= slotsOf(run.tune, run.style)),
     );
     const finish = (win: boolean) => () =>
       change(() => {
         endBattle(run, win);
-        if (run.phase === 'pot') session.finish();
+        // 最後の煮に負けた時は、大釜を通らない
+        if (session.skipsPot) session.finish();
       });
     const setRelic = (id: RelicId, on: boolean) => () =>
       change(() => {
@@ -264,6 +319,18 @@ export function mountDebug(game: Phaser.Game): void {
       el('div', {}, fight, ' ', jump),
       el('div', {}, enemy, ' ', meet),
       el('div', {}, '体力 ', number('hp', hero.hp, (n) => change(() => (hero.hp = Math.min(hero.max, Math.max(1, Math.round(n)))))), ` / ${hero.max}`),
+      el('div', {},
+        'トゲ ', number('thorns', hero.thorns, (n) => change(() => (hero.thorns = Math.max(0, Math.round(n))))),
+        ' ひるみ ', number('weak', hero.weak, (n) => change(() => (hero.weak = Math.max(0, Math.round(n))))),
+      ),
+      el('div', {}, button('敵を後半の動きにする', () => change(() => {
+        for (const e of run.battle!.enemies) if (ENEMIES[e.k].half) Object.assign(e, { half: true, step: 0 });
+      }), !inBattle)),
+      el('div', {}, '流儀 ', (() => {
+        const select = styleSelect('style', run.style);
+        select.onchange = () => change(() => (run.style = session.course.style = select.value as StyleId));
+        return select;
+      })()),
       el('div', {}, ...MAT_IDS.map((k) => el('label', {}, `${t(`mat.${k}`)} `, number(`mat_${k}`, run.mats[k], (n) => change(() => (run.mats[k] = Math.max(0, Math.round(n)))))))),
       el('h2', { textContent: '持っている装備' }),
       el(

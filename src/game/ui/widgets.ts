@@ -49,6 +49,12 @@ export function effectLines(k: GearId, tune: Tune, style: StyleId | null): strin
   ].filter((s): s is string => !!s);
 }
 
+/** 効果と耐久を並べた説明。効果が3つある物は、耐久を次の行にする */
+export function gearAbout(k: GearId, tune: Tune, style: StyleId | null, durability: string): string {
+  const lines = effectLines(k, tune, style);
+  return lines.join('　') + (lines.length > 2 ? '\n' : '　') + durability;
+}
+
 export function styleAbout(style: StyleId, { style: s }: Tune): string {
   switch (style) {
     case 'guard':
@@ -124,7 +130,7 @@ export function gearCard(
   if (!broken && word && o.onTap) bindTip(scene, tile, [t(word), t(`${word}.about`)]);
   if (o.g) tile.add(pips(scene, 136, o.g, CARD_W - 40));
   if (o.hint) tile.add(label(scene, -CARD_W / 2 + 16, -CARD_H / 2 + 34, o.hint, { color: C.mut }));
-  if (o.tag) tile.add([box(scene, 0, -60, CARD_W - 24, 62, C.deep, 14), label(scene, 0, -60, o.tag, { ox: 0.5, color: o.ring })]);
+  if (o.tag) tile.add([box(scene, 0, -96, CARD_W - 24, 62, C.deep, 14), label(scene, 0, -96, o.tag, { ox: 0.5, color: o.ring })]);
   return tile.setAlpha(o.dim ? 0.45 : 1);
 }
 

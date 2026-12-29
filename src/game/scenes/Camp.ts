@@ -8,7 +8,7 @@ import { session } from '../session.ts';
 import { C, PAD, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile } from '../ui/Tile.ts';
-import { HpBar, button, effectLines, gearCard, matTokens, panel, relicKind, styleBadge } from '../ui/widgets.ts';
+import { HpBar, button, gearAbout, gearCard, matTokens, panel, relicKind, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 export class Camp extends BaseScene {
@@ -101,13 +101,13 @@ export class Camp extends BaseScene {
   private drawMake(x: number, made: NonNullable<ReturnType<typeof recipeOf>>, swap: boolean): void {
     const { run } = this;
     const max = newDurability(run, made, true);
-    const about = [...effectLines(made, run.tune, run.style), t('durabilityMax', { max })].join('　');
+    const about = gearAbout(made, run.tune, run.style, t('durabilityMax', { max }));
     if (swap) {
       art(this, x + 60, 270, `gear_${made}`, 120);
       label(this, x + 144, 228, t(`gear.${made}`), { size: 50 });
       label(this, x + 144, 268, about, { color: C.mut, wrap: 500, oy: 0 });
-      label(this, x, 410, t('campReplace'), { size: 44, color: C.ok });
-      if (run.tune.discardHeal) label(this, x, 488, t('swapHeal'), { color: C.mut });
+      label(this, x, 418, t('campReplace'), { size: 44, color: C.ok });
+      if (run.tune.discardHeal) label(this, x, 478, t('swapHeal'), { color: C.mut });
     } else {
       button(this, { id: 'make', x: x + 300, y: 300, w: 600, h: 130, text: t('campMake', { name: t(`gear.${made}`) }), primary: true, size: 52, onTap: () => this.brew() });
       label(this, x + 300, 384, about, { ox: 0.5, color: C.mut, wrap: 640, align: 'center', oy: 0 });
@@ -119,7 +119,7 @@ export class Camp extends BaseScene {
     const { run } = this;
     const { max } = reforged(run, to, g);
     label(this, x, 222, t('reforgeTo', { from: t(`gear.${g.k}`), to: t(`gear.${to}`) }), { size: 50 });
-    label(this, x, 262, [...effectLines(to, run.tune, run.style), t('durabilityMax', { max })].join('　'), { color: C.mut, wrap: 640, oy: 0 });
+    label(this, x, 262, gearAbout(to, run.tune, run.style, t('durabilityMax', { max })), { color: C.mut, wrap: 640, oy: 0 });
     button(this, { id: 'reforge', x: x + 300, y: 440, w: 600, h: 130, text: t('reforgeButton'), primary: true, size: 52, onTap: () => this.forge(g.id) });
   }
 
@@ -139,7 +139,7 @@ export class Camp extends BaseScene {
     const heal = releaseHeal(run, g);
     if (heal) label(this, x + 640, 222, t('releaseHeal', { n: heal }), { ox: 1, color: C.ok });
     const left = g.d <= 0 ? t('broken') : g.d === g.max ? t('durabilityMax', { max: g.max }) : t('durabilityOf', { d: g.d, max: g.max });
-    label(this, x, 258, [...effectLines(g.k, run.tune, run.style), left].join('　'), { color: C.mut, wrap: 640, oy: 0 });
+    label(this, x, 258, gearAbout(g.k, run.tune, run.style, left), { color: C.mut, wrap: 640, oy: 0 });
     const move = (by: -1 | 1) => () => {
       session.act({ type: 'moveGear', gearId: g.id, by });
       this.disarm();

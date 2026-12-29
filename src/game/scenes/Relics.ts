@@ -63,7 +63,7 @@ export class Relics extends BaseScene {
           label(this, -w / 2 + 24, 60, text, { wrap: w - 44, color: C.mut }).setLineSpacing(-6),
         ]);
         // 図鑑だけに残っている物は、暗い地に本の印を付ける
-        if (!have) tile.add(this.codexMark(w / 2 - 56, 96));
+        if (!have) tile.add(this.codexMark(w / 2 - 60, -16).setScale(0.75));
         else if (!free) tile.setAlpha(0.6);
       }),
     );

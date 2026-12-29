@@ -33,7 +33,7 @@ export class Carry extends BaseScene {
     const from = Math.max(0, max - course.lost);
     const to = Math.max(1, max - missingAfterRest(course.lost, tune));
     styleBadge(this, W / 2 - 300, 400, course.style, tune);
-    label(this, W / 2, 400, t('carryHp', { from, to }), { ox: 0.5, size: 60 });
+    label(this, W / 2, 400, from === to ? t('hpOf', { hp: to, max }) : t('carryHp', { from, to }), { ox: 0.5, size: 60 });
 
     const seen = session.progress.codex.length;
     const y = 560;

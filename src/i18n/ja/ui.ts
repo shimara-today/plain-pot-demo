@@ -43,7 +43,7 @@ export const ui = {
   releaseHeal: e('捨てると[hp]+{n}', '装備の編集'),
   swapHeal: e('入れ替えた装備の分、[hp]が戻る', '小釜'),
   campMake: e('{name}を作る', '小釜のボタン'),
-  campReplace: e('枠がいっぱい\n下から入れ替える装備を選ぶ', '小釜'),
+  campReplace: e('下の装備と入れ替える', '小釜（枠がいっぱいの時）'),
   durabilityMax: e('[durability]{max}', '装備の説明'),
   durabilityOf: e('[durability]{d}/{max}', '装備の説明'),
   left: e('左へ', '装備の並べ替え'),

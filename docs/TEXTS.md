@@ -29,7 +29,7 @@
 | weak | ひるみ | 印の名前 |  |
 | weak.about | [block]で防がれた分だけ、次のターンの攻撃が下がる。 | ひるみの印と、遊び方 |  |
 | thorns | トゲ | 印の名前 |  |
-| thorns.about | 攻撃を受けるたび、相手に同じ数のダメージを返す。[fight]の間は消えない。 | トゲの印と、遊び方 |  |
+| thorns.about | 攻撃を受けるたび、同じ数のダメージを返す。[fight]の間は続く。 | トゲの印と、遊び方 |  |
 | threaten | 威嚇 | 敵の予告 |  |
 | threaten.about | 次の一振りが[weak]。装備か素手を1回使うと消える。 | 敵の予告の説明 |  |
 | bite | かじる | 敵の予告 |  |
@@ -99,7 +99,7 @@
 | help.camp.repairOne | 素材{n}つで装備を1つ[repair]。 | 小釜の遊び方（素材が1つで済む時） |  |
 | help.camp.bonus | 最大[durability]も{n}増える。 | 小釜の遊び方 |  |
 | help.camp.craft | 違う素材2つで新しい装備を[craft]。 | 小釜の遊び方 |  |
-| help.camp.reforge | 装備に合わない素材を同じ数使うと、[reforge]（別の装備に変わる。1回だけ）。 | 小釜の遊び方 |  |
+| help.camp.reforge | 合わない素材を使うと[reforge]。1回だけ、別の装備になる。 | 小釜の遊び方 |  |
 | help.camp.release | 装備を捨てる、入れ替えると、残りの[durability]+1だけ[hp]が戻る。 | 小釜の遊び方 |  |
 | help.camp.edit | 素材を入れずに装備を押すと、並べ替えと、捨てることができる。 | 小釜の遊び方 |  |
 | help.camp.keep | 使わずに残した素材は、[stew]の最後に[cauldron]へ入る。 | 小釜の遊び方 |  |
@@ -111,12 +111,12 @@
 | eff.block | [block]{n} | 装備の効果 |  |
 | eff.heal | 回復{n} | 装備の効果 |  |
 | eff.thorns | [thorns]+{n} | 装備の効果 |  |
-| style.guard.about | [block]のある装備の[block]+{block}。[fight]の始めに[thorns]{thorns}。 | 流儀の効果 |  |
-| style.blood.about | 装備で攻撃するたび[hp]+{heal}。最大[hp]-{down}。 | 流儀の効果 |  |
+| style.guard.about | [block]の装備は[block]+{block}。⏎[fight]の始めに[thorns]{thorns}。 | 流儀の効果 |  |
+| style.blood.about | 装備で攻撃すると⏎[hp]+{heal}。最大[hp]-{down}。 | 流儀の効果 |  |
 | style.staff.about | 全体への攻撃+{n}。 | 流儀の効果 |  |
-| style.smith.about | [repair]、[reforge]たびに、最大[durability]がさらに+{n}。 | 流儀の効果 |  |
-| style.fist.about | 素手の攻撃+{n}。装備の枠は{slots}つ。 | 流儀の効果 |  |
-| style.last.about | 装備が壊れる一振りは、効果が{n}倍。 | 流儀の効果 |  |
+| style.smith.about | [repair]、[reforge]たびに⏎最大[durability]がさらに+{n}。 | 流儀の効果 |  |
+| style.fist.about | 素手の攻撃+{n}。⏎装備の枠は{slots}つ。 | 流儀の効果 |  |
+| style.last.about | 装備が壊れる一振りは⏎効果が{n}倍。 | 流儀の効果 |  |
 | relic.fang1.about | 攻撃のダメージ+1 | レリックの効果 |  |
 | relic.fang2.about | 敵を倒すと[hp]+3 | レリックの効果 |  |
 | relic.fang3.about | [fight]ごとに最初の攻撃が2倍 | レリックの効果 |  |
@@ -173,7 +173,7 @@
 | releaseHeal | 捨てると[hp]+{n} | 装備の編集 |  |
 | swapHeal | 入れ替えた装備の分、[hp]が戻る | 小釜 |  |
 | campMake | {name}を作る | 小釜のボタン |  |
-| campReplace | 枠がいっぱい⏎下から入れ替える装備を選ぶ | 小釜 |  |
+| campReplace | 下の装備と入れ替える | 小釜（枠がいっぱいの時） |  |
 | durabilityMax | [durability]{max} | 装備の説明 |  |
 | durabilityOf | [durability]{d}/{max} | 装備の説明 |  |
 | left | 左へ | 装備の並べ替え |  |
@@ -226,8 +226,8 @@
 | lost | 力尽きた… | 戦闘の終わり |  |
 | potWin | 狩りは成功！ | 煮の結果 |  |
 | potLose | 力尽きた… | 煮の結果 |  |
-| potWinNote | 残した素材をすべて[cauldron]へ | 煮の結果 |  |
-| potLoseNote | 残した素材の半分だけ[cauldron]へ | 煮の結果 |  |
+| potWinNote | 残した素材を[cauldron]へ | 煮の結果 |  |
+| potLoseNote | 残した素材は半分になった | 煮の結果 |  |
 | potNothing | 素材がなく、何も出なかった | 煮の結果 |  |
 | finalTitle | 3回中 {wins}回成功 | 成績 |  |
 | finalNote | [relic]は釜に返した。[codex]には残る（{n}/12） | 成績 |  |
