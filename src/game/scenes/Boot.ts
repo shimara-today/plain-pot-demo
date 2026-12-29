@@ -1,0 +1,22 @@
+import Phaser from 'phaser';
+import { ASSETS } from '../../assets/manifest.ts';
+import { FONT } from '../theme.ts';
+
+export class Boot extends Phaser.Scene {
+  constructor() {
+    super('Boot');
+  }
+
+  preload(): void {
+    this.load.setPath('assets/');
+    for (const part of ['latin', 'japanese']) {
+      this.load.font(`${FONT.display} ${part}`, `fonts/dela_gothic_one_${part}.woff2`, 'woff2');
+      this.load.font(`${FONT.body} ${part}`, `fonts/zen_kaku_gothic_new_${part}.woff2`, 'woff2', { weight: '700' });
+    }
+    for (const a of ASSETS) this.load.image(a.key, a.path);
+  }
+
+  create(): void {
+    this.scene.start('Title');
+  }
+}

@@ -1,0 +1,61 @@
+import type { EnemyId } from '../core/data/enemies.ts';
+import type { GearId } from '../core/data/gear.ts';
+import type { RelicId } from '../core/data/relics.ts';
+import type { MatId } from '../core/types.ts';
+
+export type ArtKey =
+  | `enemy_${EnemyId}`
+  | `gear_${GearId}`
+  | `mat_${MatId}`
+  | `relic_${RelicId}`
+  | 'hero'
+  | 'bg_forest'
+  | 'bg_camp'
+  | 'bg_cauldron';
+
+/** 使う絵の記録。クレジット画面と、Steamの生成AI開示にも使う */
+export interface Asset {
+  key: ArtKey;
+  /** public/assets/ からの相対パス */
+  path: string;
+  origin: 'free' | 'ai' | 'self';
+  author: string;
+  license: string;
+  url: string;
+}
+
+/** 絵が決まったら、ここに1件ずつ足す。ない間は PLACEHOLDER で描く */
+export const ASSETS: readonly Asset[] = [];
+
+/** 仮素材：色付きの丸と1文字 */
+export const PLACEHOLDER: Record<Exclude<ArtKey, `bg_${string}`>, [glyph: string, color: number]> = {
+  hero: ['狩', 0xa8e6a1],
+  enemy_slime: ['粘', 0x7fc8a9],
+  enemy_wolf: ['狼', 0xb9c4cf],
+  enemy_boar: ['猪', 0xc98f5f],
+  enemy_turtle: ['亀', 0x8fb36a],
+  enemy_lizard: ['蜥', 0xff8a5c],
+  enemy_dragon: ['竜', 0xe0524d],
+  gear_sword: ['剣', 0xe6edf2],
+  gear_shield: ['盾', 0x9ad0ff],
+  gear_wand: ['杖', 0xd6b3ff],
+  gear_spike: ['棘', 0x7fd1c7],
+  gear_flame: ['炎', 0xff9a5c],
+  gear_tonic: ['壺', 0xf3b6c4],
+  gear_fist: ['拳', 0xf0cfa0],
+  mat_fang: ['牙', 0xf0e6cd],
+  mat_hide: ['皮', 0xdba062],
+  mat_core: ['核', 0xff6d57],
+  relic_fang1: ['飾', 0xf0e6cd],
+  relic_fang2: ['血', 0xf0e6cd],
+  relic_fang3: ['竜', 0xf0e6cd],
+  relic_hide1: ['衣', 0xdba062],
+  relic_hide2: ['袋', 0xdba062],
+  relic_hide3: ['鱗', 0xdba062],
+  relic_core1: ['火', 0xff6d57],
+  relic_core2: ['輪', 0xff6d57],
+  relic_core3: ['炉', 0xff6d57],
+  relic_mix1: ['人', 0xc9b8e8],
+  relic_mix2: ['匙', 0xc9b8e8],
+  relic_mix3: ['石', 0xc9b8e8],
+};

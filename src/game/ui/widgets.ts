@@ -1,0 +1,118 @@
+import Phaser from 'phaser';
+import { GEAR, type GearId } from '../../core/data/gear.ts';
+import type { Series } from '../../core/data/relics.ts';
+import type { Gear, MatId } from '../../core/types.ts';
+import { t } from '../../i18n/index.ts';
+import { C, box, label } from '../theme.ts';
+import { art } from './art.ts';
+import { Tile, type TileOpts } from './Tile.ts';
+
+export function button(scene: Phaser.Scene, o: TileOpts & { text: string; primary?: boolean; size?: number }): Tile {
+  const on = !!o.onTap;
+  const tile = new Tile(scene, { ...o, color: o.primary && on ? C.hot : (o.color ?? C.panel2) });
+  tile.add(
+    label(scene, 0, 0, o.text, { ox: 0.5, size: o.size ?? 44, color: o.primary && on ? C.dark : C.ink, align: 'center', wrap: o.w - 24 }),
+  );
+  return tile.setAlpha(on ? 1 : 0.5);
+}
+
+export class HpBar extends Phaser.GameObjects.Container {
+  private readonly fill: Phaser.GameObjects.Rectangle;
+  private readonly full: number;
+
+  constructor(scene: Phaser.Scene, x: number, y: number, w: number, hp: number, max: number, color: number) {
+    super(scene, x, y);
+    this.full = w;
+    this.fill = scene.add.rectangle(0, 0, w, 24, color).setOrigin(0, 0.5);
+    this.add([scene.add.rectangle(0, 0, w, 24, C.deep).setOrigin(0, 0.5), this.fill]);
+    this.set(hp, max);
+    scene.add.existing(this);
+  }
+
+  set(hp: number, max: number): void {
+    this.fill.setSize(Math.max(0.01, (this.full * hp) / max), 24).setVisible(hp > 0);
+  }
+}
+
+export function effectLines(k: GearId): string[] {
+  const g = GEAR[k];
+  return [
+    g.atk && t.effAtk(g.atk),
+    g.all && t.effAll(g.all),
+    g.heal && t.effHeal(g.heal),
+    g.block && t.effBlock(g.block),
+  ].filter((s): s is string => !!s);
+}
+
+function pips(scene: Phaser.Scene, y: number, g: Gear, w: number): Phaser.GameObjects.GameObject[] {
+  if (g.max > 6) return [label(scene, 0, y, `${g.d}/${g.max}`, { ox: 0.5, color: C.hot })];
+  const step = Math.min(34, w / g.max);
+  return Array.from({ length: g.max }, (_, i) => {
+    const c = scene.add.circle((i - (g.max - 1) / 2) * step, y, 11, C.hot);
+    return i < g.d ? c : c.setFillStyle(C.deep).setStrokeStyle(3, C.mut);
+  });
+}
+
+export const CARD_W = 248;
+export const CARD_H = 330;
+/** 下段に7枚並べたときの、i枚目の中心 */
+export const cardX = (i: number): number => PAD_LEFT + CARD_W / 2 + i * (CARD_W + 16);
+const PAD_LEFT = (1920 - (CARD_W * 7 + 16 * 6)) / 2;
+export const CARD_Y = 1080 - 24 - CARD_H / 2;
+
+/** 装備の札。g が null なら空き枠 */
+export function gearCard(
+  scene: Phaser.Scene,
+  o: { id: string; i: number; g: Gear | null; k?: GearId; hint?: string; ring?: number; dim?: boolean; onTap?: (() => void) | null },
+): Tile {
+  const k = o.g?.k ?? o.k;
+  const broken = !!o.g && o.g.d <= 0;
+  const tile = new Tile(scene, {
+    id: o.id,
+    x: cardX(o.i),
+    y: CARD_Y,
+    w: CARD_W,
+    h: CARD_H,
+    color: broken || !k ? C.deep : C.panel2,
+    ring: o.ring,
+    onTap: o.onTap,
+  });
+  if (!k) {
+    tile.add(label(scene, 0, 0, t.emptySlot, { ox: 0.5, color: C.line }));
+    return tile;
+  }
+  const lines = broken ? [t.broken] : effectLines(k);
+  tile.add([
+    art(scene, 0, -96, `gear_${k}`, 104),
+    label(scene, 0, -14, t.gear[k], { ox: 0.5, size: 42 }),
+    label(scene, 0, lines.length > 1 ? 58 : 44, lines.join('\n'), { ox: 0.5, color: C.mut, align: 'center' }).setLineSpacing(-8),
+  ]);
+  if (o.g) tile.add(pips(scene, 136, o.g, CARD_W - 40));
+  if (o.hint) tile.add(label(scene, -CARD_W / 2 + 16, -CARD_H / 2 + 34, o.hint, { color: C.mut }));
+  return tile.setAlpha(o.dim ? 0.45 : 1);
+}
+
+/** 素材と数を横に並べる。x は左端 */
+export function matRow(scene: Phaser.Scene, x: number, y: number, mats: Record<MatId, number>, size = 60): Phaser.GameObjects.Container {
+  const row = scene.add.container(x, y);
+  (['fang', 'hide', 'core'] as const).forEach((k, i) => {
+    const left = i * (size + 74);
+    row.add([art(scene, left + size / 2, 0, `mat_${k}`, size), label(scene, left + size + 12, 0, `${mats[k]}`, { size: 44 })]);
+  });
+  return row;
+}
+
+export function matTokens(scene: Phaser.Scene, x: number, y: number, list: readonly MatId[], size = 60): Phaser.GameObjects.Container {
+  return scene.add.container(x, y, list.map((k, i) => art(scene, size / 2 + i * (size + 10), 0, `mat_${k}`, size)));
+}
+
+/** 「牙系」と星の数。星はフォントにないので図形で描く。x は左端 */
+export function relicKind(scene: Phaser.Scene, x: number, y: number, series: Series, rank: number, color: number): Phaser.GameObjects.Container {
+  const name = label(scene, 0, 0, t.relicKind(t.series[series]), { color });
+  const stars = Array.from({ length: rank }, (_, i) => scene.add.star(name.width + 32 + i * 42, 0, 5, 9, 20, color));
+  return scene.add.container(x, y, [name, ...stars]);
+}
+
+export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, color: number = C.panel): Phaser.GameObjects.Rectangle {
+  return box(scene, x + w / 2, y + h / 2, w, h, color, 28);
+}
