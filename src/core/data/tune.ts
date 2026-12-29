@@ -112,8 +112,8 @@ export const DEFAULT_TUNE: Tune = {
   },
   extra: {
     fights: 5,
-    hpGrow: 118,
-    atkGrow: 112,
+    hpGrow: 145,
+    atkGrow: 127,
     lvRate: 20,
     great: 10,
     shieldGreat: 40,
