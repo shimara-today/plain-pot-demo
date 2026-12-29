@@ -2,7 +2,7 @@ import { ENEMIES } from '../core/data/enemies.ts';
 import { GEAR_IDS } from '../core/data/gear.ts';
 import { RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
-import { readTune, type Tune } from '../core/data/tune.ts';
+import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
 import { STEWS, emptyProgress, emptyCourse, type StewRecord, type Progress, type Course } from '../core/progress.ts';
 import type { Gear, Run } from '../core/types.ts';
 
@@ -126,7 +126,8 @@ export function createStore(getStorage: () => KeyValue): SaveStore {
         return null;
       }
     },
-    saveTune: (t) => set(TUNE_KEY, t && JSON.stringify(t)),
+    // 変えた項目だけを残す。残りは、その時の初期値に従う
+    saveTune: (t) => set(TUNE_KEY, t && JSON.stringify(changedOnly(t))),
     get ok() {
       return ok;
     },

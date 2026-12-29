@@ -61,9 +61,9 @@ export const DEFAULT_TUNE: Tune = {
   winHeal: 0,
   rageAfter: 10,
   stews: [
-    { hp: 1.15, atk: 1 },
-    { hp: 1.3, atk: 1.1 },
-    { hp: 1.45, atk: 1.2 },
+    { hp: 1.35, atk: 1.15 },
+    { hp: 1.6, atk: 1.3 },
+    { hp: 1.85, atk: 1.45 },
   ],
   repairCost: 2,
   repairBonus: 1,
@@ -73,12 +73,12 @@ export const DEFAULT_TUNE: Tune = {
   stewHeal: 80,
   carry: [1, 2],
   style: {
-    guardBlock: 2,
-    guardThorns: 2,
+    guardBlock: 1,
+    guardThorns: 1,
     bloodHeal: 2,
-    bloodHpDown: 10,
-    staffAll: 2,
-    smithBonus: 1,
+    bloodHpDown: 8,
+    staffAll: 4,
+    smithBonus: 2,
     fistAtk: 4,
     fistSlots: 5,
     lastMult: 2,
@@ -118,6 +118,19 @@ const LIMITS: Record<string, [min: number, max: number]> = {
   d: [1, 20],
 };
 
+/**
+ * 以前は全部の項目を保存していて、煮ごとの倍率を laps と呼んでいた。
+ * その頃の初期値のままの項目は、今の初期値に合わせる。
+ */
+function upgrade(v: unknown): unknown {
+  const old = v as { laps?: unknown; stews?: unknown; gear?: { spike?: { atk?: unknown } } } | null;
+  if (!old?.laps || old.stews) return v;
+  const wasDefault = JSON.stringify(old.laps) === '[{"hp":1.15,"atk":1},{"hp":1.3,"atk":1.1},{"hp":1.45,"atk":1.2}]';
+  const spike = old.gear?.spike;
+  const gear = spike?.atk === 5 ? { ...old.gear, spike: { ...spike, atk: undefined } } : old.gear;
+  return { ...old, gear, stews: wasDefault ? undefined : old.laps };
+}
+
 /** 保存や貼り付けから読んだ値を、使える値に直す。読めない項目は初期値にする */
 export function readTune(v: unknown): Tune {
   const merge = (base: unknown, from: unknown, key: string): unknown => {
@@ -131,9 +144,7 @@ export function readTune(v: unknown): Tune {
     if (Array.isArray(base)) return base.map((b, i) => merge(b, src[i], 'stew'));
     return Object.fromEntries(Object.entries(base as object).map(([k, b]) => [k, merge(b, src[k], key === 'stew' ? 'mult' : k)]));
   };
-  // 以前は、煮ごとの倍率を laps と呼んでいた
-  const old = v as { laps?: unknown; stews?: unknown } | null;
-  const t = merge(DEFAULT_TUNE, old?.laps && !old.stews ? { ...old, stews: old.laps } : v, '') as Tune;
+  const t = merge(DEFAULT_TUNE, upgrade(v), '') as Tune;
   t.gear.fist.d = 0;
   return t;
 }

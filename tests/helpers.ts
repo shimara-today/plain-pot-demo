@@ -7,7 +7,15 @@ import { act, newRun } from '../src/core/run.ts';
 import type { GameEvent, Mats, Run } from '../src/core/types.ts';
 
 /** 倍率なし、5戦、勝つと体力+6。ルールの計算を確かめやすい値 */
-export const PLAIN: Tune = { ...DEFAULT_TUNE, fights: 5, winHeal: 6, discardHeal: 0, stews: DEFAULT_TUNE.stews.map(() => ({ hp: 1, atk: 1 })) };
+export const PLAIN: Tune = {
+  ...DEFAULT_TUNE,
+  fights: 5,
+  winHeal: 6,
+  discardHeal: 0,
+  stews: DEFAULT_TUNE.stews.map(() => ({ hp: 1, atk: 1 })),
+  // ルールのテストが、調整のたびに壊れないように決めておく
+  style: { guardBlock: 2, guardThorns: 2, bloodHeal: 2, bloodHpDown: 10, staffAll: 2, smithBonus: 1, fistAtk: 4, fistSlots: 5, lastMult: 2 },
+};
 
 /** 決まった敵と、決まった行動の位置で始まる戦闘 */
 export function battle(foes: [EnemyId, number][], relics: RelicId[] = []): Run {

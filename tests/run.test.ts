@@ -54,9 +54,9 @@ test('周ごとに敵の体力と攻撃が上がる', () => {
     startBattle(r, ['dragon']);
     return [r.battle!.enemies[0]!.hp, intent(r, r.battle!.enemies[0]!)];
   };
-  expect(foe(1)).toEqual([45, { t: 'attack', v: 6 }]);
-  expect(foe(2)).toEqual([51, { t: 'attack', v: 7 }]);
-  expect(foe(3)).toEqual([57, { t: 'attack', v: 7 }]);
+  expect(foe(1)).toEqual([53, { t: 'attack', v: 7 }]);
+  expect(foe(2)).toEqual([62, { t: 'attack', v: 8 }]);
+  expect(foe(3)).toEqual([72, { t: 'attack', v: 9 }]);
 });
 
 test('装備の数値を途中で変えると、すぐに効く。元の表は変わらない', () => {
@@ -72,8 +72,16 @@ test('読んだ数値は使える範囲に直し、おかしな項目は初期�
   expect(readTune(null)).toEqual(DEFAULT_TUNE);
   expect(readTune(JSON.parse(JSON.stringify(DEFAULT_TUNE)))).toEqual(DEFAULT_TUNE);
   const t = readTune({ fights: 99, heroHp: 'x', repairCost: 0, stews: [{ hp: 2.25 }], gear: { flame: { atk: 9, d: 0 }, fist: { d: 5 } } });
-  expect([t.fights, t.heroHp, t.repairCost, t.stews[0], t.stews[1]]).toEqual([12, 44, 1, { hp: 2.25, atk: 1 }, DEFAULT_TUNE.stews[1]]);
+  expect([t.fights, t.heroHp, t.repairCost, t.stews[0], t.stews[1]]).toEqual([12, 44, 1, { hp: 2.25, atk: DEFAULT_TUNE.stews[0]!.atk }, DEFAULT_TUNE.stews[1]]);
   expect([t.gear.flame.atk, t.gear.flame.d, t.gear.fist.d]).toEqual([9, 1, 0]);
+});
+
+test('以前の形で保存した数値は、変えた項目だけを引き継ぐ', () => {
+  const laps = [{ hp: 1.15, atk: 1 }, { hp: 1.3, atk: 1.1 }, { hp: 1.45, atk: 1.2 }];
+  const same = readTune({ laps, gear: { spike: { atk: 5 }, flame: { atk: 9 } } });
+  expect([same.stews, same.gear.spike.atk, same.gear.flame.atk]).toEqual([DEFAULT_TUNE.stews, DEFAULT_TUNE.gear.spike.atk, 9]);
+  const changed = readTune({ laps: [{ hp: 2, atk: 1 }, laps[1], laps[2]] });
+  expect(changed.stews[0]).toEqual({ hp: 2, atk: 1 });
 });
 
 test('固定の行動300回分の結果が変わらない（敵や装備の数値を変えたら、値を置き換える）', () => {
