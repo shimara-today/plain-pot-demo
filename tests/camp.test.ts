@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { potMats, relicOf } from '../src/core/cauldron.ts';
 import { RELIC_IDS } from '../src/core/data/relics.ts';
 import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
-import { emptyProgress, emptyStew, gainRelic, lapOf, settle, stewDone, toggleRelic } from '../src/core/progress.ts';
+import { emptyProgress, emptyCourse, gainRelic, stewNo, settle, courseDone, toggleRelic } from '../src/core/progress.ts';
 import { act, newRun } from '../src/core/run.ts';
 import { camp, give } from './helpers.ts';
 
@@ -74,7 +74,7 @@ describe('大釜', () => {
   test('新しいレリックは枠が空いていれば装備する。4つ目は装備できない', () => {
     const p = emptyProgress();
     for (const id of ['fang1', 'hide1', 'core1', 'core2'] as const) gainRelic(p, id);
-    const s = p.stew;
+    const s = p.course;
     expect(s.owned).toEqual(['fang1', 'hide1', 'core1', 'core2']);
     expect(s.equipped).toEqual(['fang1', 'hide1', 'core1']);
     expect(toggleRelic(s, 'core2')).toBe(false);
@@ -90,28 +90,28 @@ describe('煮', () => {
   test('負けても次の周へ進み、半分の素材でレリックができる', () => {
     const p = emptyProgress();
     // 核9個は半分の5個になり★2
-    expect(settle(p, camp({ core: 9 }))).toMatchObject({ win: false, lap: 1, last: false, isNew: true, firstSeen: true, relic: { id: 'core2' } });
-    expect([lapOf(p.stew), stewDone(p.stew)]).toEqual([2, false]);
-    expect(settle(p, camp({ core: 9 }))).toMatchObject({ lap: 2, isNew: false, firstSeen: false });
-    expect(p.stew.owned).toEqual(['core2']);
+    expect(settle(p, camp({ core: 9 }))).toMatchObject({ win: false, stew: 1, last: false, isNew: true, firstSeen: true, relic: { id: 'core2' } });
+    expect([stewNo(p.course), courseDone(p.course)]).toEqual([2, false]);
+    expect(settle(p, camp({ core: 9 }))).toMatchObject({ stew: 2, isNew: false, firstSeen: false });
+    expect(p.course.owned).toEqual(['core2']);
   });
 
   test('3周目に負けたら何も作らずに終わる', () => {
     const p = emptyProgress();
     settle(p, won({ fang: 1 }));
     settle(p, won({ hide: 1 }));
-    expect(settle(p, camp({ core: 9 }))).toMatchObject({ lap: 3, last: true, relic: null });
-    expect(stewDone(p.stew)).toBe(true);
+    expect(settle(p, camp({ core: 9 }))).toMatchObject({ stew: 3, last: true, relic: null });
+    expect(courseDone(p.course)).toBe(true);
     expect(p.codex).toEqual(['fang1', 'hide1']);
-    expect(p.stew.hunts.map((h) => h.win)).toEqual([true, true, false]);
+    expect(p.course.stews.map((h) => h.win)).toEqual([true, true, false]);
   });
 
   test('3周目に勝ったレリックも図鑑に載る。新しい煮では図鑑だけが残る', () => {
     const p = emptyProgress();
     for (const m of [{ fang: 1 }, { hide: 1 }, { core: 1 }]) settle(p, won(m));
-    p.stew = emptyStew();
+    p.course = emptyCourse();
     expect(p.codex).toEqual(['fang1', 'hide1', 'core1']);
-    expect([lapOf(p.stew), p.stew.owned, p.plays, p.wins]).toEqual([1, [], 3, 3]);
+    expect([stewNo(p.course), p.course.owned, p.plays, p.wins]).toEqual([1, [], 3, 3]);
     expect(settle(p, won({ fang: 1 }))).toMatchObject({ isNew: true, firstSeen: false });
   });
 });

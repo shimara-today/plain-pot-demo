@@ -11,7 +11,7 @@ import { startBattle } from '../src/core/battle.ts';
 import type { GearId } from '../src/core/data/gear.ts';
 import type { RelicId } from '../src/core/data/relics.ts';
 import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
-import { emptyProgress, type HuntRecord, type Progress } from '../src/core/progress.ts';
+import { emptyProgress, type StewRecord, type Progress } from '../src/core/progress.ts';
 import { newRun } from '../src/core/run.ts';
 import type { MatId, Run } from '../src/core/types.ts';
 import { RUN_VERSION } from '../src/platform/save.ts';
@@ -133,7 +133,7 @@ async function hunt(g: Game, name: string, first: boolean): Promise<void> {
   for (;;) {
     const r = await g.run();
     if (!r) return;
-    const at = `${r.lap}周目 ${r.fight}戦目 ${r.phase}`;
+    const at = `${r.stew}煮目 ${r.fight}戦目 ${r.phase}`;
     if (at !== seen) log(`${name} ${(seen = at)} 体力${r.heroes[0]!.hp} ${r.stats.uses}手`);
     if (r.phase === 'battle') {
       const order = [...r.gear].sort((a, b) => Number(a.d <= 0) - Number(b.d <= 0));
@@ -208,17 +208,17 @@ async function oneHunt(name: string, options: BrowserContextOptions, webgl: bool
   await g.shot('2_battle');
   await hunt(g, name, true);
   const p = await g.progress();
-  check(p.plays === 1 && p.stew.hunts.length === 1, '狩りが1回だけ記録される');
+  check(p.plays === 1 && p.course.stews.length === 1, '狩りが1回だけ記録される');
   await g.until('Result:');
   await g.shot('11_result');
-  const id = p.stew.owned[0];
+  const id = p.course.owned[0];
   if (id) {
     await g.tap(1560, 920);
     await g.until(`Relics:${id}`);
     await g.shot('12_relics');
     await g.tap(265 + ['fang', 'hide', 'core', 'mix'].indexOf(id.slice(0, -1)) * 465, 320 + (Number(id.slice(-1)) - 1) * 296);
     await g.until('Relics:', true);
-    check((await g.progress()).stew.equipped.length === 0, 'レリックを外したことが保存される');
+    check((await g.progress()).course.equipped.length === 0, 'レリックを外したことが保存される');
   }
   g.done();
   return `${name}：狩り1回（${p.wins ? '勝ち' : '負け'}、${id ?? 'レリックなし'}）成功`;
@@ -226,18 +226,18 @@ async function oneHunt(name: string, options: BrowserContextOptions, webgl: bool
 
 /** 短く、敵を弱くした設定で、3周勝って成績まで進む */
 async function wholeStew(name: string, options: BrowserContextOptions): Promise<string> {
-  const tune: Tune = { ...DEFAULT_TUNE, fights: 3, laps: DEFAULT_TUNE.laps.map(() => ({ hp: 0.6, atk: 0.5 })) };
+  const tune: Tune = { ...DEFAULT_TUNE, fights: 3, stews: DEFAULT_TUNE.stews.map(() => ({ hp: 0.6, atk: 0.5 })) };
   const g = await openGame(name, options, false, '?debug=1', { tune });
   await g.page.locator('#debug-open').waitFor();
   await g.tap(960, 510);
-  for (let lap = 1; lap <= 3; lap++) {
+  for (let stew = 1; stew <= 3; stew++) {
     await g.until('Battle:1-0-');
-    check((await g.run())!.lap === lap, `${lap}周目になる`);
+    check((await g.run())!.stew === stew, `${stew}煮目になる`);
     await hunt(g, name, false);
     await g.until('Result:');
-    check((await g.progress()).wins === lap, `${lap}周目に勝つ`);
-    await g.shot(`result_${lap}`);
-    if (lap === 1) {
+    check((await g.progress()).wins === stew, `${stew}煮目に勝つ`);
+    await g.shot(`result_${stew}`);
+    if (stew === 1) {
       // 狩りと狩りの間で閉じても、次の周から始まる
       await g.load();
       await g.shot('between');
@@ -247,7 +247,7 @@ async function wholeStew(name: string, options: BrowserContextOptions): Promise<
   await g.until('Final:');
   await g.shot('final');
   const p = await g.progress();
-  check(p.stew.hunts.length === 3 && p.codex.length > 0, '3回の記録と図鑑が残る');
+  check(p.course.stews.length === 3 && p.codex.length > 0, '3煮の記録と図鑑が残る');
   await g.tap(1560, 930);
   await g.until('Relics:');
   await g.shot('codex');
@@ -256,22 +256,22 @@ async function wholeStew(name: string, options: BrowserContextOptions): Promise<
   await g.tap(960, 930);
   await g.until('Battle:1-0-');
   const after = await g.progress();
-  check(!after.stew.owned.length && !(await g.run())!.relics.length, '新しい煮ではレリックがない');
+  check(!after.course.owned.length && !(await g.run())!.relics.length, '新しい煮ではレリックがない');
   check(JSON.stringify(after.codex) === JSON.stringify(p.codex), '図鑑は残る');
   g.done();
   return `${name}：煮の通し（3勝、図鑑${p.codex.length}）成功`;
 }
 
-const won = (relic: RelicId): HuntRecord => ({ win: true, fight: 7, turns: 30, relic });
+const won = (relic: RelicId): StewRecord => ({ win: true, fight: 7, turns: 30, relic });
 /** 途中の狩りを作る */
-function making(relics: RelicId[], lap: number, f: (r: Run) => void): Saved {
-  const run = newRun(5, relics, DEFAULT_TUNE, lap);
+function making(relics: RelicId[], stew: number, f: (r: Run) => void): Saved {
+  const run = newRun(5, relics, DEFAULT_TUNE, stew);
   f(run);
-  const hunts = Array.from({ length: lap - 1 }, () => won('fang1'));
-  return { run, progress: { ...emptyProgress(), codex: [...relics], stew: { hunts, owned: [...relics], equipped: [...relics] } } };
+  const hunts = Array.from({ length: stew - 1 }, () => won('fang1'));
+  return { run, progress: { ...emptyProgress(), codex: [...relics], course: { stews: hunts, owned: [...relics], equipped: [...relics] } } };
 }
 
-/** 賢者の石：1回だけ起き上がり、2回目は負ける。3周目なので、そのまま成績へ */
+/** 賢者の石：1回だけ起き上がり、2回目は負ける。3煮目なので、そのまま成績へ */
 async function revive(): Promise<string> {
   const g = await openGame('revive', PC, false, '', making(['mix3', 'fang1'], 3, (r) => {
     startBattle(r, ['dragon']);
@@ -299,9 +299,9 @@ async function revive(): Promise<string> {
   await g.until('Final:');
   await g.shot('lost');
   const p = await g.progress();
-  check(p.stew.hunts.length === 3 && !p.stew.hunts[2]!.win && !p.stew.hunts[2]!.relic, '3周目に負けたら、レリックは出ない');
+  check(p.course.stews.length === 3 && !p.course.stews[2]!.win && !p.course.stews[2]!.relic, '3煮目に負けたら、レリックは出ない');
   g.done();
-  return '賢者の石と、3周目の負け：成功';
+  return '賢者の石と、3煮目の負け：成功';
 }
 
 /** 心臓炉：素材1つで直せて、同じ素材の2つ目は入らない。装備の編集と印の説明も見る */
@@ -397,22 +397,22 @@ async function debugPanel(): Promise<string> {
   await page.locator('#debug-open').click();
 
   await field('seed').fill('42');
-  await press('2周目');
+  await press('2煮目');
   await g.until('Battle:1-0-');
   let r = (await g.run())!;
-  check(r.lap === 2 && r.seed === 42, '周とシードを選んで始める');
+  check(r.stew === 2 && r.seed === 42, '周とシードを選んで始める');
 
   // 数値。キー入力がゲームに渡って装備を使わないことも見る
   for (const [n, v] of [['winHeal', 3], ['repairCost', 1], ['repairBonus', 2], ['rank2', 3], ['rank3', 5], ['rageAfter', 8], ['fights', 4], ['heroHp', 60]] as const) await set(n, v);
-  await set('lap1_hp', 2);
-  await set('lap1_atk', 1.5);
+  await set('stew1_hp', 2);
+  await set('stew1_atk', 1.5);
   await set('flame_atk', 9);
   await set('flame_d', 2);
   r = (await g.run())!;
   check(!r.stats.uses, '入力欄の数字がゲームに渡らない');
   const { tune } = r;
   check(tune.winHeal === 3 && tune.repairCost === 1 && tune.repairBonus === 2 && tune.rank2 === 3 && tune.rank3 === 5 && tune.rageAfter === 8, '数値が今の狩りに効く');
-  check(tune.laps[1]!.hp === 2 && tune.laps[1]!.atk === 1.5 && tune.gear.flame.atk === 9, '倍率と装備の数値が効く');
+  check(tune.stews[1]!.hp === 2 && tune.stews[1]!.atk === 1.5 && tune.gear.flame.atk === 9, '倍率と装備の数値が効く');
   // 日本語フォントのない環境でも、撮った画像で文字を読めるようにする
   const font = readFileSync('node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-japanese-700-normal.woff2').toString('base64');
   await page.addStyleTag({ content: `@font-face { font-family: shot; src: url(data:font/woff2;base64,${font}); } #debug, #debug * { font-family: sans-serif, shot !important; }` });
@@ -460,10 +460,10 @@ async function debugPanel(): Promise<string> {
   await press('今の敵を替える');
   await press('勝つ');
   await g.until('Result:');
-  await press('3周目');
+  await press('3煮目');
   await g.until('Battle:1-0-');
   r = (await g.run())!;
-  check(r.lap === 3 && r.path.length === 4 && r.heroes[0]!.max === 60, '戦闘数と最大体力は次の狩りから効く');
+  check(r.stew === 3 && r.path.length === 4 && r.heroes[0]!.max === 60, '戦闘数と最大体力は次の狩りから効く');
   await press('負ける');
   await g.until('Final:');
 

@@ -104,7 +104,7 @@ export abstract class BaseScene extends Phaser.Scene {
     button(this, { id: 'help', x, y, w: 130, h: 130, text: t.help, size: 56, onTap });
   }
 
-  /** この狩りで効いているレリックの絵。押すと効果を出す。x は左端 */
+  /** この煮で効いているレリックの絵。押すと効果を出す。x は左端 */
   protected relicStrip(x: number, y: number, relics: readonly RelicId[]): void {
     if (!relics.length) return;
     const w = relics.length * 72 + 24;

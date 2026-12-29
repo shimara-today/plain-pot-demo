@@ -49,8 +49,8 @@ test('戦闘の並びは、戦闘数に合わせて段の候補から選ばれ�
 });
 
 test('周ごとに敵の体力と攻撃が上がる', () => {
-  const foe = (lap: number) => {
-    const r = newRun(1, [], DEFAULT_TUNE, lap);
+  const foe = (stew: number) => {
+    const r = newRun(1, [], DEFAULT_TUNE, stew);
     startBattle(r, ['dragon']);
     return [r.battle!.enemies[0]!.hp, intent(r, r.battle!.enemies[0]!)];
   };
@@ -71,8 +71,8 @@ test('装備の数値を途中で変えると、すぐに効く。元の表は�
 test('読んだ数値は使える範囲に直し、おかしな項目は初期値にする', () => {
   expect(readTune(null)).toEqual(DEFAULT_TUNE);
   expect(readTune(JSON.parse(JSON.stringify(DEFAULT_TUNE)))).toEqual(DEFAULT_TUNE);
-  const t = readTune({ fights: 99, heroHp: 'x', repairCost: 0, laps: [{ hp: 2.25 }], gear: { flame: { atk: 9, d: 0 }, fist: { d: 5 } } });
-  expect([t.fights, t.heroHp, t.repairCost, t.laps[0], t.laps[1]]).toEqual([12, 44, 1, { hp: 2.25, atk: 1 }, DEFAULT_TUNE.laps[1]]);
+  const t = readTune({ fights: 99, heroHp: 'x', repairCost: 0, stews: [{ hp: 2.25 }], gear: { flame: { atk: 9, d: 0 }, fist: { d: 5 } } });
+  expect([t.fights, t.heroHp, t.repairCost, t.stews[0], t.stews[1]]).toEqual([12, 44, 1, { hp: 2.25, atk: 1 }, DEFAULT_TUNE.stews[1]]);
   expect([t.gear.flame.atk, t.gear.flame.d, t.gear.fist.d]).toEqual([9, 1, 0]);
 });
 

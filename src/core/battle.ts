@@ -8,14 +8,14 @@ export type Intent = { t: 'attack'; v: number } | { t: 'guard'; v: number } | { 
 export const alive = (b: Battle): Enemy[] => b.enemies.filter((e) => e.hp > 0);
 
 /** 今の周の、敵の強さの倍率 */
-const lapOf = (run: Run) => run.tune.laps[Math.min(run.lap, run.tune.laps.length) - 1]!;
+const scaleOf = (run: Run) => run.tune.stews[Math.min(run.stew, run.tune.stews.length) - 1]!;
 
 export function startBattle(run: Run, group: readonly EnemyId[]): GameEvent[] {
   run.battle = {
     enemies: group.map((k, id) => {
       const def = ENEMIES[k];
       const step = def.boss ? 0 : Math.floor(rnd(run) * def.moves.length);
-      const hp = Math.max(1, Math.round(def.hp * lapOf(run).hp));
+      const hp = Math.max(1, Math.round(def.hp * scaleOf(run).hp));
       return { id, k, hp, max: hp, step, guard: 0, weak: 0 };
     }),
     turn: 1,
@@ -34,7 +34,7 @@ export function intent(run: Run, e: Enemy): Intent {
   if (m.t !== 'attack') return m;
   const rage = run.battle ? Math.max(0, run.battle.turn - run.tune.rageAfter) : 0;
   const armor = run.relics.includes('hide3') ? 1 : 0;
-  return { t: 'attack', v: Math.max(0, Math.max(1, Math.round(m.v * lapOf(run).atk) + rage - armor) - e.weak) };
+  return { t: 'attack', v: Math.max(0, Math.max(1, Math.round(m.v * scaleOf(run).atk) + rage - armor) - e.weak) };
 }
 
 function hit(run: Run, e: Enemy, base: number, double: boolean, out: GameEvent[]): void {

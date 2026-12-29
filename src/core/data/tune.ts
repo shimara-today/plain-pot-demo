@@ -11,9 +11,9 @@ export interface GearNumbers {
   d: number;
 }
 
-/** 狩りごとに持つ、変えられる数値。デバッグ画面で差し替える */
+/** 煮ごとに持つ、変えられる数値。デバッグ画面で差し替える */
 export interface Tune {
-  /** 1狩りの戦闘数（最後は必ずドラゴン） */
+  /** 1煮の戦の数（最後は必ずドラゴン） */
   fights: number;
   heroHp: number;
   /** 勝つたびに回復する体力 */
@@ -21,7 +21,7 @@ export interface Tune {
   /** このターン数を超えると、敵の攻撃が1ターンごとに1ずつ上がる */
   rageAfter: number;
   /** 周ごとの、敵の体力と攻撃の倍率 */
-  laps: { hp: number; atk: number }[];
+  stews: { hp: number; atk: number }[];
   /** 修繕に使う素材の数（1か2） */
   repairCost: number;
   /** 修繕するたびに増える最大耐久 */
@@ -39,7 +39,7 @@ export const DEFAULT_TUNE: Tune = {
   heroHp: 44,
   winHeal: 0,
   rageAfter: 10,
-  laps: [
+  stews: [
     { hp: 1.15, atk: 1 },
     { hp: 1.3, atk: 1.1 },
     { hp: 1.45, atk: 1.2 },
@@ -80,10 +80,12 @@ export function readTune(v: unknown): Tune {
       return key === 'mult' ? n : Math.round(n);
     }
     const src = (from ?? {}) as Record<string, unknown>;
-    if (Array.isArray(base)) return base.map((b, i) => merge(b, src[i], 'lap'));
-    return Object.fromEntries(Object.entries(base as object).map(([k, b]) => [k, merge(b, src[k], key === 'lap' ? 'mult' : k)]));
+    if (Array.isArray(base)) return base.map((b, i) => merge(b, src[i], 'stew'));
+    return Object.fromEntries(Object.entries(base as object).map(([k, b]) => [k, merge(b, src[k], key === 'stew' ? 'mult' : k)]));
   };
-  const t = merge(DEFAULT_TUNE, v, '') as Tune;
+  // 以前は、煮ごとの倍率を laps と呼んでいた
+  const old = v as { laps?: unknown; stews?: unknown } | null;
+  const t = merge(DEFAULT_TUNE, old?.laps && !old.stews ? { ...old, stews: old.laps } : v, '') as Tune;
   t.gear.fist.d = 0;
   return t;
 }

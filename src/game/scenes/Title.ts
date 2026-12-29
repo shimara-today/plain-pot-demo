@@ -1,4 +1,4 @@
-import { stewDone } from '../../core/progress.ts';
+import { courseDone } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
@@ -14,7 +14,7 @@ export class Title extends BaseScene {
   protected override back(): void {}
 
   protected draw(): void {
-    const { run, progress, stew } = session;
+    const { run, progress, course } = session;
     label(this, W / 2, 200, t.title, { display: true, size: 170, ox: 0.5 });
     if (progress.plays) label(this, W / 2, 350, t.record(progress.plays, progress.wins), { ox: 0.5, color: C.mut });
 
@@ -25,12 +25,12 @@ export class Title extends BaseScene {
     const at = { y: 510, w: 540, h: 180, size: 52 };
     const left = { ...at, id: 'resume', x: W / 2 - 290, primary: true };
     const right = { ...at, id: 'restart', x: W / 2 + 290 };
-    if (stewDone(stew)) {
+    if (courseDone(course)) {
       button(this, { ...left, text: t.toFinal, onTap: () => this.scene.start('Final') });
       button(this, { ...right, text: t.newStew, onTap: go(() => session.begin()) });
-    } else if (run || stew.hunts.length) {
-      if (run) button(this, { ...left, text: t.resume(run.lap, run.fight), onTap: () => this.scene.start(sceneFor(run)) });
-      else button(this, { ...left, text: t.nextHunt(session.lap), onTap: go(() => session.begin()) });
+    } else if (run || course.stews.length) {
+      if (run) button(this, { ...left, text: t.resume(run.stew, run.fight), onTap: () => this.scene.start(sceneFor(run)) });
+      else button(this, { ...left, text: t.nextHunt(session.stew), onTap: go(() => session.begin()) });
       this.confirmButton({ ...right, text: t.restart, sure: t.restartSure, onTap: go(() => session.restart()) });
     } else {
       button(this, { ...at, id: 'start', x: W / 2, w: 640, text: t.start, primary: true, size: 60, onTap: go(() => session.begin()) });
@@ -38,7 +38,7 @@ export class Title extends BaseScene {
 
     const y = 740;
     const seen = progress.codex.length;
-    const relics = session.owned.length ? t.relicsButton(stew.equipped.length) : t.codexButton(seen);
+    const relics = session.owned.length ? t.relicsButton(course.equipped.length) : t.codexButton(seen);
     button(this, { id: 'howto', x: seen ? W / 2 - 290 : W / 2, y, w: 540, h: 140, text: t.howto, onTap: () => this.openHelp(t.helpTitle, true) });
     if (seen) button(this, { id: 'relics', x: W / 2 + 290, y, w: 540, h: 140, text: relics, onTap: () => this.scene.start('Relics', { from: 'Title' }) });
     if (!session.canSave) label(this, W / 2, 1000, t.noSave, { ox: 0.5, color: C.hot });

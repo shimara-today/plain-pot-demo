@@ -1,4 +1,4 @@
-import { LAPS } from '../../core/progress.ts';
+import { STEWS } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
@@ -6,7 +6,7 @@ import { art } from '../ui/art.ts';
 import { button, panel } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
-/** 煮が終わった時の成績 */
+/** コースが終わった時の成績 */
 export class Final extends BaseScene {
   constructor() {
     super('Final');
@@ -18,12 +18,12 @@ export class Final extends BaseScene {
   }
 
   protected draw(): void {
-    const { hunts } = session.stew;
+    const { stews } = session.course;
     const { codex } = session.progress;
-    const wins = hunts.filter((h) => h.win).length;
-    label(this, W / 2, 130, t.finalTitle(wins), { display: true, size: 90, ox: 0.5, color: wins === LAPS ? C.ok : C.ink });
+    const wins = stews.filter((h) => h.win).length;
+    label(this, W / 2, 130, t.finalTitle(wins), { display: true, size: 90, ox: 0.5, color: wins === STEWS ? C.ok : C.ink });
 
-    hunts.forEach((h, i) => {
+    stews.forEach((h, i) => {
       const y = 320 + i * 160;
       const x = 200;
       panel(this, x, y - 70, W - 2 * x, 140, C.deep);

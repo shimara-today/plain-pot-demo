@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
-import { emptyProgress, emptyStew, type Progress } from '../src/core/progress.ts';
+import { emptyProgress, emptyCourse, type Progress } from '../src/core/progress.ts';
 import { act, newRun } from '../src/core/run.ts';
 import { createStore, type KeyValue } from '../src/platform/save.ts';
 
@@ -24,7 +24,7 @@ test('途中経過とレリックを保存して読み直せる', () => {
     codex: ['mix1', 'fang1'],
     plays: 2,
     wins: 1,
-    stew: { hunts: [{ win: true, fight: 7, turns: 30, relic: 'fang1' }], owned: ['fang1'], equipped: ['fang1'] },
+    course: { stews: [{ win: true, fight: 7, turns: 30, relic: 'fang1' }], owned: ['fang1'], equipped: ['fang1'] },
   };
   a.saveProgress(p);
   const b = createStore(() => s);
@@ -34,7 +34,7 @@ test('途中経過とレリックを保存して読み直せる', () => {
   expect(b.loadRun()).toBeNull();
 });
 
-test.each(['{', 'null', '{"version":0,"run":{}}', '{"version":2,"run":{"phase":"battle"}}'])(
+test.each(['{', 'null', '{"version":0,"run":{}}', '{"version":3,"run":{"phase":"battle"}}'])(
   '読めない途中経過 %s は捨て、図鑑は残す',
   (bad) => {
     const s = fake();
@@ -48,20 +48,20 @@ test.each(['{', 'null', '{"version":0,"run":{}}', '{"version":2,"run":{"phase":"
 
 test('持っていないレリックや知らないレリックは装備から外す', () => {
   const s = fake();
-  const stew = { hunts: 'x', owned: ['fang1', 'zzz'], equipped: ['core1', 'fang1'] };
-  s.map.set('plain-pot/progress', JSON.stringify({ plays: 'x', stew }));
+  const course = { stews: 'x', owned: ['fang1', 'zzz'], equipped: ['core1', 'fang1'] };
+  s.map.set('plain-pot/progress', JSON.stringify({ plays: 'x', course }));
   expect(createStore(() => s).loadProgress()).toEqual({
     codex: ['fang1'],
     plays: 0,
     wins: 0,
-    stew: { hunts: [], owned: ['fang1'], equipped: ['fang1'] },
+    course: { stews: [], owned: ['fang1'], equipped: ['fang1'] },
   });
 });
 
-test('煮ができる前の記録は、レリックを図鑑に移す', () => {
+test('以前の形の記録は、レリックを図鑑に移す', () => {
   const s = fake();
-  s.map.set('plain-pot/progress', JSON.stringify({ owned: ['fang1', 'mix2'], equipped: ['mix2'], plays: 4, wins: 3 }));
-  expect(createStore(() => s).loadProgress()).toEqual({ codex: ['fang1', 'mix2'], plays: 4, wins: 3, stew: emptyStew() });
+  s.map.set('plain-pot/progress', JSON.stringify({ owned: ['fang1'], stew: { owned: ['mix2'] }, plays: 4, wins: 3 }));
+  expect(createStore(() => s).loadProgress()).toEqual({ codex: ['fang1', 'mix2'], plays: 4, wins: 3, course: emptyCourse() });
 });
 
 test('デバッグの数値を保存して読み直せる', () => {

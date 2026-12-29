@@ -24,7 +24,7 @@ export class Relics extends BaseScene {
 
   protected draw(): void {
     const { owned, progress } = session;
-    const { equipped } = progress.stew;
+    const { equipped } = progress.course;
     label(this, PAD, 84, t.relicsButton(owned.length ? equipped.length : 0), { display: true, size: 60 });
     label(this, PAD + 470, 88, t.codexButton(progress.codex.length), { size: 46 });
     label(this, PAD + 800, 88, t.relicsNote, { color: C.mut });
@@ -68,7 +68,7 @@ export class Relics extends BaseScene {
   }
 
   protected override mark(): string {
-    return session.stew.equipped.join('+');
+    return session.course.equipped.join('+');
   }
 
   private toggle(id: RelicId): void {

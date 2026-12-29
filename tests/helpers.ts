@@ -7,7 +7,7 @@ import { act, newRun } from '../src/core/run.ts';
 import type { GameEvent, Mats, Run } from '../src/core/types.ts';
 
 /** 倍率なし、5戦、勝つと体力+6。ルールの計算を確かめやすい値 */
-export const PLAIN: Tune = { ...DEFAULT_TUNE, fights: 5, winHeal: 6, laps: DEFAULT_TUNE.laps.map(() => ({ hp: 1, atk: 1 })) };
+export const PLAIN: Tune = { ...DEFAULT_TUNE, fights: 5, winHeal: 6, stews: DEFAULT_TUNE.stews.map(() => ({ hp: 1, atk: 1 })) };
 
 /** 決まった敵と、決まった行動の位置で始まる戦闘 */
 export function battle(foes: [EnemyId, number][], relics: RelicId[] = []): Run {

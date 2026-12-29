@@ -49,8 +49,8 @@ export interface Stats {
 
 export interface Run {
   tune: Tune;
-  /** 煮の何周目か（1から） */
-  lap: number;
+  /** コースの何煮目か（1から） */
+  stew: number;
   seed: number;
   /** 乱数の内部状態 */
   r: number;

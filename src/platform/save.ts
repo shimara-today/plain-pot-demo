@@ -2,11 +2,11 @@ import { ENEMIES } from '../core/data/enemies.ts';
 import { GEAR_IDS } from '../core/data/gear.ts';
 import { RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
 import { readTune, type Tune } from '../core/data/tune.ts';
-import { LAPS, emptyProgress, emptyStew, type HuntRecord, type Progress, type Stew } from '../core/progress.ts';
+import { STEWS, emptyProgress, emptyCourse, type StewRecord, type Progress, type Course } from '../core/progress.ts';
 import type { Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、レリックは残す */
-export const RUN_VERSION = 2;
+export const RUN_VERSION = 3;
 const PROGRESS_KEY = 'plain-pot/progress';
 const RUN_KEY = 'plain-pot/run';
 const TUNE_KEY = 'plain-pot/debug-tune';
@@ -30,24 +30,24 @@ const count = (v: unknown): number => (Number.isInteger(v) && (v as number) >= 0
 const relicList = (v: unknown): RelicId[] =>
   Array.isArray(v) ? [...new Set(v)].filter((x): x is RelicId => RELIC_IDS.includes(x)) : [];
 
-function readStew(v: unknown): Stew {
-  if (!v || typeof v !== 'object') return emptyStew();
+function readCourse(v: unknown): Course {
+  if (!v || typeof v !== 'object') return emptyCourse();
   const o = v as Record<string, unknown>;
   const owned = relicList(o.owned);
-  const hunts = (Array.isArray(o.hunts) ? o.hunts : []).slice(0, LAPS).map(
-    (h): HuntRecord => ({ win: h?.win === true, fight: count(h?.fight), turns: count(h?.turns), relic: relicList([h?.relic])[0] ?? null }),
+  const stews = (Array.isArray(o.stews) ? o.stews : []).slice(0, STEWS).map(
+    (h): StewRecord => ({ win: h?.win === true, fight: count(h?.fight), turns: count(h?.turns), relic: relicList([h?.relic])[0] ?? null }),
   );
-  return { hunts, owned, equipped: relicList(o.equipped).filter((x) => owned.includes(x)).slice(0, RELIC_SLOTS) };
+  return { stews, owned, equipped: relicList(o.equipped).filter((x) => owned.includes(x)).slice(0, RELIC_SLOTS) };
 }
 
 export function readProgress(text: string | null): Progress {
   try {
     const o = JSON.parse(text ?? 'null');
     if (!o || typeof o !== 'object') return emptyProgress();
-    const stew = readStew(o.stew);
-    // 煮ができる前の記録では、レリックは永久に残っていた。図鑑に移す
-    const codex = relicList([...relicList(o.codex), ...relicList(o.owned), ...stew.owned]);
-    return { codex, plays: count(o.plays), wins: count(o.wins), stew };
+    const course = readCourse(o.course);
+    // 以前の記録は、レリックの置き場が違う。どれも図鑑に移す（stew は、以前のコースの名前）
+    const codex = relicList([...relicList(o.codex), ...relicList(o.owned), ...relicList(o.stew?.owned), ...course.owned]);
+    return { codex, plays: count(o.plays), wins: count(o.wins), course };
   } catch {
     return emptyProgress();
   }
@@ -64,8 +64,8 @@ export function readRun(text: string | null): Run | null {
       (r.battle?.enemies ?? []).every((e) => e.k in ENEMIES && Number.isFinite(e.hp) && Number.isFinite(e.weak)) &&
       r.gear.every((g) => GEAR_IDS.includes(g.k) && Number.isFinite(g.d)) &&
       r.path.length >= r.fight &&
-      Number.isInteger(r.lap) &&
-      r.lap >= 1 &&
+      Number.isInteger(r.stew) &&
+      r.stew >= 1 &&
       r.path.flat().every((k) => k in ENEMIES) &&
       Number.isFinite(r.r) &&
       Number.isFinite(r.heroes[0]!.hp) &&

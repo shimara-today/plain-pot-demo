@@ -7,10 +7,10 @@ import { DEFAULT_TUNE, type Tune } from './data/tune.ts';
 import { pick } from './rng.ts';
 import type { Action, GameEvent, Run } from './types.ts';
 
-export function newRun(seed: number, relics: readonly RelicId[], tune: Tune = DEFAULT_TUNE, lap = 1): Run {
+export function newRun(seed: number, relics: readonly RelicId[], tune: Tune = DEFAULT_TUNE, stew = 1): Run {
   const run: Run = {
     tune: structuredClone(tune),
-    lap,
+    stew,
     seed,
     r: seed | 0,
     nextId: 0,

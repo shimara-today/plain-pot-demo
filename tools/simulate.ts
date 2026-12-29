@@ -12,7 +12,7 @@ import { potMats, relicOf } from '../src/core/cauldron.ts';
 import { recipeOf, type GearId } from '../src/core/data/gear.ts';
 import type { RelicId } from '../src/core/data/relics.ts';
 import { readTune } from '../src/core/data/tune.ts';
-import { emptyProgress, LAPS, settle } from '../src/core/progress.ts';
+import { emptyProgress, STEWS, settle } from '../src/core/progress.ts';
 import { act, newRun } from '../src/core/run.ts';
 import { MAT_IDS, type Action, type Run } from '../src/core/types.ts';
 
@@ -111,8 +111,8 @@ interface Hunt {
 
 const tune = readTune(JSON.parse(process.argv[3] ?? '{}'));
 
-function play(seed: number, p: Policy, relics: readonly RelicId[], lap: number): [Run, Hunt] {
-  const r = newRun(seed, relics, tune, lap);
+function play(seed: number, p: Policy, relics: readonly RelicId[], stew: number): [Run, Hunt] {
+  const r = newRun(seed, relics, tune, stew);
   const made = { spike: 0, flame: 0, tonic: 0 };
   while (r.phase !== 'pot') {
     const a = r.phase === 'battle' ? search(r, p, 3)[1]! : (campMove(r, p) ?? { type: 'leaveCamp' });
@@ -124,11 +124,11 @@ function play(seed: number, p: Policy, relics: readonly RelicId[], lap: number):
   return [r, { win: r.win, hp: r.heroes[0]!.hp, turns, repair, broke, pot: relicOf(potMats(r), tune)?.count ?? 0, made }];
 }
 
-/** 続けて laps 回狩る。レリックは手に入れた順に3つまで使う */
-function playStew(seed: number, p: Policy, laps: number): Hunt[] {
+/** 続けて stews 回狩る。レリックは手に入れた順に3つまで使う */
+function playStew(seed: number, p: Policy, stews: number): Hunt[] {
   const progress = emptyProgress();
-  return Array.from({ length: laps }, (_, i) => {
-    const [run, hunt] = play(seed * LAPS + i, p, progress.stew.equipped, i + 1);
+  return Array.from({ length: stews }, (_, i) => {
+    const [run, hunt] = play(seed * STEWS + i, p, progress.course.equipped, i + 1);
     settle(progress, run);
     return hunt;
   });
@@ -138,12 +138,12 @@ interface Job {
   policy: Policy;
   from: number;
   n: number;
-  laps: number;
+  stews: number;
 }
 
 if (!isMainThread) {
-  const { policy, from, n, laps } = workerData as Job;
-  parentPort!.postMessage(Array.from({ length: n }, (_, i) => playStew((from + i) * 7919 + 1, policy, laps)));
+  const { policy, from, n, stews } = workerData as Job;
+  parentPort!.postMessage(Array.from({ length: n }, (_, i) => playStew((from + i) * 7919 + 1, policy, stews)));
 } else await main();
 
 async function main(): Promise<void> {
@@ -164,9 +164,9 @@ async function main(): Promise<void> {
       else free++;
     }
   };
-  const many = async (policy: Policy, from: number, n: number, laps: number): Promise<Hunt[][]> => {
+  const many = async (policy: Policy, from: number, n: number, stews: number): Promise<Hunt[][]> => {
     const size = 50;
-    const jobs = Array.from({ length: Math.ceil(n / size) }, (_, i) => work({ policy, from: from + i * size, n: Math.min(size, n - i * size), laps }));
+    const jobs = Array.from({ length: Math.ceil(n / size) }, (_, i) => work({ policy, from: from + i * size, n: Math.min(size, n - i * size), stews }));
     return (await Promise.all(jobs)).flat();
   };
 
@@ -190,7 +190,7 @@ async function main(): Promise<void> {
         }),
       );
       const { hold } = tried.sort((a, b) => b.s - a.s)[0]!;
-      return { name, hold, stews: await many({ ...base, hold }, 0, N, LAPS) };
+      return { name, hold, stews: await many({ ...base, hold }, 0, N, STEWS) };
     }),
   );
 
@@ -210,9 +210,9 @@ async function main(): Promise<void> {
   console.log('| 打ち方 | 1周目 | 2周目 | 3周目 | 3連勝 | 平均ターンの合計 |');
   console.log('|---|---|---|---|---|---|');
   for (const { name, stews } of rows) {
-    const laps = Array.from({ length: LAPS }, (_, i) => pct(rate(stews.map((s) => s[i]!)))).join(' | ');
+    const rates = Array.from({ length: STEWS }, (_, i) => pct(rate(stews.map((s) => s[i]!)))).join(' | ');
     const all = stews.filter((s) => s.every((h) => h.win)).length / N;
     const turns = stews.reduce((s, x) => s + x.reduce((t, h) => t + h.turns, 0), 0) / N;
-    console.log(`| ${name} | ${laps} | ${pct(all)} | ${turns.toFixed(0)} |`);
+    console.log(`| ${name} | ${rates} | ${pct(all)} | ${turns.toFixed(0)} |`);
   }
 }

@@ -10,20 +10,20 @@ import { GEAR_IDS, GEAR_SLOTS, type GearId } from '../core/data/gear.ts';
 import { LEVELS } from '../core/data/levels.ts';
 import { RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
 import { DEFAULT_TUNE, changedOnly, readTune, type GearNumbers, type Tune } from '../core/data/tune.ts';
-import { LAPS, emptyStew, stewDone } from '../core/progress.ts';
+import { STEWS, emptyCourse, courseDone } from '../core/progress.ts';
 import { MAT_IDS, type Run } from '../core/types.ts';
 import { session } from '../game/session.ts';
 import { sceneFor } from '../game/scenes/flow.ts';
 import { t } from '../i18n/index.ts';
 
-const NEXT_HUNT = '次の狩りから';
-const SCALARS: [key: Exclude<keyof Tune, 'laps' | 'gear'>, name: string, when: string][] = [
-  ['fights', '1狩りの戦闘数（2〜12）', NEXT_HUNT],
-  ['heroHp', '狩人の最大体力', NEXT_HUNT],
+const NEXT_STEW = '次の煮から';
+const SCALARS: [key: Exclude<keyof Tune, 'stews' | 'gear'>, name: string, when: string][] = [
+  ['fights', '1煮の戦の数（2〜12）', NEXT_STEW],
+  ['heroHp', '狩人の最大体力', NEXT_STEW],
   ['winHeal', '勝つたびに回復', 'すぐ'],
   ['rageAfter', '敵の攻撃が上がり始めるターン', 'すぐ'],
-  ['repairCost', '修繕に使う素材（1か2）', 'すぐ'],
-  ['repairBonus', '修繕で増える最大耐久', 'すぐ'],
+  ['repairCost', '直すのに使う素材（1か2）', 'すぐ'],
+  ['repairBonus', '直すと増える最大耐久', 'すぐ'],
   ['rank2', '★2に必要な素材', 'すぐ'],
   ['rank3', '★3に必要な素材', 'すぐ'],
 ];
@@ -134,12 +134,12 @@ export function mountDebug(game: Phaser.Game): void {
       el(
         'table', {},
         row('', '体力', '攻撃'),
-        ...tune.laps.map((l, i) => {
-          const base = DEFAULT_TUNE.laps[i]!;
+        ...tune.stews.map((l, i) => {
+          const base = DEFAULT_TUNE.stews[i]!;
           return row(
-            `${i + 1}周目`,
-            num(`lap${i}_hp`, l.hp, base.hp, (x, n) => (x.laps[i]!.hp = n), 0.05),
-            num(`lap${i}_atk`, l.atk, base.atk, (x, n) => (x.laps[i]!.atk = n), 0.05),
+            `${i + 1}煮目`,
+            num(`stew${i}_hp`, l.hp, base.hp, (x, n) => (x.stews[i]!.hp = n), 0.05),
+            num(`stew${i}_atk`, l.atk, base.atk, (x, n) => (x.stews[i]!.atk = n), 0.05),
           );
         }),
       ),
@@ -189,18 +189,18 @@ export function mountDebug(game: Phaser.Game): void {
     ];
   }
 
-  function huntSection(): Child[] {
+  function startSection(): Child[] {
     const { run } = session;
     const seed = el('input', { type: 'number', name: 'seed', value: `${run?.seed ?? 1}` });
     seed.style.width = '130px';
     const start = [
-      el('h2', { textContent: '狩りを始める' }),
-      el('div', {}, ...Array.from({ length: LAPS }, (_, i) =>
-        button(`${i + 1}周目`, () =>
+      el('h2', { textContent: '煮を始める' }),
+      el('div', {}, ...Array.from({ length: STEWS }, (_, i) =>
+        button(`${i + 1}煮目`, () =>
           change(() => {
-            const old = stewDone(session.stew) ? emptyStew() : session.stew;
+            const old = courseDone(session.course) ? emptyCourse() : session.course;
             const skipped = { win: true, fight: 0, turns: 0, relic: null };
-            session.progress.stew = { ...old, hunts: Array.from({ length: i }, (_, n) => old.hunts[n] ?? skipped) };
+            session.progress.course = { ...old, stews: Array.from({ length: i }, (_, n) => old.stews[n] ?? skipped) };
             session.begin(seed.valueAsNumber | 0);
           }, 'Battle'),
         ),
@@ -209,10 +209,10 @@ export function mountDebug(game: Phaser.Game): void {
       el('small', { textContent: '同じシードなら、同じ敵が同じ順に出る' }),
     ];
     if (!run || run.phase === 'pot') return start;
-    return [...start, ...runSection(run)];
+    return [...start, ...stewSection(run)];
   }
 
-  function runSection(run: Run): Child[] {
+  function stewSection(run: Run): Child[] {
     const hero = run.heroes[0]!;
     const inBattle = run.phase === 'battle';
     const enemyOptions = [...LEVELS.flat(), ...Object.keys(ENEMIES).map((k) => [k as EnemyId])]
@@ -253,13 +253,13 @@ export function mountDebug(game: Phaser.Game): void {
     const setRelic = (id: RelicId, on: boolean) => () =>
       change(() => {
         run.relics = on ? [...run.relics, id] : run.relics.filter((x) => x !== id);
-        const { stew } = session;
-        if (on && !stew.owned.includes(id)) stew.owned.push(id);
-        stew.equipped = [...run.relics];
+        const { course } = session;
+        if (on && !course.owned.includes(id)) course.owned.push(id);
+        course.equipped = [...run.relics];
       });
 
     return [
-      el('h2', { textContent: `今の狩り（${run.lap}周目 ${run.fight}/${run.path.length}戦目）` }),
+      el('h2', { textContent: `今の煮（${run.stew}煮目 ${run.fight}/${run.path.length}戦目）` }),
       el('div', {}, button('勝つ', finish(true), !inBattle), button('負ける', finish(false), !inBattle)),
       el('div', {}, fight, ' ', jump),
       el('div', {}, enemy, ' ', meet),
@@ -288,7 +288,7 @@ export function mountDebug(game: Phaser.Game): void {
         const check = el('input', { type: 'checkbox', name: id, checked: on, disabled: !on && run.relics.length >= RELIC_SLOTS, onchange: setRelic(id, !on) });
         return el('div', {}, el('label', {}, check, ` ${name} `, el('small', { textContent: text })));
       }),
-      el('small', { textContent: '狩りの最初に効く物（最大体力、最初の素材や装備）は、次の狩りから' }),
+      el('small', { textContent: '煮の最初に効く物（最大体力、最初の素材や装備）は、次の煮から' }),
     ];
   }
 
@@ -297,7 +297,7 @@ export function mountDebug(game: Phaser.Game): void {
     const top = panel.scrollTop;
     panel.replaceChildren(
       el('button', { className: 'close', textContent: '閉じる', onclick: () => { panel.hidden = true; message = armed = ''; } }),
-      ...huntSection(),
+      ...startSection(),
       ...tuneSection(),
       el('h2', { textContent: '記録' }),
       sure('記録をすべて消す', () => {

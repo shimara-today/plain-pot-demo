@@ -42,7 +42,7 @@ export class Battle extends BaseScene {
     const b = run.battle!;
     if (!alive(b).some((e) => e.id === this.target)) this.target = alive(b)[0]?.id ?? 0;
 
-    label(this, PAD, 84, `${t.lapOf(run.lap)}　${t.fightOf(run.fight, run.path.length)}`, { display: true, size: 46 });
+    label(this, PAD, 84, `${t.stewNo(run.stew)}　${t.fightOf(run.fight, run.path.length)}`, { display: true, size: 46 });
     label(this, PAD + 510, 86, t.turn(b.turn), { color: C.mut });
     this.relicStrip(780, 84, run.relics);
     matRow(this, 1050, 84, run.mats);
@@ -118,7 +118,7 @@ export class Battle extends BaseScene {
 
   protected override back(): void {
     this.player = null;
-    // 狩りが終わっていたら、結果を見ずに戻らせない
+    // 煮が終わっていたら、結果を見ずに戻らせない
     if (this.run.phase === 'pot') this.scene.start(sceneFor(this.run));
     else super.back();
   }

@@ -17,7 +17,7 @@ export class Result extends BaseScene {
 
   protected draw(): void {
     const r = session.result!;
-    label(this, 60, 84, t.lapOf(r.lap), { display: true, size: 52, color: C.mut });
+    label(this, 60, 84, t.stewNo(r.stew), { display: true, size: 52, color: C.mut });
     label(this, W / 2, 110, r.win ? t.potWin : t.potLose, { display: true, size: 90, ox: 0.5, color: r.win ? C.ok : C.hot });
     label(this, W / 2, 216, r.win ? t.potWinNote : t.potLoseNote, { ox: 0.5, size: 44 });
     matRow(this, W / 2 - 230, 310, r.mats, 80);
@@ -38,15 +38,15 @@ export class Result extends BaseScene {
     if (r.last) button(this, { id: 'final', x: W / 2, y, w: 660, h: 160, text: t.toFinal, primary: true, size: 60, onTap: () => this.scene.start('Final') });
     else {
       button(this, {
-        id: 'again', x: W / 2, y, w: 660, h: 160, text: t.nextHunt(r.lap + 1), primary: true, size: 52,
+        id: 'again', x: W / 2, y, w: 660, h: 160, text: t.nextHunt(r.stew + 1), primary: true, size: 52,
         onTap: () => {
           session.begin();
           this.scene.start('Battle');
         },
       });
     }
-    const { codex, stew } = session.progress;
-    const text = session.owned.length ? t.relicsButton(stew.equipped.length) : t.codexButton(codex.length);
+    const { codex, course } = session.progress;
+    const text = session.owned.length ? t.relicsButton(course.equipped.length) : t.codexButton(codex.length);
     button(this, { id: 'relics', x: W / 2 + 600, y, w: 460, h: 160, text, onTap: codex.length ? () => this.scene.start('Relics', { from: 'Result' }) : null });
   }
 }
