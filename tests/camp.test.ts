@@ -15,7 +15,7 @@ describe('修繕', () => {
     expect([g.d, g.max, r.mats.fang]).toEqual([4, 4, 0]);
   });
 
-  test('合わない素材、足りない素材、減っていない装備では直せない', () => {
+  test('合わない素材、足りない素材、減っていない装備では鍛錬できない', () => {
     const r = camp({ fang: 1, core: 2 });
     const g = r.gear[0]!;
     expect(act(r, { type: 'repair', mat: 'fang', gearId: g.id })).toBeNull();
@@ -71,7 +71,7 @@ describe('大釜', () => {
     expect(relicOf(camp({}).mats, DEFAULT_TUNE)).toBeNull();
   });
 
-  test('新しいレリックは枠が空いていれば装備する。4つ目は装備できない', () => {
+  test('新しい煮物は枠が空いていれば装備する。4つ目は装備できない', () => {
     const p = emptyProgress();
     for (const id of ['fang1', 'hide1', 'core1', 'core2'] as const) gainRelic(p, id);
     const s = p.course;
@@ -87,7 +87,7 @@ describe('大釜', () => {
 describe('煮', () => {
   const won = (mats: Parameters<typeof camp>[0]) => Object.assign(camp(mats), { win: true });
 
-  test('負けても次の周へ進み、半分の素材でレリックができる', () => {
+  test('負けても次の周へ進み、半分の素材で煮物ができる', () => {
     const p = emptyProgress();
     // 核9個は半分の5個になり★2
     expect(settle(p, camp({ core: 9 }))).toMatchObject({ win: false, stew: 1, last: false, isNew: true, firstSeen: true, relic: { id: 'core2' } });
@@ -106,7 +106,7 @@ describe('煮', () => {
     expect(p.course.stews.map((h) => h.win)).toEqual([true, true, false]);
   });
 
-  test('3周目に勝ったレリックも図鑑に載る。新しい煮では図鑑だけが残る', () => {
+  test('3周目に勝った煮物も図鑑に載る。新しい煮では図鑑だけが残る', () => {
     const p = emptyProgress();
     for (const m of [{ fang: 1 }, { hide: 1 }, { core: 1 }]) settle(p, won(m));
     p.course = emptyCourse();
@@ -142,18 +142,18 @@ describe('装備の編集', () => {
   });
 });
 
-describe('狩りの始まりと小釜に効くレリック', () => {
+describe('狩りの始まりと小釜に効く煮物', () => {
   test('12種ある', () => expect(new Set(RELIC_IDS).size).toBe(12));
   test('皮1：最大体力+6', () => expect(newRun(1, ['hide1']).heroes[0]).toMatchObject({ hp: 50, max: 50 }));
   test('皮2：牙、皮、核を1つずつ', () => expect(newRun(1, ['hide2']).mats).toEqual({ fang: 1, hide: 1, core: 1 }));
   test('核1：核を2つ', () => expect(newRun(1, ['core1']).mats.core).toBe(2));
   test('混1：最初の装備の耐久+1', () => expect(newRun(1, ['mix1']).gear.every((g) => g.d === 4 && g.max === 4)).toBe(true));
-  test('核2：作る装備の耐久5', () => {
+  test('核2：作成する装備の耐久5', () => {
     const r = camp({ fang: 1, core: 1 }, ['core2']);
     act(r, { type: 'craft', a: 'fang', b: 'core' });
     expect(r.gear.at(-1)!.max).toBe(5);
   });
-  test('核3：素材1つで直せる', () => {
+  test('核3：素材1つで鍛錬できる', () => {
     const r = camp({ fang: 1 }, ['core3']);
     r.gear[0]!.d = 1;
     expect(act(r, { type: 'repair', mat: 'fang', gearId: r.gear[0]!.id })).toBeTruthy();

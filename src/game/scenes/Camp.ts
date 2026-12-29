@@ -17,7 +17,7 @@ export class Camp extends BaseScene {
   private picked: MatId[] = [];
   /** 編集する装備 */
   private chosen = 0;
-  /** 鍛え直しの見本を出している装備 */
+  /** 合成の見本を出している装備 */
   private forging = 0;
 
   constructor() {
@@ -75,7 +75,7 @@ export class Camp extends BaseScene {
       label(this, x, 345, text, { size: 44, wrap: 620, color: fixable.length || forgeable.length ? C.ok : C.ink });
     }
     MAT_IDS.forEach((k, i) => {
-      // 素材1つで直せる時は、同じ素材をもう1つ入れても意味がない
+      // 素材1つで鍛錬できる時は、同じ素材をもう1つ入れても意味がない
       const spare = repairCost(run) === 1 && picked[0] === k;
       const on = left[k] > 0 && picked.length < 2 && !spare;
       const tile = new Tile(this, { id: `mat_${k}`, x: PAD + 200 + i * 340, y: 590, w: 310, h: 150, onTap: on ? () => this.pick(k) : null });
@@ -114,7 +114,7 @@ export class Camp extends BaseScene {
     }
   }
 
-  /** 鍛え直すとどうなるかを見せて、ボタンで決める */
+  /** 合成するとどうなるかを見せて、ボタンで決める */
   private drawForge(x: number, g: Gear, to: ForgedGearId): void {
     const { run } = this;
     const { max } = reforged(run, to, g);
@@ -138,7 +138,7 @@ export class Camp extends BaseScene {
     const i = run.gear.indexOf(g);
     label(this, x, 222, t(`gear.${g.k}`), { size: 50 });
     const heal = releaseHeal(run, g);
-    if (heal) label(this, x + 640, 222, t('releaseHeal', { n: heal }), { ox: 1, color: C.ok });
+    if (heal) label(this, 265, 462, t('releaseHeal', { n: heal }), { ox: 0.5, color: C.ok });
     const left = g.d <= 0 ? t('broken') : g.d === g.max ? t('durabilityMax', { max: g.max }) : t('durabilityOf', { d: g.d, max: g.max });
     label(this, x, 258, gearAbout(g.k, run.tune, run.style, left), { color: C.mut, wrap: 640, oy: 0 });
     const move = (by: -1 | 1) => () => {

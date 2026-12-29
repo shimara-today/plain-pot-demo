@@ -10,8 +10,8 @@
 
 1. 画風を決める。まず `オオカミ` を何枚か作り、気に入った1枚を**見本**にする
 2. 敵6体と狩人。見本を参照画像として渡し、画風をそろえる
-3. 装備。鍛え直した物は、元の装備の絵を参照画像にする
-4. レリック、素材、流儀の印
+3. 装備。合成した物は、元の装備の絵を参照画像にする
+4. 煮物、素材、流儀の印
 5. 背景、紹介用の絵、音
 
 ## 画像の共通指定
@@ -78,7 +78,7 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 | `gear/tonic.png` | `gear_tonic` | ★ `A round clay jar with a leather cover, soft pink healing steam rising from it.` |
 | `gear/fist.png` | `gear_fist` | `A clenched fist wrapped in simple cloth bandages.` |
 
-### 鍛え直した装備（256×256）
+### 合成した装備（256×256）
 
 元の装備の絵を参照画像にして、輪郭を保ったまま素材を足す。
 
@@ -104,7 +104,7 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 | `mats/hide.png` | `mat_hide` | `One single stretched tan animal hide, very simple shape.` |
 | `mats/core.png` | `mat_core` | `One single faceted glowing coral red gemstone orb, very simple shape.` |
 
-### レリック（256×256）
+### 煮物（256×256）
 
 系統の色（牙はクリーム、皮は茶、核は赤、混ざりは薄紫）を主役にする。★の数が多いほど、装飾と光を増やす。
 
@@ -163,11 +163,11 @@ flat storybook illustration with thick dark outlines, empty space in the upper t
 | ファイル | 場面 | プロンプト |
 |---|---|---|
 | ★先 `sfx/break.mp3` | 装備が壊れる | `Sharp metal and wood item shattering, short crunchy crack, 0.6 seconds, game sound effect.` |
-| ★先 `sfx/craft.mp3` | 小釜で作る | `Small pot bubbling then a bright pop and a short sparkle, 1 second, cozy game sound effect.` |
-| ★先 `sfx/relic.mp3` | 大釜からレリックが出る | `Mystical rising shimmer ending in a warm bell chime, item reveal, 1.8 seconds.` |
+| ★先 `sfx/craft.mp3` | 小釜で作成 | `Small pot bubbling then a bright pop and a short sparkle, 1 second, cozy game sound effect.` |
+| ★先 `sfx/relic.mp3` | 大釜から煮物が出る | `Mystical rising shimmer ending in a warm bell chime, item reveal, 1.8 seconds.` |
 | `sfx/brew.mp3` | 大釜で煮込む | `Large cauldron deep bubbling with low rumble, building up, 2 seconds.` |
-| `sfx/reforge.mp3` | 鍛え直す | `Two hammer strikes on an anvil followed by a rising metallic ring, 1 second.` |
-| `sfx/repair.mp3` | 直す | `One light hammer tap with a small sparkle, 0.4 seconds.` |
+| `sfx/reforge.mp3` | 合成 | `Two hammer strikes on an anvil followed by a rising metallic ring, 1 second.` |
+| `sfx/repair.mp3` | 鍛錬 | `One light hammer tap with a small sparkle, 0.4 seconds.` |
 | `sfx/slash.mp3` | 剣で攻撃 | `Quick sword slash with a solid hit, 0.3 seconds, game sound effect.` |
 | `sfx/fire.mp3` | 炎の剣、炎の大剣 | `Fiery whoosh slash with a burst of flame, 0.5 seconds.` |
 | `sfx/magic.mp3` | 杖の全体攻撃 | `Wide magical wave blast, sweeping sparkle, 0.6 seconds.` |

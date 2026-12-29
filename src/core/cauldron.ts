@@ -9,7 +9,7 @@ export interface RelicResult {
   count: number;
 }
 
-/** 素材から決まるレリック。素材がなければ null */
+/** 素材から決まる煮物。素材がなければ null */
 export function relicOf(m: Mats, tune: Pick<Tune, 'rank2' | 'rank3'>): RelicResult | null {
   const count = m.fang + m.hide + m.core;
   if (!count) return null;

@@ -18,7 +18,7 @@ export const slotsOf = (tune: Tune, style: StyleId | null): number => (style ===
 
 export const startThorns = (tune: Tune, style: StyleId | null): number => (style === 'guard' ? tune.style.guardThorns : 0);
 
-/** 直す、鍛え直すたびに、流儀で増える最大耐久 */
+/** 鍛錬、合成のたびに、流儀で増える最大耐久 */
 export const forgeBonus = (tune: Tune, style: StyleId | null): number => (style === 'smith' ? tune.style.smithBonus : 0);
 
 export function maxHp(tune: Tune, style: StyleId | null, relics: readonly RelicId[]): number {

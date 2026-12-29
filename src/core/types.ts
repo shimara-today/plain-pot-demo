@@ -13,7 +13,7 @@ export interface Gear {
   k: GearId;
   d: number;
   max: number;
-  /** 直して増えた最大耐久。鍛え直しても残る */
+  /** 鍛錬で増えた最大耐久。合成しても残る */
   up: number;
 }
 
@@ -97,7 +97,7 @@ export type Action =
 
 /** 起きたこと。hp などは、その時点での結果の値 */
 export type GameEvent =
-  /** weak は、この一振りを下げたひるみ */
+  /** weak は、この一振りを下げた気弱 */
   | { type: 'useGear'; gearId: number; k: GearId; d: number; weak?: number }
   | { type: 'hit'; enemyId: number; dmg: number; guarded: number; hp: number; guard: number }
   | { type: 'block'; amount: number; block: number }

@@ -18,7 +18,7 @@ export interface StewRecord {
   relic: RelicId | null;
 }
 
-/** コース：3煮のまとまり。レリックと装備は、この中だけで持ち越す */
+/** コース：3煮のまとまり。煮物と装備は、この中だけで持ち越す */
 export interface Course {
   stews: StewRecord[];
   owned: RelicId[];
@@ -34,7 +34,7 @@ export interface Course {
 
 /** コースをまたいで残るもの */
 export interface Progress {
-  /** 一度でも手に入れたレリック */
+  /** 一度でも手に入れた煮物 */
   codex: RelicId[];
   plays: number;
   wins: number;
@@ -122,7 +122,7 @@ export function carried(c: Course, tune: Tune, ids: readonly number[]): Gear[] {
   return c.chest.filter((g) => ids.includes(g.id)).slice(0, carryCount(c, tune));
 }
 
-/** レリックを付け外しする。変えられなければ false */
+/** 煮物を付け外しする。変えられなければ false */
 export function toggleRelic(c: Course, id: RelicId): boolean {
   const i = c.equipped.indexOf(id);
   if (i >= 0) c.equipped.splice(i, 1);

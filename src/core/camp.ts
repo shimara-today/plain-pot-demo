@@ -15,7 +15,7 @@ export function makeGear(run: Run, k: GearId, crafted: boolean): Gear {
   return { id: ++run.nextId, k, d: max, max, up: 0 };
 }
 
-/** 直すのと鍛え直すのに使う素材の数 */
+/** 鍛錬と合成に使う素材の数 */
 export const repairCost = (run: Run): number => (run.relics.includes('core3') ? 1 : run.tune.repairCost);
 
 export function canRepair(run: Run, mat: MatId, gear: Gear): boolean {
@@ -34,12 +34,12 @@ export function repair(run: Run, mat: MatId, gearId: number): GameEvent[] | null
   return [{ type: 'repaired', gearId }];
 }
 
-/** この素材で鍛え直すとできる装備。できなければ null */
+/** この素材で合成するとできる装備。できなければ null */
 export function reforgeOf(run: Run, mat: MatId, gear: Gear): ForgedGearId | null {
   return (run.mats[mat] >= repairCost(run) && REFORGE[gear.k]?.[mat]) || null;
 }
 
-/** 耐久は全回復し、直して増やした分は残る */
+/** 耐久は全回復し、鍛錬で増やした分は残る */
 export function reforged(run: Run, k: GearId, gear: Gear): { max: number; up: number } {
   const up = gear.up + forgeBonus(run.tune, run.style);
   return { up, max: newDurability(run, k, true) + up };

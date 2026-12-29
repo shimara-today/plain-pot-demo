@@ -6,7 +6,7 @@ import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
 import { STEWS, emptyProgress, emptyCourse, type StewRecord, type Progress, type Course } from '../core/progress.ts';
 import type { Gear, Run } from '../core/types.ts';
 
-/** 途中経過の形を変えたら上げる。古い途中経過は捨て、レリックは残す */
+/** 途中経過の形を変えたら上げる。古い途中経過は捨て、煮物は残す */
 export const RUN_VERSION = 3;
 const PROGRESS_KEY = 'plain-pot/progress';
 const RUN_KEY = 'plain-pot/run';
@@ -60,7 +60,7 @@ export function readProgress(text: string | null): Progress {
     const o = JSON.parse(text ?? 'null');
     if (!o || typeof o !== 'object') return emptyProgress();
     const course = readCourse(o.course);
-    // 以前の記録は、レリックの置き場が違う。どれも図鑑に移す（stew は、以前のコースの名前）
+    // 以前の記録は、煮物の置き場が違う。どれも図鑑に移す（stew は、以前のコースの名前）
     const codex = relicList([...relicList(o.codex), ...relicList(o.owned), ...relicList(o.stew?.owned), ...course.owned]);
     return { codex, plays: count(o.plays), wins: count(o.wins), course };
   } catch {

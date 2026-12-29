@@ -14,7 +14,7 @@ const fake = (): KeyValue & { map: Map<string, string> } => {
   };
 };
 
-test('途中経過とレリックを保存して読み直せる', () => {
+test('途中経過と煮物を保存して読み直せる', () => {
   const s = fake();
   const run = newRun(3, ['fang1']);
   act(run, { type: 'useGear', gearId: 1, targetId: 0 });
@@ -46,7 +46,7 @@ test.each(['{', 'null', '{"version":0,"run":{}}', '{"version":3,"run":{"phase":"
   },
 );
 
-test('持っていないレリックや知らないレリックは装備から外す', () => {
+test('持っていない煮物や知らない煮物は装備から外す', () => {
   const s = fake();
   const course = { stews: 'x', owned: ['fang1', 'zzz'], equipped: ['core1', 'fang1'] };
   s.map.set('plain-pot/progress', JSON.stringify({ plays: 'x', course }));
@@ -58,7 +58,7 @@ test('持っていないレリックや知らないレリックは装備から�
   });
 });
 
-test('以前の形の記録は、レリックを図鑑に移す', () => {
+test('以前の形の記録は、煮物を図鑑に移す', () => {
   const s = fake();
   s.map.set('plain-pot/progress', JSON.stringify({ owned: ['fang1'], stew: { owned: ['mix2'] }, plays: 4, wins: 3 }));
   expect(createStore(() => s).loadProgress()).toEqual({ codex: ['fang1', 'mix2'], plays: 4, wins: 3, course: emptyCourse() });

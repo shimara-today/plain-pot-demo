@@ -24,8 +24,8 @@ const SCALARS: [key: Exclude<keyof Tune, 'stews' | 'gear' | 'carry' | 'style'>, 
   ['heroHp', '狩人の最大体力', NEXT_STEW],
   ['winHeal', '勝つたびに回復', 'すぐ'],
   ['rageAfter', '敵の攻撃が上がり始めるターン', 'すぐ'],
-  ['repairCost', '直すのに使う素材（1か2）', 'すぐ'],
-  ['repairBonus', '直すと増える最大耐久', 'すぐ'],
+  ['repairCost', '鍛錬に使う素材（1か2）', 'すぐ'],
+  ['repairBonus', '鍛錬で増える最大耐久', 'すぐ'],
   ['rank2', '★2に必要な素材', 'すぐ'],
   ['rank3', '★3に必要な素材', 'すぐ'],
   ['discardHeal', '手放すと回復（1で有効）', 'すぐ'],
@@ -321,7 +321,7 @@ export function mountDebug(game: Phaser.Game): void {
       el('div', {}, '体力 ', number('hp', hero.hp, (n) => change(() => (hero.hp = Math.min(hero.max, Math.max(1, Math.round(n)))))), ` / ${hero.max}`),
       el('div', {},
         'トゲ ', number('thorns', hero.thorns, (n) => change(() => (hero.thorns = Math.max(0, Math.round(n))))),
-        ' ひるみ ', number('weak', hero.weak, (n) => change(() => (hero.weak = Math.max(0, Math.round(n))))),
+        ' 気弱 ', number('weak', hero.weak, (n) => change(() => (hero.weak = Math.max(0, Math.round(n))))),
       ),
       el('div', {}, button('敵を後半の動きにする', () => change(() => {
         for (const e of run.battle!.enemies) if (ENEMIES[e.k].half) Object.assign(e, { half: true, step: 0 });
@@ -348,7 +348,7 @@ export function mountDebug(game: Phaser.Game): void {
         ),
       ),
       el('div', {}, gear, ' ', add),
-      el('h2', { textContent: `レリック（${RELIC_SLOTS}つまで）` }),
+      el('h2', { textContent: `煮物（${RELIC_SLOTS}つまで）` }),
       ...RELIC_IDS.map((id) => {
         const on = run.relics.includes(id);
         const [name, text] = [t(`relic.${id}`), t(`relic.${id}.about`)];

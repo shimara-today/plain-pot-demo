@@ -1,8 +1,8 @@
 import type { MatId } from '../types.ts';
 
-/** 作れる装備と、最初の装備 */
+/** 作成できる装備と、最初の装備 */
 export type BaseGearId = 'sword' | 'shield' | 'wand' | 'spike' | 'flame' | 'tonic';
-/** 鍛え直すとできる装備。もう一度は鍛え直せない */
+/** 合成するとできる装備。もう一度は合成できない */
 export type ForgedGearId = 'leather' | 'flint' | 'tusk' | 'cinder' | 'bone' | 'pray' | 'needle' | 'blaze' | 'blood';
 export type GearId = BaseGearId | ForgedGearId | 'fist';
 
@@ -32,7 +32,7 @@ const BASE_MATS: Record<BaseGearId | 'fist', readonly MatId[]> = {
   fist: [],
 };
 
-/** 直すのに使える素材。鍛え直した装備は、使った素材でも直せる。攻撃や守りの数値は tune.ts にある */
+/** 鍛錬に使える素材。合成した装備は、使った素材でも鍛錬できる。攻撃や守りの数値は tune.ts にある */
 export const GEAR_MATS = { ...BASE_MATS } as Record<GearId, readonly MatId[]>;
 for (const [from, to] of Object.entries(REFORGE))
   for (const [mat, k] of Object.entries(to)) GEAR_MATS[k] = [...BASE_MATS[from as BaseGearId], mat as MatId];

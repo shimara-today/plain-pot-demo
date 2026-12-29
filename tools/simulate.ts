@@ -22,9 +22,9 @@ import { MAT_IDS, type Action, type Gear, type Run } from '../src/core/types.ts'
 interface Policy {
   /** 守りだけの装備（盾など）を使う */
   guard: boolean;
-  /** 直す */
+  /** 鍛錬する */
   repair: boolean;
-  /** 鍛え直す */
+  /** 合成する */
   reforge: boolean;
   /** 素材1個を先に取っておく値打ち。装備の得がこれを上回るときだけ使う */
   hold: number;
@@ -129,7 +129,7 @@ interface Stew {
   craft: number;
   broke: number;
   pot: number;
-  /** 作った装備と、鍛え直してできた装備 */
+  /** 作った装備と、合成でできた装備 */
   made: GearId[];
 }
 
@@ -146,7 +146,7 @@ function play(seed: number, p: Policy, relics: readonly RelicId[], stew: number,
   return [r, { win: r.win, hp: r.heroes[0]!.hp, turns, repair, reforge, craft, broke, pot: relicOf(potMats(r), tune)?.count ?? 0, made }];
 }
 
-/** 続けて stews 煮。レリックは手に入れた順に3つまで使う。引き継ぐ装備は、値打ちの高い順 */
+/** 続けて stews 煮。煮物は手に入れた順に3つまで使う。引き継ぐ装備は、値打ちの高い順 */
 function playCourse(seed: number, p: Policy, style: StyleId, stews: number): Stew[] {
   const progress = emptyProgress();
   const { course } = progress;
@@ -225,11 +225,11 @@ async function main(): Promise<void> {
   };
   const perStyle = (base: Omit<Policy, 'hold'>, n: number) => Promise.all(STYLE_IDS.map((style) => run(base, style, n)));
 
-  const BEST = '守りも、直す、鍛え直すも';
+  const BEST = '守りも、鍛錬、合成も';
   const others: [string, Omit<Policy, 'hold'>][] = [
-    ['火力だけ、作るだけ', { guard: false, repair: false, reforge: false }],
-    ['火力だけ、直す、鍛え直すも', { guard: false, repair: true, reforge: true }],
-    ['守りも、直すも', { guard: true, repair: true, reforge: false }],
+    ['火力だけ、作成だけ', { guard: false, repair: false, reforge: false }],
+    ['火力だけ、鍛錬、合成も', { guard: false, repair: true, reforge: true }],
+    ['守りも、鍛錬も', { guard: true, repair: true, reforge: false }],
   ];
   const best = await perStyle({ guard: true, repair: true, reforge: true }, N);
   if (process.argv[4] === 'quick') {
@@ -251,7 +251,7 @@ async function main(): Promise<void> {
   }
 
   console.log(`\n流儀ごと（${BEST}）\n`);
-  console.log('| 流儀 | 1煮目 | 2煮目 | 3煮目 | 3連勝 | 1煮のターン | 直す | 鍛え直す | 作る | 壊れた | 勝った時の残り体力 | 大釜の素材 |');
+  console.log('| 流儀 | 1煮目 | 2煮目 | 3煮目 | 3連勝 | 1煮のターン | 鍛錬 | 合成 | 作成 | 壊れた | 勝った時の残り体力 | 大釜の素材 |');
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
   STYLE_IDS.forEach((style, i) => {
     const all = best[i]!.flat();
@@ -260,7 +260,7 @@ async function main(): Promise<void> {
     console.log(`| ${style} | ${rates(best[i]!).join(' | ')} | ${cols.join(' | ')} |`);
   });
 
-  console.log(`\n装備ごと（${BEST}。1コースで作った数。鍛え直してできた物を含む）\n`);
+  console.log(`\n装備ごと（${BEST}。1コースで作った数。合成でできた物を含む）\n`);
   console.log(`| 装備 | ${STYLE_IDS.join(' | ')} |`);
   console.log(`|---|${STYLE_IDS.map(() => '---').join('|')}|`);
   const made = new Set<GearId>(['spike', 'flame', 'tonic', ...Object.values(REFORGE).flatMap((to) => Object.values(to))]);

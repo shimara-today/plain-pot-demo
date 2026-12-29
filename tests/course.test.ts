@@ -26,7 +26,7 @@ test('流儀は、候補から1回だけ選べる', () => {
 });
 
 describe('煮込む', () => {
-  test('入れる素材を減らすと、下のレリックになる。入れなかった分は消える', () => {
+  test('入れる素材を減らすと、下の煮物になる。入れなかった分は消える', () => {
     const p = emptyProgress();
     const r = Object.assign(camp({ core: 8 }), { win: true });
     expect(settle(p, r, { fang: 0, hide: 0, core: 2 })).toMatchObject({ relic: { id: 'core1' }, mats: { core: 2 } });
@@ -37,7 +37,7 @@ describe('煮込む', () => {
     expect(settle(p, camp({ core: 8 }), { fang: 5, hide: 0, core: 99 })).toMatchObject({ mats: { fang: 0, hide: 0, core: 4 }, relic: { id: 'core2' } });
   });
 
-  test('何も入れなければ、レリックは出ない', () => {
+  test('何も入れなければ、煮物は出ない', () => {
     const p = emptyProgress();
     expect(settle(p, camp({ core: 8 }), { fang: 0, hide: 0, core: 0 }).relic).toBeNull();
   });

@@ -5,7 +5,7 @@ export type EnemyMove =
   | { t: 'attack'; v: number; times?: number }
   | { t: 'guard'; v: number }
   | { t: 'charge' }
-  /** 狩人をひるませる */
+  /** 狩人を気弱にする */
   | { t: 'threaten'; v: number }
   /** 攻撃し、直前に使った装備の耐久を1減らす */
   | { t: 'bite'; v: number };

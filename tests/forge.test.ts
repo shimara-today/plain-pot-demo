@@ -1,4 +1,4 @@
-/** 鍛え直し、流儀、装備を手放した時の回復 */
+/** 合成、流儀、装備を手放した時の回復 */
 import { describe, expect, test } from 'vitest';
 import { GEAR_IDS, GEAR_MATS, REFORGE } from '../src/core/data/gear.ts';
 import { STYLE_GEAR, STYLE_IDS, type StyleId } from '../src/core/data/styles.ts';
@@ -16,7 +16,7 @@ const styled = (style: StyleId, mats: Partial<Record<MatId, number>> = {}) => {
   return r;
 };
 
-describe('鍛え直す', () => {
+describe('合成する', () => {
   test('9種ある', () => expect(forges).toHaveLength(9));
 
   test.each(forges)('%s に %s を2つで %s', (from, mat, k) => {
@@ -28,12 +28,12 @@ describe('鍛え直す', () => {
     const max = DEFAULT_TUNE.gear[k].d;
     expect(r.gear[0]).toMatchObject({ k, d: max, max });
     expect([r.mats[mat], r.stats.reforge]).toEqual([0, 1]);
-    // 使った素材でも直せる。もう一度は鍛え直せない
+    // 使った素材でも鍛錬できる。もう一度は合成できない
     expect(GEAR_MATS[k]).toContain(mat);
     expect(REFORGE[k]).toBeUndefined();
   });
 
-  test('合う素材や、足りない素材では鍛え直せない', () => {
+  test('合う素材や、足りない素材では合成できない', () => {
     const r = camp({ fang: 2, core: 1 });
     const id = r.gear[0]!.id;
     expect(act(r, { type: 'reforge', mat: 'fang', gearId: id })).toBeNull();
@@ -41,7 +41,7 @@ describe('鍛え直す', () => {
     expect(r.mats).toEqual({ fang: 2, hide: 0, core: 1 });
   });
 
-  test('直して増やした最大耐久は残る', () => {
+  test('鍛錬で増やした最大耐久は残る', () => {
     const r = camp({ fang: 2, hide: 2 });
     const g = r.gear[0]!;
     g.d = 0;
@@ -83,7 +83,7 @@ describe('流儀', () => {
 
   test('杖：全体への攻撃+2', () => expect(gearNumbers(PLAIN, 'staff', 'wand').all).toBe(6));
 
-  test('鍛冶：直すと鍛え直すたびに、最大耐久がさらに+1', () => {
+  test('鍛冶：鍛錬と合成のたびに、最大耐久がさらに+1', () => {
     const r = styled('smith', { fang: 2, hide: 2 });
     const g = r.gear[0]!;
     g.d = 1;
@@ -149,6 +149,6 @@ describe('装備を手放すと回復', () => {
   });
 });
 
-test('どの装備にも、直せる素材がある（素手を除く）', () => {
+test('どの装備にも、鍛錬できる素材がある（素手を除く）', () => {
   for (const k of GEAR_IDS) expect(GEAR_MATS[k].length > 0, k).toBe(k !== 'fist');
 });

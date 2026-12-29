@@ -115,7 +115,7 @@ describe('守りと攻撃低下', () => {
   });
 });
 
-describe('戦闘に効くレリック', () => {
+describe('戦闘に効く煮物', () => {
   test('牙1：攻撃+1', () => {
     const r = battle([['dragon', 0]], ['fang1']);
     use(r, 'sword');

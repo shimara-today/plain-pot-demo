@@ -42,7 +42,7 @@ class Session {
   get stew(): number {
     return this.run?.stew ?? stewNo(this.course);
   }
-  /** 今使えるレリック。コースが終わったら没収 */
+  /** 今使える煮物。コースが終わったら没収 */
   get owned(): readonly RelicId[] {
     return courseDone(this.course) ? [] : this.course.owned;
   }

@@ -1,4 +1,4 @@
-/** 敵の新しい行動と、トゲ、ひるみ */
+/** 敵の新しい行動と、トゲ、気弱 */
 import { describe, expect, test } from 'vitest';
 import { intent } from '../src/core/battle.ts';
 import { ENEMIES, type EnemyId } from '../src/core/data/enemies.ts';
@@ -91,7 +91,7 @@ describe('かじる', () => {
   });
 });
 
-describe('威嚇とひるみ', () => {
+describe('威嚇と気弱', () => {
   test('次の一振りだけ下がり、使うと消える', () => {
     const r = battle([['dragon', 1]]);
     expect(use(r, 'shield')).toContainEqual({ type: 'threaten', enemyId: 0, amount: 3, weak: 3 });
