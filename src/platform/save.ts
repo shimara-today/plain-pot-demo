@@ -1,9 +1,10 @@
 import { ENEMIES } from '../core/data/enemies.ts';
 import { GEAR_IDS } from '../core/data/gear.ts';
 import { RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
+import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { readTune, type Tune } from '../core/data/tune.ts';
 import { STEWS, emptyProgress, emptyCourse, type StewRecord, type Progress, type Course } from '../core/progress.ts';
-import type { Run } from '../core/types.ts';
+import type { Gear, Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、レリックは残す */
 export const RUN_VERSION = 3;
@@ -30,6 +31,12 @@ const count = (v: unknown): number => (Number.isInteger(v) && (v as number) >= 0
 const relicList = (v: unknown): RelicId[] =>
   Array.isArray(v) ? [...new Set(v)].filter((x): x is RelicId => RELIC_IDS.includes(x)) : [];
 
+const styleList = (v: unknown): StyleId[] =>
+  Array.isArray(v) ? [...new Set(v)].filter((x): x is StyleId => STYLE_IDS.includes(x)) : [];
+
+const goodGear = (g: Gear): boolean =>
+  !!g && GEAR_IDS.includes(g.k) && g.k !== 'fist' && [g.id, g.d, g.max, g.up].every(Number.isInteger) && g.d >= 0 && g.d <= g.max;
+
 function readCourse(v: unknown): Course {
   if (!v || typeof v !== 'object') return emptyCourse();
   const o = v as Record<string, unknown>;
@@ -37,7 +44,15 @@ function readCourse(v: unknown): Course {
   const stews = (Array.isArray(o.stews) ? o.stews : []).slice(0, STEWS).map(
     (h): StewRecord => ({ win: h?.win === true, fight: count(h?.fight), turns: count(h?.turns), relic: relicList([h?.relic])[0] ?? null }),
   );
-  return { stews, owned, equipped: relicList(o.equipped).filter((x) => owned.includes(x)).slice(0, RELIC_SLOTS) };
+  return {
+    stews,
+    owned,
+    equipped: relicList(o.equipped).filter((x) => owned.includes(x)).slice(0, RELIC_SLOTS),
+    style: styleList([o.style])[0] ?? null,
+    offer: styleList(o.offer),
+    lost: count(o.lost),
+    chest: (Array.isArray(o.chest) ? (o.chest as Gear[]) : []).filter(goodGear),
+  };
 }
 
 export function readProgress(text: string | null): Progress {
@@ -61,8 +76,10 @@ export function readRun(text: string | null): Run | null {
     const good =
       ['battle', 'camp', 'pot'].includes(r.phase) &&
       (r.phase !== 'battle' || r.battle!.enemies.some((e) => e.hp > 0)) &&
-      (r.battle?.enemies ?? []).every((e) => e.k in ENEMIES && Number.isFinite(e.hp) && Number.isFinite(e.weak)) &&
-      r.gear.every((g) => GEAR_IDS.includes(g.k) && Number.isFinite(g.d)) &&
+      (r.battle?.enemies ?? []).every((e) => e.k in ENEMIES && Number.isFinite(e.hp) && Number.isFinite(e.weak) && typeof e.half === 'boolean') &&
+      r.gear.every(goodGear) &&
+      (r.style === null || STYLE_IDS.includes(r.style)) &&
+      [r.heroes[0]!.thorns, r.heroes[0]!.weak, r.stats.reforge].every(Number.isInteger) &&
       r.path.length >= r.fight &&
       Number.isInteger(r.stew) &&
       r.stew >= 1 &&

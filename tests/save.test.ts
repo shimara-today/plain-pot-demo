@@ -24,7 +24,7 @@ test('途中経過とレリックを保存して読み直せる', () => {
     codex: ['mix1', 'fang1'],
     plays: 2,
     wins: 1,
-    course: { stews: [{ win: true, fight: 7, turns: 30, relic: 'fang1' }], owned: ['fang1'], equipped: ['fang1'] },
+    course: { stews: [{ win: true, fight: 7, turns: 30, relic: 'fang1' }], owned: ['fang1'], equipped: ['fang1'], style: 'guard', offer: ['guard', 'fist', 'last'], lost: 3, chest: [] },
   };
   a.saveProgress(p);
   const b = createStore(() => s);
@@ -54,7 +54,7 @@ test('持っていないレリックや知らないレリックは装備から�
     codex: ['fang1'],
     plays: 0,
     wins: 0,
-    course: { stews: [], owned: ['fang1'], equipped: ['fang1'] },
+    course: { ...emptyCourse(), owned: ['fang1'], equipped: ['fang1'] },
   });
 });
 

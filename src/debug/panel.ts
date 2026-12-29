@@ -201,7 +201,7 @@ export function mountDebug(game: Phaser.Game): void {
             const old = courseDone(session.course) ? emptyCourse() : session.course;
             const skipped = { win: true, fight: 0, turns: 0, relic: null };
             session.progress.course = { ...old, stews: Array.from({ length: i }, (_, n) => old.stews[n] ?? skipped) };
-            session.begin(seed.valueAsNumber | 0);
+            session.begin([], seed.valueAsNumber | 0);
           }, 'Battle'),
         ),
       )),

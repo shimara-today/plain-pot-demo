@@ -1,11 +1,28 @@
 import type { RelicId } from '../core/data/relics.ts';
+import type { StyleId } from '../core/data/styles.ts';
 import { DEFAULT_TUNE, type Tune } from '../core/data/tune.ts';
-import { emptyProgress, emptyCourse, stewNo, settle, courseDone, toggleRelic, type StewResult, type Progress, type Course } from '../core/progress.ts';
+import {
+  carried,
+  chooseStyle,
+  courseDone,
+  emptyCourse,
+  emptyProgress,
+  missingAfterRest,
+  offerStyles,
+  settle,
+  STEWS,
+  stewNo,
+  toggleRelic,
+  type Course,
+  type Progress,
+  type StewResult,
+} from '../core/progress.ts';
 import { act, newRun } from '../core/run.ts';
-import type { Action, GameEvent, Run } from '../core/types.ts';
+import type { Action, GameEvent, Mats, Run } from '../core/types.ts';
 import { createStore } from '../platform/save.ts';
 
 const store = createStore(() => window.localStorage);
+const newSeed = () => (Math.random() * 2 ** 31) | 0;
 
 /** 画面をまたいで使う、今の煮と記録。変えたら必ず保存する */
 class Session {
@@ -30,34 +47,61 @@ class Session {
     return courseDone(this.course) ? [] : this.course.owned;
   }
 
-  /** 次の煮を始める。コースが終わっていたら、新しいコースにする */
-  begin(seed = (Math.random() * 2 ** 31) | 0): void {
+  /** 流儀を選ぶ所まで進める。コースが終わっていたら、新しいコースにする */
+  openCourse(seed = newSeed()): void {
     if (courseDone(this.course)) this.progress.course = emptyCourse();
+    if (!this.course.style && !this.course.offer.length) this.course.offer = offerStyles(seed);
     this.result = null;
-    this.run = newRun(seed, this.course.equipped, this.tune, stewNo(this.course));
     this.save();
   }
 
-  /** 今のコースを捨てて、1煮目から始める。図鑑は残る */
+  /** 流儀を選んで、1煮目を始める */
+  chooseStyle(style: StyleId, seed?: number): boolean {
+    if (!chooseStyle(this.course, style)) return false;
+    this.begin([], seed);
+    return true;
+  }
+
+  /** 次の煮を始める。carry は、前の煮から引き継ぐ装備の番号 */
+  begin(carry: readonly number[] = [], seed = newSeed()): void {
+    const { course, tune } = this;
+    this.result = null;
+    this.run = newRun(seed, course.equipped, tune, stewNo(course), {
+      style: course.style,
+      missing: missingAfterRest(course.lost, tune),
+      carried: carried(course, tune, carry),
+    });
+    this.save();
+  }
+
+  /** 今のコースを捨てて、流儀を選ぶ所から始める。図鑑は残る */
   restart(): void {
     this.progress.course = emptyCourse();
-    this.begin();
+    this.run = null;
+    this.openCourse();
   }
 
   act(a: Action): GameEvent[] | null {
     const events = this.run && act(this.run, a);
     if (!events) return null;
-    // 煮の終わりは、演出を待たずに記録する。途中で閉じてもレリックを失わない
-    if (this.run!.phase === 'pot') this.finish();
+    // 最後の煮に負けた時は、大釜を通らないので、ここで記録する
+    if (this.skipsPot) this.finish();
     else store.saveRun(this.run);
     return events;
   }
 
-  finish(): void {
-    if (!this.run) return;
-    this.result = settle(this.progress, this.run);
-    store.saveProgress(this.progress);
-    store.saveRun(null);
+  /** 最後の煮に負けた */
+  get skipsPot(): boolean {
+    const run = this.run;
+    return !!run && run.phase === 'pot' && !run.win && run.stew >= STEWS;
+  }
+
+  /** 選んだ素材を煮込んで、煮を終える */
+  finish(mats?: Mats): void {
+    if (!this.run || this.run.phase !== 'pot') return;
+    this.result = settle(this.progress, this.run, mats);
+    this.run = null;
+    this.save();
   }
 
   toggleRelic(id: RelicId): void {
@@ -66,7 +110,7 @@ class Session {
 
   save(): void {
     store.saveProgress(this.progress);
-    store.saveRun(this.run?.phase === 'pot' ? null : this.run);
+    store.saveRun(this.run);
   }
 
   /** デバッグ用：保存した数値を使う */
