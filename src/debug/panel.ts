@@ -17,7 +17,7 @@ import { sceneFor } from '../game/scenes/flow.ts';
 import { t } from '../i18n/index.ts';
 
 const NEXT_STEW = '次の煮から';
-const SCALARS: [key: Exclude<keyof Tune, 'stews' | 'gear'>, name: string, when: string][] = [
+const SCALARS: [key: Exclude<keyof Tune, 'stews' | 'gear' | 'carry' | 'style'>, name: string, when: string][] = [
   ['fights', '1煮の戦の数（2〜12）', NEXT_STEW],
   ['heroHp', '狩人の最大体力', NEXT_STEW],
   ['winHeal', '勝つたびに回復', 'すぐ'],

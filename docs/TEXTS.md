@@ -4,7 +4,7 @@
 
 `{n}` には値が入り、`[block]` は用語に置き換わる。⏎ は改行。
 
-## 用語と名前（src/i18n/ja/terms.ts、監修済み 0/48）
+## 用語と名前（src/i18n/ja/terms.ts、監修済み 0/75）
 
 | 名前 | 文章 | 使う場面 | 監修 |
 |---|---|---|---|
@@ -18,12 +18,24 @@
 | cauldron | 大釜 | 用語 |  |
 | repair | 直す | 用語 |  |
 | craft | 作る | 用語 |  |
+| reforge | 鍛え直す | 用語 |  |
+| pot | 煮込む | 用語 |  |
+| style | 流儀 | 用語 |  |
+| carry | 引き継ぐ | 用語 |  |
 | relic | レリック | 用語 |  |
 | codex | 図鑑 | 用語 |  |
 | block | 守り | 印の名前 |  |
 | block.about | 使ったターンの攻撃をすぐ防ぐ。ターンの終わりに消える。 | 守りの印と、遊び方 |  |
 | weak | ひるみ | 印の名前 |  |
 | weak.about | [block]で防がれた分だけ、次のターンの攻撃が下がる。 | ひるみの印と、遊び方 |  |
+| thorns | トゲ | 印の名前 |  |
+| thorns.about | 攻撃を受けるたび、相手に同じ数のダメージを返す。[fight]の間は消えない。 | トゲの印と、遊び方 |  |
+| threaten | 威嚇 | 敵の予告 |  |
+| threaten.about | 次の一振りが[weak]。装備か素手を1回使うと消える。 | 敵の予告の説明 |  |
+| bite | かじる | 敵の予告 |  |
+| bite.about | 攻撃し、そのターンに使った装備の[durability]を1減らす。素手と壊れた装備には効かない。 | 敵の予告の説明 |  |
+| charge | ためる | 敵の予告 |  |
+| charge.about | 力をためている。次は強い攻撃が来る。 | 敵の予告の説明 |  |
 | mat.fang | 牙 | 素材 |  |
 | mat.hide | 皮 | 素材 |  |
 | mat.core | 核 | 素材 |  |
@@ -39,7 +51,22 @@
 | gear.spike | 棘の盾 | 装備 |  |
 | gear.flame | 炎の剣 | 装備 |  |
 | gear.tonic | 癒しの壺 | 装備 |  |
+| gear.leather | 革巻きの剣 | 装備（鍛え直し） |  |
+| gear.flint | 火打ちの剣 | 装備（鍛え直し） |  |
+| gear.tusk | 牙の盾 | 装備（鍛え直し） |  |
+| gear.cinder | 熾火の盾 | 装備（鍛え直し） |  |
+| gear.bone | 骨の杖 | 装備（鍛え直し） |  |
+| gear.pray | 祈りの杖 | 装備（鍛え直し） |  |
+| gear.needle | 針山の大盾 | 装備（鍛え直し） |  |
+| gear.blaze | 炎の大剣 | 装備（鍛え直し） |  |
+| gear.blood | 血の壺 | 装備（鍛え直し） |  |
 | gear.fist | 素手 | 装備 |  |
+| style.guard | 盾の流儀 | 流儀 |  |
+| style.blood | 血の流儀 | 流儀 |  |
+| style.staff | 杖の流儀 | 流儀 |  |
+| style.smith | 鍛冶の流儀 | 流儀 |  |
+| style.fist | 拳の流儀 | 流儀 |  |
+| style.last | 散り際の流儀 | 流儀 |  |
 | series.fang | 牙 | レリックの系統 |  |
 | series.hide | 皮 | レリックの系統 |  |
 | series.core | 核 | レリックの系統 |  |
@@ -57,7 +84,7 @@
 | relic.mix2 | 錬金術師の匙 | レリック |  |
 | relic.mix3 | 賢者の石 | レリック |  |
 
-## 効果と遊び方の説明（src/i18n/ja/rules.ts、監修済み 0/28）
+## 効果と遊び方の説明（src/i18n/ja/rules.ts、監修済み 0/35）
 
 | 名前 | 文章 | 使う場面 | 監修 |
 |---|---|---|---|
@@ -77,6 +104,13 @@
 | eff.all | 全体に{n} | 装備の効果 |  |
 | eff.block | [block]{n} | 装備の効果 |  |
 | eff.heal | 回復{n} | 装備の効果 |  |
+| eff.thorns | [thorns]+{n} | 装備の効果 |  |
+| style.guard.about | [block]のある装備の[block]+{block}。[fight]の始めに[thorns]{thorns}。 | 流儀の効果 |  |
+| style.blood.about | 装備で攻撃するたび[hp]+{heal}。最大[hp]-{down}。 | 流儀の効果 |  |
+| style.staff.about | 全体への攻撃+{n}。 | 流儀の効果 |  |
+| style.smith.about | [repair]、[reforge]たびに、最大[durability]がさらに+{n}。 | 流儀の効果 |  |
+| style.fist.about | 素手の攻撃+{n}。装備の枠は{slots}つ。 | 流儀の効果 |  |
+| style.last.about | 装備が壊れる一振りは、効果が{n}倍。 | 流儀の効果 |  |
 | relic.fang1.about | 攻撃のダメージ+1 | レリックの効果 |  |
 | relic.fang2.about | 敵を倒すと[hp]+3 | レリックの効果 |  |
 | relic.fang3.about | [fight]ごとに最初の攻撃が2倍 | レリックの効果 |  |
@@ -90,7 +124,7 @@
 | relic.mix2.about | 勝つたびに素材がもう1つ出る | レリックの効果 |  |
 | relic.mix3.about | 1回だけ[hp]半分で起き上がる | レリックの効果 |  |
 
-## ボタン、見出し、数の表示（src/i18n/ja/ui.ts、監修済み 0/61）
+## ボタン、見出し、数の表示（src/i18n/ja/ui.ts、監修済み 0/60）
 
 | 名前 | 文章 | 使う場面 | 監修 |
 |---|---|---|---|
@@ -115,7 +149,6 @@
 | blockN | [block] {n} | 戦闘の演出 |  |
 | attack | 攻撃 {v} | 敵の予告 |  |
 | guard | 守る {v} | 敵の予告と演出 |  |
-| charge | ためる | 敵の予告と演出 |  |
 | weakened | [weak] -{n} | 戦闘の演出 |  |
 | broken | 壊れた | 戦闘の演出、装備の札 |  |
 | blocked | 防いだ | 戦闘の演出 |  |

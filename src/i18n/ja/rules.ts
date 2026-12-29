@@ -19,6 +19,14 @@ export const rules = {
   'eff.all': e('全体に{n}', '装備の効果'),
   'eff.block': e('[block]{n}', '装備の効果'),
   'eff.heal': e('回復{n}', '装備の効果'),
+  'eff.thorns': e('[thorns]+{n}', '装備の効果'),
+
+  'style.guard.about': e('[block]のある装備の[block]+{block}。[fight]の始めに[thorns]{thorns}。', '流儀の効果'),
+  'style.blood.about': e('装備で攻撃するたび[hp]+{heal}。最大[hp]-{down}。', '流儀の効果'),
+  'style.staff.about': e('全体への攻撃+{n}。', '流儀の効果'),
+  'style.smith.about': e('[repair]、[reforge]たびに、最大[durability]がさらに+{n}。', '流儀の効果'),
+  'style.fist.about': e('素手の攻撃+{n}。装備の枠は{slots}つ。', '流儀の効果'),
+  'style.last.about': e('装備が壊れる一振りは、効果が{n}倍。', '流儀の効果'),
 
   'relic.fang1.about': e('攻撃のダメージ+1', 'レリックの効果'),
   'relic.fang2.about': e('敵を倒すと[hp]+3', 'レリックの効果'),

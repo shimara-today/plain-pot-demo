@@ -76,7 +76,7 @@ test('読んだ数値は使える範囲に直し、おかしな項目は初期�
   expect([t.gear.flame.atk, t.gear.flame.d, t.gear.fist.d]).toEqual([9, 1, 0]);
 });
 
-test('5戦、倍率なしにすると、数値を変えられるようにする前（701fe75）と同じ結果になる', () => {
+test('固定の行動300回分の結果が変わらない（敵や装備の数値を変えたら、値を置き換える）', () => {
   const M = ['fang', 'hide', 'core'] as const;
   const h = createHash('sha256');
   for (let i = 0; i < 300; i++) {
@@ -95,10 +95,21 @@ test('5戦、倍率なしにすると、数値を変えられるようにする�
               ] satisfies Action[]
             )[n(3)]!;
       const e = act(r, a);
-      h.update(JSON.stringify([e, r.mats, r.gear, r.heroes, r.phase, r.r, r.battle?.enemies]));
+      // 後から足した項目は除いて、前と比べる
+      h.update(
+        JSON.stringify([
+          e,
+          r.mats,
+          r.gear.map(({ up: _up, ...g }) => g),
+          r.heroes.map(({ thorns: _t, weak: _w, ...x }) => x),
+          r.phase,
+          r.r,
+          r.battle?.enemies.map(({ half: _h, ...x }) => x),
+        ]),
+      );
     }
   }
-  expect(h.digest('hex')).toBe('1c21dc549fff71c28a7c681829ba069787a248e65ae189fba2e90e773ac3fc0e');
+  expect(h.digest('hex')).toBe('7992938dcc8ba255b19f4f18724facb403065634499c9348bdf6f7c52cf066a9');
 });
 
 test('できない行動では、何も変わらない', () => {

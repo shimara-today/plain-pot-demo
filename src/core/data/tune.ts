@@ -7,6 +7,8 @@ export interface GearNumbers {
   all: number;
   block: number;
   heal: number;
+  /** 使うと増えるトゲ */
+  thorns: number;
   /** 耐久 */
   d: number;
 }
@@ -29,10 +31,29 @@ export interface Tune {
   /** ★2、★3 に必要な素材の数 */
   rank2: number;
   rank3: number;
+  /** 1なら、装備を捨てた時と入れ替えた時に「残りの耐久+1」だけ回復する */
+  discardHeal: number;
+  /** 次の煮の前に戻る体力（減った分の％） */
+  stewHeal: number;
+  /** 1煮目、2煮目の後に引き継ぐ装備の数 */
+  carry: number[];
+  /** 流儀の数値 */
+  style: {
+    guardBlock: number;
+    guardThorns: number;
+    bloodHeal: number;
+    bloodHpDown: number;
+    staffAll: number;
+    smithBonus: number;
+    fistAtk: number;
+    fistSlots: number;
+    /** 壊れる一振りの倍率 */
+    lastMult: number;
+  };
   gear: Record<GearId, GearNumbers>;
 }
 
-const gear = (n: Partial<GearNumbers>): GearNumbers => ({ atk: 0, all: 0, block: 0, heal: 0, d: 3, ...n });
+const gear = (n: Partial<GearNumbers>): GearNumbers => ({ atk: 0, all: 0, block: 0, heal: 0, thorns: 0, d: 3, ...n });
 
 export const DEFAULT_TUNE: Tune = {
   fights: 7,
@@ -48,13 +69,36 @@ export const DEFAULT_TUNE: Tune = {
   repairBonus: 1,
   rank2: 4,
   rank3: 7,
+  discardHeal: 1,
+  stewHeal: 80,
+  carry: [1, 2],
+  style: {
+    guardBlock: 2,
+    guardThorns: 2,
+    bloodHeal: 2,
+    bloodHpDown: 10,
+    staffAll: 2,
+    smithBonus: 1,
+    fistAtk: 4,
+    fistSlots: 5,
+    lastMult: 2,
+  },
   gear: {
     sword: gear({ atk: 6 }),
     shield: gear({ block: 8 }),
     wand: gear({ all: 4 }),
-    spike: gear({ atk: 5, block: 6 }),
+    spike: gear({ atk: 3, block: 6, thorns: 1 }),
     flame: gear({ atk: 12 }),
     tonic: gear({ heal: 8, block: 3 }),
+    leather: gear({ atk: 7, d: 6 }),
+    flint: gear({ atk: 8, all: 3 }),
+    tusk: gear({ block: 8, thorns: 2 }),
+    cinder: gear({ block: 7, all: 4 }),
+    bone: gear({ all: 7 }),
+    pray: gear({ all: 3, heal: 5 }),
+    needle: gear({ block: 10, thorns: 3 }),
+    blaze: gear({ atk: 18 }),
+    blood: gear({ atk: 8, heal: 6 }),
     /** 素手。壊れない */
     fist: gear({ atk: 3, d: 0 }),
   },
@@ -67,6 +111,10 @@ const LIMITS: Record<string, [min: number, max: number]> = {
   repairCost: [1, 2],
   rank2: [2, 99],
   rank3: [3, 99],
+  discardHeal: [0, 1],
+  stewHeal: [0, 100],
+  fistSlots: [3, 6],
+  lastMult: [1, 9],
   d: [1, 20],
 };
 

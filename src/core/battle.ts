@@ -1,9 +1,10 @@
-import { ENEMIES, type EnemyId } from './data/enemies.ts';
+import { ENEMIES, type EnemyId, type EnemyMove } from './data/enemies.ts';
 import type { GearId } from './data/gear.ts';
 import { pick, rnd } from './rng.ts';
-import { MAT_IDS, type Battle, type Enemy, type GameEvent, type Run } from './types.ts';
+import { gearNumbers, startThorns } from './style.ts';
+import { MAT_IDS, type Battle, type Enemy, type Gear, type GameEvent, type Run } from './types.ts';
 
-export type Intent = { t: 'attack'; v: number } | { t: 'guard'; v: number } | { t: 'charge' };
+export type Intent = EnemyMove;
 
 export const alive = (b: Battle): Enemy[] => b.enemies.filter((e) => e.hp > 0);
 
@@ -16,29 +17,34 @@ export function startBattle(run: Run, group: readonly EnemyId[]): GameEvent[] {
       const def = ENEMIES[k];
       const step = def.boss ? 0 : Math.floor(rnd(run) * def.moves.length);
       const hp = Math.max(1, Math.round(def.hp * scaleOf(run).hp));
-      return { id, k, hp, max: hp, step, guard: 0, weak: 0 };
+      return { id, k, hp, max: hp, step, guard: 0, weak: 0, half: false };
     }),
     turn: 1,
     fresh: true,
   };
   run.phase = 'battle';
   run.fight++;
-  for (const h of run.heroes) h.block = 0;
+  for (const h of run.heroes) {
+    h.block = 0;
+    h.weak = 0;
+    h.thorns = startThorns(run.tune, run.style);
+  }
   return [{ type: 'battleStart', fight: run.fight }];
 }
 
 /** 敵の次の行動。画面の予告と実際の攻撃は、必ずこの値を使う */
 export function intent(run: Run, e: Enemy): Intent {
-  const moves = ENEMIES[e.k].moves;
+  const def = ENEMIES[e.k];
+  const moves = e.half && def.half ? def.half : def.moves;
   const m = moves[e.step % moves.length]!;
-  if (m.t !== 'attack') return m;
+  if (m.t !== 'attack' && m.t !== 'bite') return m;
   const rage = run.battle ? Math.max(0, run.battle.turn - run.tune.rageAfter) : 0;
   const armor = run.relics.includes('hide3') ? 1 : 0;
-  return { t: 'attack', v: Math.max(0, Math.max(1, Math.round(m.v * scaleOf(run).atk) + rage - armor) - e.weak) };
+  return { ...m, v: Math.max(0, Math.max(1, Math.round(m.v * scaleOf(run).atk) + rage - armor) - e.weak) };
 }
 
-function hit(run: Run, e: Enemy, base: number, double: boolean, out: GameEvent[]): void {
-  let dmg = base + (run.relics.includes('fang1') ? 1 : 0);
+function hit(run: Run, e: Enemy, base: number, double: boolean, weak: number, out: GameEvent[]): void {
+  let dmg = Math.max(0, base + (run.relics.includes('fang1') ? 1 : 0) - weak);
   if (double) dmg *= 2;
   const guarded = Math.min(e.guard, dmg);
   e.guard -= guarded;
@@ -59,29 +65,38 @@ function heal(run: Run, amount: number, out: GameEvent[]): void {
 export function useGear(run: Run, gearId: number, targetId: number): GameEvent[] | null {
   const b = run.battle;
   if (run.phase !== 'battle' || !b) return null;
-  const gear = gearId ? run.gear.find((g) => g.id === gearId) : null;
+  const gear = gearId ? (run.gear.find((g) => g.id === gearId) ?? null) : null;
   if (gearId && (!gear || gear.d <= 0)) return null;
 
   const k: GearId = gear ? gear.k : 'fist';
-  const def = run.tune.gear[k];
+  const def = gearNumbers(run.tune, run.style, k);
   const hero = run.heroes[0]!;
   const out: GameEvent[] = [];
   if (gear) gear.d--;
-  out.push({ type: 'useGear', gearId, k, d: gear ? gear.d : 0 });
+  const { weak } = hero;
+  hero.weak = 0;
+  out.push({ type: 'useGear', gearId, k, d: gear ? gear.d : 0, ...(weak ? { weak } : {}) });
 
+  // 散り際の流儀：壊れる一振りは、効果がすべて大きくなる
+  const mult = gear && gear.d === 0 && run.style === 'last' ? run.tune.style.lastMult : 1;
   const attacks = !!(def.atk || def.all);
   const double = attacks && b.fresh && run.relics.includes('fang3');
   if (attacks) b.fresh = false;
   if (def.atk) {
     const target = alive(b).find((e) => e.id === targetId) ?? alive(b)[0]!;
-    hit(run, target, def.atk, double, out);
+    hit(run, target, def.atk * mult, double, weak, out);
   }
-  if (def.all) for (const e of alive(b)) hit(run, e, def.all, double, out);
+  if (def.all) for (const e of alive(b)) hit(run, e, def.all * mult, double, weak, out);
   if (def.block) {
-    hero.block += def.block;
-    out.push({ type: 'block', amount: def.block, block: hero.block });
+    hero.block += def.block * mult;
+    out.push({ type: 'block', amount: def.block * mult, block: hero.block });
   }
-  if (def.heal) heal(run, def.heal, out);
+  if (def.heal) heal(run, def.heal * mult, out);
+  if (def.thorns) {
+    hero.thorns += def.thorns * mult;
+    out.push({ type: 'thornsUp', amount: def.thorns * mult, thorns: hero.thorns });
+  }
+  if (gear && attacks && run.style === 'blood') heal(run, run.tune.style.bloodHeal, out);
 
   run.stats.uses++;
   if (gear && gear.d === 0) {
@@ -90,27 +105,34 @@ export function useGear(run: Run, gearId: number, targetId: number): GameEvent[]
   }
 
   run.stats.turns++;
-  if (alive(b).length) enemyPhase(run, b, out);
+  if (alive(b).length) enemyPhase(run, b, gear, out);
   else win(run, b, out);
   return out;
 }
 
-function enemyPhase(run: Run, b: Battle, out: GameEvent[]): void {
+/** used は、このターンに使った装備。素手なら null */
+function enemyPhase(run: Run, b: Battle, used: Gear | null, out: GameEvent[]): void {
   const hero = run.heroes[0]!;
   for (const e of alive(b)) {
     const a = intent(run, e);
     e.guard = 0;
     e.weak = 0;
-    if (a.t === 'attack') {
-      const blocked = Math.min(hero.block, a.v);
-      hero.block -= blocked;
-      const dmg = a.v - blocked;
-      hero.hp = Math.max(0, hero.hp - dmg);
-      out.push({ type: 'enemyAttack', enemyId: e.id, dmg, blocked, hp: hero.hp, block: hero.block });
-      if (blocked) {
-        e.weak = blocked;
-        out.push({ type: 'weaken', enemyId: e.id, amount: blocked });
+    if (a.t === 'attack' || a.t === 'bite') {
+      let total = 0;
+      for (let i = 0; i < ((a.t === 'attack' && a.times) || 1) && e.hp && hero.hp; i++) {
+        const blocked = Math.min(hero.block, a.v);
+        hero.block -= blocked;
+        total += blocked;
+        const dmg = a.v - blocked;
+        hero.hp = Math.max(0, hero.hp - dmg);
+        out.push({ type: 'enemyAttack', enemyId: e.id, dmg, blocked, hp: hero.hp, block: hero.block });
+        if (hero.thorns) thorns(run, e, out);
       }
+      if (total && e.hp) {
+        e.weak = total;
+        out.push({ type: 'weaken', enemyId: e.id, amount: total });
+      }
+      if (a.t === 'bite' && used && used.d > 0) bite(run, used, out);
       if (!hero.hp && !run.revived && run.relics.includes('mix3')) {
         run.revived = true;
         hero.hp = Math.ceil(hero.max / 2);
@@ -123,13 +145,41 @@ function enemyPhase(run: Run, b: Battle, out: GameEvent[]): void {
     } else if (a.t === 'guard') {
       e.guard = a.v;
       out.push({ type: 'enemyGuard', enemyId: e.id, amount: a.v });
+    } else if (a.t === 'threaten') {
+      hero.weak += a.v;
+      out.push({ type: 'threaten', enemyId: e.id, amount: a.v, weak: hero.weak });
     } else {
       out.push({ type: 'enemyCharge', enemyId: e.id });
     }
     e.step++;
+    // 予告した行動を終えてから、後半の動きに切り替える
+    if (ENEMIES[e.k].half && !e.half && e.hp && e.hp * 2 <= e.max) {
+      e.half = true;
+      e.step = 0;
+      out.push({ type: 'enrage', enemyId: e.id });
+    }
   }
+  // トゲで全滅することがある
+  if (!alive(b).length) return win(run, b, out);
   hero.block = 0;
   b.turn++;
+}
+
+/** トゲは守りを通らない */
+function thorns(run: Run, e: Enemy, out: GameEvent[]): void {
+  const dmg = run.heroes[0]!.thorns;
+  e.hp = Math.max(0, e.hp - dmg);
+  out.push({ type: 'thorns', enemyId: e.id, dmg, hp: e.hp });
+  if (!e.hp && run.relics.includes('fang2')) heal(run, 3, out);
+}
+
+function bite(run: Run, gear: Gear, out: GameEvent[]): void {
+  gear.d--;
+  out.push({ type: 'bite', gearId: gear.id, d: gear.d });
+  if (gear.d === 0) {
+    run.stats.broke++;
+    out.push({ type: 'gearBroke', gearId: gear.id });
+  }
 }
 
 function lose(run: Run, out: GameEvent[]): void {

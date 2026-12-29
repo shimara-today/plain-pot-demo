@@ -11,7 +11,8 @@ describe('装備', () => {
   test.each([
     ['sword', 6, 0],
     ['wand', 4, 0],
-    ['spike', 5, 6],
+    // 棘の盾は、攻撃3と、受けた時に返すトゲ1
+    ['spike', 4, 6],
     ['flame', 12, 0],
     ['fist', 3, 0],
   ] as const)('%s は %i ダメージ', (k, dmg, block) => {
@@ -83,19 +84,19 @@ describe('敵の行動', () => {
 
 describe('守りと攻撃低下', () => {
   test('防いだ分だけ、次のターンの攻撃が下がり、予告にも出る', () => {
-    const r = battle([['boar', 1]]);
+    const r = battle([['lizard', 2]]);
     const ev = use(r, 'shield');
-    expect(hero(r).hp).toBe(42);
+    expect(hero(r).hp).toBe(43);
     expect(ev).toContainEqual({ type: 'weaken', enemyId: 0, amount: 8 });
-    expect(intent(r, foe(r))).toEqual({ t: 'attack', v: 0 });
+    expect(intent(r, foe(r))).toEqual({ t: 'attack', v: 0, times: 2 });
     use(r, 'fist');
-    expect(hero(r).hp).toBe(42);
+    expect(hero(r).hp).toBe(43);
   });
 
   test('効くのは次のターンだけ。ためるなら使われずに消える', () => {
     const r = battle([['lizard', 0]]);
     use(r, 'shield');
-    expect(foe(r).weak).toBe(3);
+    expect(foe(r).weak).toBe(6);
     use(r, 'fist');
     expect(intent(r, foe(r))).toEqual({ t: 'attack', v: 9 });
   });
@@ -130,7 +131,7 @@ describe('戦闘に効くレリック', () => {
   });
 
   test('牙3：最初の攻撃が2倍。杖なら全員、守りでは消えない', () => {
-    const r = battle([['wolf', 0], ['dragon', 0]], ['fang1', 'fang3']);
+    const r = battle([['wolf', 0], ['dragon', 2]], ['fang1', 'fang3']);
     use(r, 'shield');
     use(r, 'wand');
     expect(r.battle!.enemies.map((e) => e.hp)).toEqual([2, 29]);

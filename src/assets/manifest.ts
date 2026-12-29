@@ -1,11 +1,13 @@
 import type { EnemyId } from '../core/data/enemies.ts';
 import type { GearId } from '../core/data/gear.ts';
 import type { RelicId } from '../core/data/relics.ts';
+import type { StyleId } from '../core/data/styles.ts';
 import type { MatId } from '../core/types.ts';
 
 export type ArtKey =
   | `enemy_${EnemyId}`
   | `gear_${GearId}`
+  | `style_${StyleId}`
   | `mat_${MatId}`
   | `relic_${RelicId}`
   | 'hero'
@@ -42,7 +44,22 @@ export const PLACEHOLDER: Record<Exclude<ArtKey, `bg_${string}`>, [glyph: string
   gear_spike: ['棘', 0x7fd1c7],
   gear_flame: ['炎', 0xff9a5c],
   gear_tonic: ['壺', 0xf3b6c4],
+  gear_leather: ['革', 0xd9b38c],
+  gear_flint: ['燧', 0xffb37a],
+  gear_tusk: ['牙', 0xc7e3ff],
+  gear_cinder: ['熾', 0xffa98a],
+  gear_bone: ['骨', 0xe9e3d0],
+  gear_pray: ['祈', 0xf6e3a8],
+  gear_needle: ['針', 0x9fe0d6],
+  gear_blaze: ['焔', 0xff7a3c],
+  gear_blood: ['血', 0xe86a7a],
   gear_fist: ['拳', 0xf0cfa0],
+  style_guard: ['盾', 0x9ad0ff],
+  style_blood: ['血', 0xe86a7a],
+  style_staff: ['杖', 0xd6b3ff],
+  style_smith: ['鎚', 0xc0c8d0],
+  style_fist: ['拳', 0xf0cfa0],
+  style_last: ['散', 0xffb37a],
   mat_fang: ['牙', 0xf0e6cd],
   mat_hide: ['皮', 0xdba062],
   mat_core: ['核', 0xff6d57],

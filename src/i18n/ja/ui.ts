@@ -24,7 +24,6 @@ export const ui = {
   blockN: e('[block] {n}', '戦闘の演出'),
   attack: e('攻撃 {v}', '敵の予告'),
   guard: e('守る {v}', '敵の予告と演出'),
-  charge: e('ためる', '敵の予告と演出'),
   weakened: e('[weak] -{n}', '戦闘の演出'),
   broken: e('壊れた', '戦闘の演出、装備の札'),
   blocked: e('防いだ', '戦闘の演出'),
