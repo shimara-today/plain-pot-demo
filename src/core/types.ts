@@ -27,6 +27,8 @@ export interface Enemy {
   /** 次の行動の番号 */
   step: number;
   guard: number;
+  /** 守りで防がれた分。次のターンの攻撃がこれだけ下がる */
+  weak: number;
 }
 
 export interface Battle {
@@ -68,7 +70,8 @@ export type Action =
   /** gearId が 0 なら素手 */
   | { type: 'useGear'; gearId: number; targetId: number }
   | { type: 'repair'; mat: MatId; gearId: number }
-  | { type: 'craft'; a: MatId; b: MatId }
+  /** 枠が満杯のときは、上書きする装備の replaceId が必要 */
+  | { type: 'craft'; a: MatId; b: MatId; replaceId?: number }
   | { type: 'leaveCamp' };
 
 /** 起きたこと。hp などは、その時点での結果の値 */
@@ -79,11 +82,12 @@ export type GameEvent =
   | { type: 'heal'; amount: number; hp: number }
   | { type: 'gearBroke'; gearId: number }
   | { type: 'enemyAttack'; enemyId: number; dmg: number; blocked: number; hp: number; block: number }
+  | { type: 'weaken'; enemyId: number; amount: number }
   | { type: 'enemyGuard'; enemyId: number; amount: number }
   | { type: 'enemyCharge'; enemyId: number }
   | { type: 'revive'; hp: number }
   | { type: 'win'; loot: MatId[]; hp: number; boss: boolean }
   | { type: 'lose' }
   | { type: 'repaired'; gearId: number }
-  | { type: 'crafted'; gearId: number; k: GearId }
+  | { type: 'crafted'; gearId: number; k: GearId; replacedId: number | null }
   | { type: 'battleStart'; fight: number };

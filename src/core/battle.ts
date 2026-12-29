@@ -13,7 +13,7 @@ export function startBattle(run: Run, group: readonly EnemyId[]): GameEvent[] {
     enemies: group.map((k, id) => {
       const def = ENEMIES[k];
       const step = def.boss ? 0 : Math.floor(rnd(run) * def.moves.length);
-      return { id, k, hp: def.hp, max: def.hp, step, guard: 0 };
+      return { id, k, hp: def.hp, max: def.hp, step, guard: 0, weak: 0 };
     }),
     turn: 1,
     fresh: true,
@@ -31,7 +31,7 @@ export function intent(run: Run, e: Enemy): Intent {
   if (m.t !== 'attack') return m;
   const rage = run.battle ? Math.max(0, run.battle.turn - RAGE_AFTER) : 0;
   const armor = run.relics.includes('hide3') ? 1 : 0;
-  return { t: 'attack', v: Math.max(1, m.v + rage - armor) };
+  return { t: 'attack', v: Math.max(0, Math.max(1, m.v + rage - armor) - e.weak) };
 }
 
 function hit(run: Run, e: Enemy, base: number, double: boolean, out: GameEvent[]): void {
@@ -97,12 +97,17 @@ function enemyPhase(run: Run, b: Battle, out: GameEvent[]): void {
   for (const e of alive(b)) {
     const a = intent(run, e);
     e.guard = 0;
+    e.weak = 0;
     if (a.t === 'attack') {
       const blocked = Math.min(hero.block, a.v);
       hero.block -= blocked;
       const dmg = a.v - blocked;
       hero.hp = Math.max(0, hero.hp - dmg);
       out.push({ type: 'enemyAttack', enemyId: e.id, dmg, blocked, hp: hero.hp, block: hero.block });
+      if (blocked) {
+        e.weak = blocked;
+        out.push({ type: 'weaken', enemyId: e.id, amount: blocked });
+      }
       if (!hero.hp && !run.revived && run.relics.includes('mix3')) {
         run.revived = true;
         hero.hp = Math.ceil(hero.max / 2);

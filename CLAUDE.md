@@ -1,0 +1,11 @@
+# 素の釜
+- 計画は .mynote/PLAN.md（Git管理外）。今の段階の範囲だけを実装する
+- Phaser 4 を使う。Phaserのコードを書く前に
+  node_modules/phaser/skills/ の該当する SKILL.md を読む
+- src/core は Phaser、DOM、保存、Math.random を使わない
+- 数値は src/core/data、文章は src/i18n、素材は src/assets/manifest.ts に置く
+- 文章や仮素材の文字を変えたら npm run fonts でフォントを作り直す
+- 変更後は npm run check（型検査、テスト、ビルド）を通す
+- 画面を変えたら npm run e2e（通しプレイと画面の撮影）も通す
+- ルールを変えたら npm run simulate の結果を docs/BALANCE.md に残す
+- 追加したい案は docs/IDEAS.md に書く

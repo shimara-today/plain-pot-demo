@@ -1,4 +1,4 @@
-import { BASE_DURABILITY, GEAR, recipeOf, type GearId } from './data/gear.ts';
+import { BASE_DURABILITY, GEAR, GEAR_SLOTS, REPAIR_BONUS, recipeOf, type GearId } from './data/gear.ts';
 import type { GameEvent, Gear, MatId, Run } from './types.ts';
 
 export function makeGear(run: Run, k: GearId, crafted: boolean): Gear {
@@ -18,18 +18,24 @@ export function repair(run: Run, mat: MatId, gearId: number): GameEvent[] | null
   const g = run.gear.find((x) => x.id === gearId);
   if (!g || !canRepair(run, mat, g)) return null;
   run.mats[mat] -= repairCost(run);
+  g.max += REPAIR_BONUS;
   g.d = g.max;
   run.stats.repair++;
   return [{ type: 'repaired', gearId }];
 }
 
-export function craft(run: Run, a: MatId, b: MatId): GameEvent[] | null {
+export const gearFull = (run: Run): boolean => run.gear.length >= GEAR_SLOTS;
+
+export function craft(run: Run, a: MatId, b: MatId, replaceId?: number): GameEvent[] | null {
   const k = recipeOf(a, b);
   if (!k || !run.mats[a] || !run.mats[b]) return null;
+  const slot = gearFull(run) ? run.gear.findIndex((g) => g.id === replaceId) : run.gear.length;
+  if (slot < 0) return null;
   run.mats[a]--;
   run.mats[b]--;
   const g = makeGear(run, k, true);
-  run.gear.push(g);
+  const replacedId = run.gear[slot]?.id ?? null;
+  run.gear[slot] = g;
   run.stats.craft++;
-  return [{ type: 'crafted', gearId: g.id, k }];
+  return [{ type: 'crafted', gearId: g.id, k, replacedId }];
 }

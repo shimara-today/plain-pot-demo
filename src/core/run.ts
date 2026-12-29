@@ -42,7 +42,7 @@ export function act(run: Run, action: Action): GameEvent[] | null {
     case 'repair':
       return repair(run, action.mat, action.gearId);
     case 'craft':
-      return craft(run, action.a, action.b);
+      return craft(run, action.a, action.b, action.replaceId);
     case 'leaveCamp':
       run.loot = [];
       return startBattle(run, run.path[run.fight]!);

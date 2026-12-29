@@ -25,6 +25,10 @@ export const GEAR: Record<GearId, GearDef> = {
 
 export const START_GEAR: readonly GearId[] = ['sword', 'sword', 'shield', 'wand'];
 export const BASE_DURABILITY = 3;
+/** 装備の枠。壊れた装備も枠を使う */
+export const GEAR_SLOTS = 6;
+/** 修繕するたびに増える最大耐久 */
+export const REPAIR_BONUS = 1;
 
 const RECIPES: Record<string, GearId> = {
   'fang+hide': 'spike',
