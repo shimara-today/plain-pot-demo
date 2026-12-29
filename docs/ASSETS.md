@@ -38,6 +38,30 @@
 | `gear/flame.png` | 炎の剣 | | | |
 | `gear/tonic.png` | 癒しの壺 | | | |
 | `gear/fist.png` | 素手 | | | |
+| `gear/leather.png` | 革巻きの剣 | | | |
+| `gear/flint.png` | 火打ちの剣 | | | |
+| `gear/tusk.png` | 牙の盾 | | | |
+| `gear/cinder.png` | 熾火の盾 | | | |
+| `gear/bone.png` | 骨の杖 | | | |
+| `gear/pray.png` | 祈りの杖 | | | |
+| `gear/needle.png` | 針山の大盾 | | | |
+| `gear/blaze.png` | 炎の大剣 | | | |
+| `gear/blood.png` | 血の壺 | | | |
+
+下の9つは鍛え直した後の装備。元の装備と形をそろえ、素材の色を足すと分かりやすい。
+
+### 流儀の印（256×256）
+
+戦闘中は小さく表示されるので、形だけで見分けられる物がよい。
+
+| ファイル | 絵 | 作者 | ライセンス | 入手元 |
+|---|---|---|---|---|
+| `styles/guard.png` | 盾の流儀 | | | |
+| `styles/blood.png` | 血の流儀 | | | |
+| `styles/staff.png` | 杖の流儀 | | | |
+| `styles/smith.png` | 鍛冶の流儀（鎚） | | | |
+| `styles/fist.png` | 拳の流儀 | | | |
+| `styles/last.png` | 散り際の流儀 | | | |
 
 ### 素材（256×256）
 
