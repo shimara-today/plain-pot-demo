@@ -52,6 +52,7 @@ npm run build && npm run e2e   # 実ブラウザで最初から最後まで遊�
 - [docs/BALANCE.md](docs/BALANCE.md)：自動プレイの勝率の記録
 - [docs/PLAYTEST.md](docs/PLAYTEST.md)：デバッグ画面の使い方と、確かめる点
 - [docs/ASSETS.md](docs/ASSETS.md)：必要な絵の一覧
+- [docs/ASSET_PROMPTS.md](docs/ASSET_PROMPTS.md)：画像と音の生成プロンプト
 - [docs/IDEAS.md](docs/IDEAS.md)：後で考える案
 
 同梱フォントは Dela Gothic One と Zen Kaku Gothic New（どちらも SIL Open Font License 1.1）。

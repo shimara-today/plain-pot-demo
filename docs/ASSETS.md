@@ -2,6 +2,8 @@
 
 絵が決まったら `public/assets/` の下に置き、`src/assets/manifest.ts` の `ASSETS` に1件ずつ足す。足した絵から順に、仮素材（色付きの丸と文字）と入れ替わる。一部だけでも動く。
 
+生成AIで作る場合のプロンプトは [ASSET_PROMPTS.md](ASSET_PROMPTS.md)。効果音とBGMの分もある。
+
 ## 共通の条件
 
 - 形式はPNG、背景は透過（背景画だけは透過なし）
