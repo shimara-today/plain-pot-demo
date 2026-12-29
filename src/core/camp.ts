@@ -1,24 +1,30 @@
-import { BASE_DURABILITY, GEAR, GEAR_SLOTS, REPAIR_BONUS, recipeOf, type GearId } from './data/gear.ts';
+import { GEAR_MATS, GEAR_SLOTS, recipeOf, type GearId } from './data/gear.ts';
 import type { GameEvent, Gear, MatId, Run } from './types.ts';
 
+/** 新しい装備の耐久 */
+export function newDurability(run: Run, k: GearId, crafted: boolean): number {
+  const d = run.tune.gear[k].d;
+  if (crafted && run.relics.includes('core2')) return Math.max(d, 5);
+  if (!crafted && run.relics.includes('mix1')) return d + 1;
+  return d;
+}
+
 export function makeGear(run: Run, k: GearId, crafted: boolean): Gear {
-  let max = BASE_DURABILITY;
-  if (crafted && run.relics.includes('core2')) max = 5;
-  if (!crafted && run.relics.includes('mix1')) max += 1;
+  const max = newDurability(run, k, crafted);
   return { id: ++run.nextId, k, d: max, max };
 }
 
-export const repairCost = (run: Run): number => (run.relics.includes('core3') ? 1 : 2);
+export const repairCost = (run: Run): number => (run.relics.includes('core3') ? 1 : run.tune.repairCost);
 
 export function canRepair(run: Run, mat: MatId, gear: Gear): boolean {
-  return run.mats[mat] >= repairCost(run) && GEAR[gear.k].mats.includes(mat) && gear.d < gear.max;
+  return run.mats[mat] >= repairCost(run) && GEAR_MATS[gear.k].includes(mat) && gear.d < gear.max;
 }
 
 export function repair(run: Run, mat: MatId, gearId: number): GameEvent[] | null {
   const g = run.gear.find((x) => x.id === gearId);
   if (!g || !canRepair(run, mat, g)) return null;
   run.mats[mat] -= repairCost(run);
-  g.max += REPAIR_BONUS;
+  g.max += run.tune.repairBonus;
   g.d = g.max;
   run.stats.repair++;
   return [{ type: 'repaired', gearId }];
@@ -38,4 +44,20 @@ export function craft(run: Run, a: MatId, b: MatId, replaceId?: number): GameEve
   run.gear[slot] = g;
   run.stats.craft++;
   return [{ type: 'crafted', gearId: g.id, k, replacedId }];
+}
+
+export function discard(run: Run, gearId: number): GameEvent[] | null {
+  const i = run.gear.findIndex((g) => g.id === gearId);
+  if (i < 0) return null;
+  run.gear.splice(i, 1);
+  return [{ type: 'discarded', gearId }];
+}
+
+export function moveGear(run: Run, gearId: number, by: -1 | 1): GameEvent[] | null {
+  const i = run.gear.findIndex((g) => g.id === gearId);
+  const other = run.gear[i + by];
+  if (i < 0 || !other) return null;
+  run.gear[i + by] = run.gear[i]!;
+  run.gear[i] = other;
+  return [{ type: 'moved', gearId }];
 }

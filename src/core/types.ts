@@ -1,6 +1,7 @@
 import type { EnemyId } from './data/enemies.ts';
 import type { GearId } from './data/gear.ts';
 import type { RelicId } from './data/relics.ts';
+import type { Tune } from './data/tune.ts';
 
 export type MatId = 'fang' | 'hide' | 'core';
 export const MAT_IDS: readonly MatId[] = ['fang', 'hide', 'core'];
@@ -47,6 +48,9 @@ export interface Stats {
 }
 
 export interface Run {
+  tune: Tune;
+  /** 煮の何周目か（1から） */
+  lap: number;
   seed: number;
   /** 乱数の内部状態 */
   r: number;
@@ -72,6 +76,10 @@ export type Action =
   | { type: 'repair'; mat: MatId; gearId: number }
   /** 枠が満杯のときは、上書きする装備の replaceId が必要 */
   | { type: 'craft'; a: MatId; b: MatId; replaceId?: number }
+  /** 装備を捨てる。素材には戻らない */
+  | { type: 'discard'; gearId: number }
+  /** 装備を隣と入れ替える */
+  | { type: 'moveGear'; gearId: number; by: -1 | 1 }
   | { type: 'leaveCamp' };
 
 /** 起きたこと。hp などは、その時点での結果の値 */
@@ -90,4 +98,6 @@ export type GameEvent =
   | { type: 'lose' }
   | { type: 'repaired'; gearId: number }
   | { type: 'crafted'; gearId: number; k: GearId; replacedId: number | null }
+  | { type: 'discarded'; gearId: number }
+  | { type: 'moved'; gearId: number }
   | { type: 'battleStart'; fight: number };

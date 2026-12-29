@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
-import { GEAR, type GearId } from '../../core/data/gear.ts';
+import type { GearId } from '../../core/data/gear.ts';
 import type { Series } from '../../core/data/relics.ts';
+import type { Tune } from '../../core/data/tune.ts';
 import type { Gear, MatId } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
 import { C, box, label } from '../theme.ts';
 import { art } from './art.ts';
 import { Tile, type TileOpts } from './Tile.ts';
+import { bindTip } from './tip.ts';
 
 export function button(scene: Phaser.Scene, o: TileOpts & { text: string; primary?: boolean; size?: number }): Tile {
   const on = !!o.onTap;
@@ -34,8 +36,8 @@ export class HpBar extends Phaser.GameObjects.Container {
   }
 }
 
-export function effectLines(k: GearId): string[] {
-  const g = GEAR[k];
+export function effectLines(k: GearId, tune: Tune): string[] {
+  const g = tune.gear[k];
   return [
     g.atk && t.effAtk(g.atk),
     g.all && t.effAll(g.all),
@@ -63,7 +65,7 @@ export const CARD_Y = 1080 - 24 - CARD_H / 2;
 /** 装備の札。g が null なら空き枠 */
 export function gearCard(
   scene: Phaser.Scene,
-  o: { id: string; i: number; g: Gear | null; k?: GearId; hint?: string; ring?: number; dim?: boolean; onTap?: (() => void) | null },
+  o: { tune: Tune; id: string; i: number; g: Gear | null; k?: GearId; hint?: string; ring?: number; dim?: boolean; onTap?: (() => void) | null },
 ): Tile {
   const k = o.g?.k ?? o.k;
   const broken = !!o.g && o.g.d <= 0;
@@ -81,12 +83,13 @@ export function gearCard(
     tile.add(label(scene, 0, 0, t.emptySlot, { ox: 0.5, color: C.line }));
     return tile;
   }
-  const lines = broken ? [t.broken] : effectLines(k);
+  const lines = broken ? [t.broken] : effectLines(k, o.tune);
   tile.add([
     art(scene, 0, -96, `gear_${k}`, 104),
     label(scene, 0, -14, t.gear[k], { ox: 0.5, size: 42 }),
     label(scene, 0, lines.length > 1 ? 58 : 44, lines.join('\n'), { ox: 0.5, color: C.mut, align: 'center' }).setLineSpacing(-8),
   ]);
+  if (!broken && o.tune.gear[k].block && o.onTap) bindTip(scene, tile, t.keyword.block);
   if (o.g) tile.add(pips(scene, 136, o.g, CARD_W - 40));
   if (o.hint) tile.add(label(scene, -CARD_W / 2 + 16, -CARD_H / 2 + 34, o.hint, { color: C.mut }));
   return tile.setAlpha(o.dim ? 0.45 : 1);

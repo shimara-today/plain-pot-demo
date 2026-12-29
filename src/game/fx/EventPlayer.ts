@@ -10,7 +10,8 @@ export interface Stage {
   enemy(id: number): EnemyView;
   card(gearId: number): Tile | undefined;
   hero: { x: number; y: number };
-  setHero(hp: number, block: number): void;
+  setHp(hp: number): void;
+  setBlock(block: number): void;
 }
 
 /** 起きたことを順に見せる。タップで残りを早送りする */
@@ -18,7 +19,6 @@ export class EventPlayer {
   private fast = false;
   private readonly scene: Phaser.Scene;
   private readonly stage: Stage;
-  private block = 0;
 
   constructor(scene: Phaser.Scene, stage: Stage) {
     this.scene = scene;
@@ -80,12 +80,12 @@ export class EventPlayer {
         return this.wait(230);
       }
       case 'block':
-        this.block = e.block;
-        this.pop(stage.hero.x + 340, stage.hero.y - 30, t.block(e.amount), C.block, 60);
+        stage.setBlock(e.block);
+        this.pop(stage.hero.x + 610, stage.hero.y, t.block(e.amount), C.block, 60);
         return this.wait(200);
       case 'heal':
         if (!e.amount) return;
-        stage.setHero(e.hp, this.block);
+        stage.setHp(e.hp);
         this.pop(stage.hero.x - 160, stage.hero.y - 30, t.heal(e.amount), C.ok);
         return this.wait(200);
       case 'gearBroke': {
@@ -101,8 +101,8 @@ export class EventPlayer {
         const v = stage.enemy(e.enemyId);
         scene.tweens.add({ targets: v.tile, y: '+=60', duration: 90, yoyo: true });
         await this.wait(110);
-        this.block = e.block;
-        stage.setHero(e.hp, e.block);
+        stage.setHp(e.hp);
+        stage.setBlock(e.block);
         if (e.dmg) {
           this.pop(stage.hero.x, stage.hero.y - 30, `-${e.dmg}`, C.hot);
           scene.cameras.main.shake(120, Math.min(0.012, 0.002 + e.dmg * 0.0007));
@@ -127,11 +127,11 @@ export class EventPlayer {
         return this.wait(250);
       }
       case 'revive':
-        stage.setHero(e.hp, 0);
+        stage.setHp(e.hp);
         this.pop(stage.hero.x + 200, stage.hero.y - 40, t.revive, C.ok, 60);
         return this.wait(500);
       case 'win':
-        stage.setHero(e.hp, 0);
+        stage.setHp(e.hp);
         this.pop(W / 2, H / 2 - 120, t.won, C.ok, 130);
         return this.wait(650);
       case 'lose':
@@ -140,6 +140,8 @@ export class EventPlayer {
       case 'battleStart':
       case 'repaired':
       case 'crafted':
+      case 'discarded':
+      case 'moved':
         return;
     }
   }

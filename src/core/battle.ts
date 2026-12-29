@@ -1,6 +1,5 @@
 import { ENEMIES, type EnemyId } from './data/enemies.ts';
-import { GEAR, type GearId } from './data/gear.ts';
-import { RAGE_AFTER, WIN_HEAL } from './data/levels.ts';
+import type { GearId } from './data/gear.ts';
 import { pick, rnd } from './rng.ts';
 import { MAT_IDS, type Battle, type Enemy, type GameEvent, type Run } from './types.ts';
 
@@ -8,12 +7,16 @@ export type Intent = { t: 'attack'; v: number } | { t: 'guard'; v: number } | { 
 
 export const alive = (b: Battle): Enemy[] => b.enemies.filter((e) => e.hp > 0);
 
+/** 今の周の、敵の強さの倍率 */
+const lapOf = (run: Run) => run.tune.laps[Math.min(run.lap, run.tune.laps.length) - 1]!;
+
 export function startBattle(run: Run, group: readonly EnemyId[]): GameEvent[] {
   run.battle = {
     enemies: group.map((k, id) => {
       const def = ENEMIES[k];
       const step = def.boss ? 0 : Math.floor(rnd(run) * def.moves.length);
-      return { id, k, hp: def.hp, max: def.hp, step, guard: 0, weak: 0 };
+      const hp = Math.max(1, Math.round(def.hp * lapOf(run).hp));
+      return { id, k, hp, max: hp, step, guard: 0, weak: 0 };
     }),
     turn: 1,
     fresh: true,
@@ -29,9 +32,9 @@ export function intent(run: Run, e: Enemy): Intent {
   const moves = ENEMIES[e.k].moves;
   const m = moves[e.step % moves.length]!;
   if (m.t !== 'attack') return m;
-  const rage = run.battle ? Math.max(0, run.battle.turn - RAGE_AFTER) : 0;
+  const rage = run.battle ? Math.max(0, run.battle.turn - run.tune.rageAfter) : 0;
   const armor = run.relics.includes('hide3') ? 1 : 0;
-  return { t: 'attack', v: Math.max(0, Math.max(1, m.v + rage - armor) - e.weak) };
+  return { t: 'attack', v: Math.max(0, Math.max(1, Math.round(m.v * lapOf(run).atk) + rage - armor) - e.weak) };
 }
 
 function hit(run: Run, e: Enemy, base: number, double: boolean, out: GameEvent[]): void {
@@ -60,7 +63,7 @@ export function useGear(run: Run, gearId: number, targetId: number): GameEvent[]
   if (gearId && (!gear || gear.d <= 0)) return null;
 
   const k: GearId = gear ? gear.k : 'fist';
-  const def = GEAR[k];
+  const def = run.tune.gear[k];
   const hero = run.heroes[0]!;
   const out: GameEvent[] = [];
   if (gear) gear.d--;
@@ -114,9 +117,7 @@ function enemyPhase(run: Run, b: Battle, out: GameEvent[]): void {
         out.push({ type: 'revive', hp: hero.hp });
       }
       if (!hero.hp) {
-        run.phase = 'pot';
-        run.win = false;
-        out.push({ type: 'lose' });
+        lose(run, out);
         return;
       }
     } else if (a.t === 'guard') {
@@ -131,14 +132,28 @@ function enemyPhase(run: Run, b: Battle, out: GameEvent[]): void {
   b.turn++;
 }
 
+function lose(run: Run, out: GameEvent[]): void {
+  run.phase = 'pot';
+  run.win = false;
+  out.push({ type: 'lose' });
+}
+
+/** デバッグ用：今の戦闘をすぐに終わらせる */
+export function endBattle(run: Run, won: boolean): void {
+  if (run.phase !== 'battle' || !run.battle) return;
+  if (won) win(run, run.battle, []);
+  else lose(run, []);
+}
+
 function win(run: Run, b: Battle, out: GameEvent[]): void {
   const hero = run.heroes[0]!;
-  const boss = b.enemies.some((e) => ENEMIES[e.k].boss);
+  // 最後の戦いに勝ったら、小釜を挟まずに大釜へ
+  const boss = run.fight >= run.path.length;
   run.loot = b.enemies.flatMap((e) => ENEMIES[e.k].drops);
   if (run.relics.includes('mix2')) run.loot.push(pick(run, MAT_IDS));
   for (const k of run.loot) run.mats[k]++;
   hero.block = 0;
-  hero.hp = Math.min(hero.max, hero.hp + WIN_HEAL);
+  hero.hp = Math.min(hero.max, hero.hp + run.tune.winHeal);
   run.phase = boss ? 'pot' : 'camp';
   run.win = boss;
   out.push({ type: 'win', loot: [...run.loot], hp: hero.hp, boss });

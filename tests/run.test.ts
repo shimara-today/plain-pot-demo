@@ -1,7 +1,13 @@
+import { createHash } from 'node:crypto';
 import { expect, test } from 'vitest';
-import { LEVELS } from '../src/core/data/levels.ts';
+import { intent, startBattle } from '../src/core/battle.ts';
+import { LEVELS, stages } from '../src/core/data/levels.ts';
+import { RELIC_IDS } from '../src/core/data/relics.ts';
+import { DEFAULT_TUNE, readTune } from '../src/core/data/tune.ts';
+import { rnd } from '../src/core/rng.ts';
 import { act, newRun } from '../src/core/run.ts';
-import type { Run } from '../src/core/types.ts';
+import type { Action, Run } from '../src/core/types.ts';
+import { PLAIN } from './helpers.ts';
 
 function autoplay(seed: number): { run: Run; log: string } {
   const run = newRun(seed, ['mix2']);
@@ -31,8 +37,68 @@ test('保存して読み直しても、続きが変わらない', () => {
   expect(b).toEqual(a);
 });
 
-test('5戦の並びは、各段の候補から選ばれる', () => {
-  for (let s = 1; s <= 50; s++) newRun(s, []).path.forEach((g, i) => expect(LEVELS[i]).toContainEqual(g));
+test('戦闘の並びは、戦闘数に合わせて段の候補から選ばれる', () => {
+  expect(stages(5)).toEqual([0, 1, 2, 3, 4]);
+  expect(stages(7)).toEqual([0, 1, 1, 2, 2, 3, 4]);
+  for (const fights of [2, 3, 5, 7, 12])
+    for (let s = 1; s <= 20; s++) {
+      const { path } = newRun(s, [], { ...DEFAULT_TUNE, fights });
+      expect(path).toHaveLength(fights);
+      path.forEach((g, i) => expect(LEVELS[stages(fights)[i]!]).toContainEqual(g));
+    }
+});
+
+test('周ごとに敵の体力と攻撃が上がる', () => {
+  const foe = (lap: number) => {
+    const r = newRun(1, [], DEFAULT_TUNE, lap);
+    startBattle(r, ['dragon']);
+    return [r.battle!.enemies[0]!.hp, intent(r, r.battle!.enemies[0]!)];
+  };
+  expect(foe(1)).toEqual([45, { t: 'attack', v: 6 }]);
+  expect(foe(2)).toEqual([51, { t: 'attack', v: 7 }]);
+  expect(foe(3)).toEqual([57, { t: 'attack', v: 7 }]);
+});
+
+test('装備の数値を途中で変えると、すぐに効く。元の表は変わらない', () => {
+  const r = newRun(1, [], PLAIN);
+  startBattle(r, ['dragon']);
+  r.tune.gear.sword.atk = 20;
+  act(r, { type: 'useGear', gearId: 1, targetId: 0 });
+  expect(r.battle!.enemies[0]!.hp).toBe(19);
+  expect(DEFAULT_TUNE.gear.sword.atk).toBe(6);
+});
+
+test('読んだ数値は使える範囲に直し、おかしな項目は初期値にする', () => {
+  expect(readTune(null)).toEqual(DEFAULT_TUNE);
+  expect(readTune(JSON.parse(JSON.stringify(DEFAULT_TUNE)))).toEqual(DEFAULT_TUNE);
+  const t = readTune({ fights: 99, heroHp: 'x', repairCost: 0, laps: [{ hp: 2.25 }], gear: { flame: { atk: 9, d: 0 }, fist: { d: 5 } } });
+  expect([t.fights, t.heroHp, t.repairCost, t.laps[0], t.laps[1]]).toEqual([12, 44, 1, { hp: 2.25, atk: 1 }, DEFAULT_TUNE.laps[1]]);
+  expect([t.gear.flame.atk, t.gear.flame.d, t.gear.fist.d]).toEqual([9, 1, 0]);
+});
+
+test('5戦、倍率なしにすると、数値を変えられるようにする前（701fe75）と同じ結果になる', () => {
+  const M = ['fang', 'hide', 'core'] as const;
+  const h = createHash('sha256');
+  for (let i = 0; i < 300; i++) {
+    const q = { r: i * 31 + 7 };
+    const r = newRun(i, RELIC_IDS.filter(() => rnd(q) < 0.25).slice(0, 3), PLAIN);
+    const n = (max: number) => Math.floor(rnd(q) * max);
+    while (r.phase !== 'pot') {
+      const a: Action =
+        r.phase === 'battle'
+          ? { type: 'useGear', gearId: [0, ...r.gear.map((g) => g.id)][n(r.gear.length + 1)]!, targetId: n(2) }
+          : (
+              [
+                { type: 'repair', mat: M[n(3)]!, gearId: r.gear[n(r.gear.length)]!.id },
+                { type: 'craft', a: M[n(3)]!, b: M[n(3)]!, replaceId: r.gear[n(r.gear.length)]!.id },
+                { type: 'leaveCamp' },
+              ] satisfies Action[]
+            )[n(3)]!;
+      const e = act(r, a);
+      h.update(JSON.stringify([e, r.mats, r.gear, r.heroes, r.phase, r.r, r.battle?.enemies]));
+    }
+  }
+  expect(h.digest('hex')).toBe('1c21dc549fff71c28a7c681829ba069787a248e65ae189fba2e90e773ac3fc0e');
 });
 
 test('できない行動では、何も変わらない', () => {

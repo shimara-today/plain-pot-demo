@@ -1,4 +1,5 @@
-import { RANK2_AT, RANK3_AT, type Rank, type RelicId, type Series } from './data/relics.ts';
+import type { Rank, RelicId, Series } from './data/relics.ts';
+import type { Tune } from './data/tune.ts';
 import { MAT_IDS, type Mats, type Run } from './types.ts';
 
 export interface RelicResult {
@@ -9,13 +10,13 @@ export interface RelicResult {
 }
 
 /** 素材から決まるレリック。素材がなければ null */
-export function relicOf(m: Mats): RelicResult | null {
+export function relicOf(m: Mats, tune: Pick<Tune, 'rank2' | 'rank3'>): RelicResult | null {
   const count = m.fang + m.hide + m.core;
   if (!count) return null;
   const most = Math.max(m.fang, m.hide, m.core);
   const top = MAT_IDS.filter((k) => m[k] === most);
   const series: Series = top.length > 1 ? 'mix' : top[0]!;
-  const rank: Rank = count >= RANK3_AT ? 3 : count >= RANK2_AT ? 2 : 1;
+  const rank: Rank = count >= tune.rank3 ? 3 : count >= tune.rank2 ? 2 : 1;
   return { id: `${series}${rank}`, series, rank, count };
 }
 

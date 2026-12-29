@@ -174,8 +174,9 @@ describe('勝敗', () => {
     expect(r.phase).toBe('camp');
   });
 
-  test('ドラゴンに勝つと大釜へ進む', () => {
+  test('最後の戦いに勝つと大釜へ進む', () => {
     const r = battle([['dragon', 0]]);
+    r.fight = r.path.length;
     foe(r).hp = 1;
     use(r, 'fist');
     expect([r.phase, r.win]).toEqual(['pot', true]);

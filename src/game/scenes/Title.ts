@@ -1,7 +1,8 @@
+import { stewDone } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
-import { C, PAD, W, label } from '../theme.ts';
-import { button, panel } from '../ui/widgets.ts';
+import { C, W, label } from '../theme.ts';
+import { button } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -13,26 +14,33 @@ export class Title extends BaseScene {
   protected override back(): void {}
 
   protected draw(): void {
-    const { run, progress } = session;
-    label(this, W / 2, 190, t.title, { display: true, size: 170, ox: 0.5 });
-    if (progress.plays) label(this, W / 2, 340, t.record(progress.plays, progress.wins), { ox: 0.5, color: C.mut });
+    const { run, progress, stew } = session;
+    label(this, W / 2, 200, t.title, { display: true, size: 170, ox: 0.5 });
+    if (progress.plays) label(this, W / 2, 350, t.record(progress.plays, progress.wins), { ox: 0.5, color: C.mut });
 
-    const begin = () => {
-      session.begin();
+    const go = (start: () => void) => () => {
+      start();
       this.scene.start('Battle');
     };
-    const y = 490;
-    if (run) {
-      button(this, { id: 'resume', x: W / 2 - 290, y, w: 540, h: 160, text: t.resume(run.fight), primary: true, size: 52, onTap: () => this.scene.start(sceneFor(run)) });
-      button(this, { id: 'restart', x: W / 2 + 290, y, w: 540, h: 160, text: t.restart, size: 52, onTap: begin });
+    const at = { y: 510, w: 540, h: 180, size: 52 };
+    const left = { ...at, id: 'resume', x: W / 2 - 290, primary: true };
+    const right = { ...at, id: 'restart', x: W / 2 + 290 };
+    if (stewDone(stew)) {
+      button(this, { ...left, text: t.toFinal, onTap: () => this.scene.start('Final') });
+      button(this, { ...right, text: t.newStew, onTap: go(() => session.begin()) });
+    } else if (run || stew.hunts.length) {
+      if (run) button(this, { ...left, text: t.resume(run.lap, run.fight), onTap: () => this.scene.start(sceneFor(run)) });
+      else button(this, { ...left, text: t.nextHunt(session.lap), onTap: go(() => session.begin()) });
+      this.confirmButton({ ...right, text: t.restart, sure: t.restartSure, onTap: go(() => session.restart()) });
     } else {
-      button(this, { id: 'start', x: W / 2, y, w: 640, h: 160, text: t.start, primary: true, size: 60, onTap: begin });
+      button(this, { ...at, id: 'start', x: W / 2, w: 640, text: t.start, primary: true, size: 60, onTap: go(() => session.begin()) });
     }
-    if (progress.owned.length)
-      button(this, { id: 'relics', x: W / 2, y: 670, w: 640, h: 130, text: t.relicsButton(progress.equipped.length), onTap: () => this.scene.start('Relics', { from: 'Title' }) });
 
-    panel(this, PAD + 120, 780, W - 2 * PAD - 240, 230, C.deep);
-    t.howto.forEach((s, i) => label(this, W / 2, 836 + i * 60, s, { ox: 0.5, color: C.mut }));
-    if (!session.canSave) label(this, W / 2, 1044, t.noSave, { ox: 0.5, color: C.hot });
+    const y = 740;
+    const seen = progress.codex.length;
+    const relics = session.owned.length ? t.relicsButton(stew.equipped.length) : t.codexButton(seen);
+    button(this, { id: 'howto', x: seen ? W / 2 - 290 : W / 2, y, w: 540, h: 140, text: t.howto, onTap: () => this.openHelp(t.helpTitle, true) });
+    if (seen) button(this, { id: 'relics', x: W / 2 + 290, y, w: 540, h: 140, text: relics, onTap: () => this.scene.start('Relics', { from: 'Title' }) });
+    if (!session.canSave) label(this, W / 2, 1000, t.noSave, { ox: 0.5, color: C.hot });
   }
 }

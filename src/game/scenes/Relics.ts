@@ -1,5 +1,4 @@
 import { RANKS, RELIC_SLOTS, SERIES, type RelicId } from '../../core/data/relics.ts';
-import { toggleRelic } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, label } from '../theme.ts';
@@ -24,9 +23,11 @@ export class Relics extends BaseScene {
   }
 
   protected draw(): void {
-    const { owned, equipped } = session.progress;
-    label(this, PAD, 84, `${t.relics} ${equipped.length}/${RELIC_SLOTS}`, { display: true, size: 60 });
-    label(this, PAD + 520, 88, t.relicsNote, { color: C.mut });
+    const { owned, progress } = session;
+    const { equipped } = progress.stew;
+    label(this, PAD, 84, t.relicsButton(owned.length ? equipped.length : 0), { display: true, size: 60 });
+    label(this, PAD + 470, 88, t.codexButton(progress.codex.length), { size: 46 });
+    label(this, PAD + 800, 88, t.relicsNote, { color: C.mut });
     this.backButton();
 
     const w = (W - 2 * PAD - 3 * 20) / 4;
@@ -35,7 +36,8 @@ export class Relics extends BaseScene {
       RANKS.forEach((rank, row) => {
         const id: RelicId = `${s}${rank}`;
         const have = owned.includes(id);
-        const on = equipped.includes(id);
+        const seen = progress.codex.includes(id);
+        const on = have && equipped.includes(id);
         const free = on || equipped.length < RELIC_SLOTS;
         const tile = new Tile(this, {
           id,
@@ -47,8 +49,8 @@ export class Relics extends BaseScene {
           ring: on ? C.hot : undefined,
           onTap: have && free ? () => this.toggle(id) : null,
         });
-        tile.add(relicKind(this, -w / 2 + 24, -100, s, rank, have ? C.hot : C.line));
-        if (!have) {
+        tile.add(relicKind(this, -w / 2 + 24, -100, s, rank, have ? C.hot : seen ? C.mut : C.line));
+        if (!seen) {
           tile.add(label(this, 0, 20, t.unknown, { ox: 0.5, color: C.line, size: 48 }));
           return;
         }
@@ -58,17 +60,19 @@ export class Relics extends BaseScene {
           label(this, -w / 2 + 24, -32, name, { size: 46 }),
           label(this, -w / 2 + 24, 60, text, { wrap: w - 44, color: C.mut }).setLineSpacing(-6),
         ]);
-        if (!free) tile.setAlpha(0.6);
+        // 図鑑だけに残っている物は、暗い地に書く
+        if (!have) tile.add(label(this, w / 2 - 24, 112, t.codexOnly, { ox: 1, color: C.line }));
+        else if (!free) tile.setAlpha(0.6);
       }),
     );
   }
 
   protected override mark(): string {
-    return session.progress.equipped.join('+');
+    return session.stew.equipped.join('+');
   }
 
   private toggle(id: RelicId): void {
-    if (toggleRelic(session.progress, id)) session.saveProgress();
+    session.toggleRelic(id);
     this.redraw();
   }
 }

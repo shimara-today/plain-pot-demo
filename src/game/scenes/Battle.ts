@@ -6,6 +6,7 @@ import { EventPlayer } from '../fx/EventPlayer.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
+import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
 import type { Tile } from '../ui/Tile.ts';
 import { HpBar, gearCard, matRow } from '../ui/widgets.ts';
@@ -41,9 +42,11 @@ export class Battle extends BaseScene {
     const b = run.battle!;
     if (!alive(b).some((e) => e.id === this.target)) this.target = alive(b)[0]?.id ?? 0;
 
-    label(this, PAD, 84, t.fightOf(run.fight), { display: true, size: 52 });
-    label(this, PAD + 330, 86, t.turn(b.turn), { color: C.mut });
-    matRow(this, W - PAD - 740, 84, run.mats);
+    label(this, PAD, 84, `${t.lapOf(run.lap)}　${t.fightOf(run.fight, run.path.length)}`, { display: true, size: 46 });
+    label(this, PAD + 510, 86, t.turn(b.turn), { color: C.mut });
+    this.relicStrip(780, 84, run.relics);
+    matRow(this, 1050, 84, run.mats);
+    this.helpButton(1530, 84, () => this.openHelp(t.helpBattle, true));
     this.backButton(t.toTitle);
 
     this.views.clear();
@@ -59,26 +62,25 @@ export class Battle extends BaseScene {
     art(this, PAD + 40, y, 'hero', 72);
     const hpText = label(this, PAD + 100, y - 4, t.hp(hero.hp, hero.max), { size: 46 });
     const bar = new HpBar(this, PAD + 440, y, 460, hero.hp, hero.max, C.ok);
-    const block = label(this, PAD + 930, y - 4, '', { color: C.block, size: 46 });
-    label(this, W - PAD, y - 4, t.battleHint, { ox: 1, color: C.mut });
+    const block = new Chip(this, PAD + 1020, y, 'block');
 
     this.cards.clear();
     const touch = this.sys.game.device.input.touch;
     this.order().forEach((g, i) => {
       const broken = g.d <= 0;
-      this.cards.set(g.id, gearCard(this, { id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, dim: broken, onTap: broken ? null : () => this.use(g.id) }));
+      this.cards.set(g.id, gearCard(this, { tune: run.tune, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, dim: broken, onTap: broken ? null : () => this.use(g.id) }));
     });
-    this.cards.set(0, gearCard(this, { id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', onTap: () => this.use(0) }));
+    this.cards.set(0, gearCard(this, { tune: run.tune, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', onTap: () => this.use(0) }));
 
     this.stage = {
       enemy: (id: number) => this.views.get(id)!,
       card: (id: number) => this.cards.get(id),
       hero: { x: PAD + 670, y },
-      setHero: (hp: number, guard: number) => {
+      setHp: (hp: number) => {
         hpText.setText(t.hp(hp, hero.max));
         bar.set(hp, hero.max);
-        block.setText(guard ? t.block(guard) : '');
       },
+      setBlock: (n: number) => block.show(n),
     };
   }
 
@@ -87,6 +89,11 @@ export class Battle extends BaseScene {
   }
 
   private stage!: ConstructorParameters<typeof EventPlayer>[1];
+
+  protected override openOverlay(draw: () => void): void {
+    // 演出の途中で描き直すと、動きが消えてしまう
+    if (!this.player) super.openOverlay(draw);
+  }
 
   private aim(id: number): void {
     if (this.player) return;
@@ -112,7 +119,7 @@ export class Battle extends BaseScene {
   protected override back(): void {
     this.player = null;
     // 狩りが終わっていたら、結果を見ずに戻らせない
-    if (this.run.phase === 'pot') this.scene.start('Result');
+    if (this.run.phase === 'pot') this.scene.start(sceneFor(this.run));
     else super.back();
   }
 

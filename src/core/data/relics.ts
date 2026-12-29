@@ -13,6 +13,3 @@ export function relicParts(id: RelicId): { series: Series; rank: Rank } {
   return { series: id.slice(0, -1) as Series, rank: Number(id.slice(-1)) as Rank };
 }
 
-/** ★2、★3 に必要な素材の数 */
-export const RANK2_AT = 4;
-export const RANK3_AT = 7;

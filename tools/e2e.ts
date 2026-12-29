@@ -1,15 +1,20 @@
 /**
- * dist を相対パスのまま配信し、実ブラウザでタイトルから大釜まで通して遊ぶ。
- * 使い方：npm run build && npm run e2e -- [画像の保存先]
+ * dist を相対パスのまま配信し、実ブラウザで遊ぶ。狩り1回、煮の通し、特殊なレリック、デバッグ画面を確かめる。
+ * 使い方：npm run build && npm run e2e -- [画像の保存先] [検査の名前…]
  */
 import { existsSync, globSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
 import { extname, join } from 'node:path';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
-import type { Progress } from '../src/core/progress.ts';
+import { startBattle } from '../src/core/battle.ts';
 import type { GearId } from '../src/core/data/gear.ts';
+import type { RelicId } from '../src/core/data/relics.ts';
+import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
+import { emptyProgress, type HuntRecord, type Progress } from '../src/core/progress.ts';
+import { newRun } from '../src/core/run.ts';
 import type { MatId, Run } from '../src/core/types.ts';
+import { RUN_VERSION } from '../src/platform/save.ts';
 
 const out = process.argv[2] ?? 'dist-e2e';
 mkdirSync(out, { recursive: true });
@@ -45,76 +50,113 @@ const CARD_X = (i: number) => 156 + i * 264;
 const CARD_Y = 891;
 const SCORE: Record<GearId, number> = { flame: 6, spike: 5, sword: 4, wand: 3, tonic: 2, shield: 1, fist: 0 };
 
-async function playThrough(name: string, options: BrowserContextOptions, webgl: boolean): Promise<string> {
+const PC: BrowserContextOptions = { viewport: { width: 1920, height: 1080 } };
+const PHONE: BrowserContextOptions = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
+const MATS: readonly MatId[] = ['fang', 'hide', 'core'];
+
+interface Saved {
+  run?: Run;
+  progress?: Progress;
+  tune?: Tune;
+}
+
+/** ページを開き、画面の座標で押す道具をまとめる */
+async function openGame(name: string, options: BrowserContextOptions, webgl: boolean, query = '', saved: Saved = {}) {
   const page = await open(options, webgl);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('requestfailed', (r) => errors.push(`読み込み失敗 ${r.url()}`));
-  // 毎回同じ狩りになるように、乱数を固定する
-  await page.addInitScript('{ let s = 7; Math.random = () => (s = (s * 48271) % 2147483647) / 2147483647; }');
+  // 毎回同じ狩りになるように、乱数を固定する。保存は、最初に開いた時だけ入れる
+  const store: Record<string, unknown> = {
+    'plain-pot/run': saved.run && { version: RUN_VERSION, run: saved.run },
+    'plain-pot/progress': saved.progress,
+    'plain-pot/debug-tune': saved.tune,
+  };
+  await page.addInitScript((entries) => {
+    let s = 7;
+    Math.random = () => (s = (s * 48271) % 2147483647) / 2147483647;
+    if (sessionStorage.getItem('ready')) return;
+    sessionStorage.setItem('ready', '1');
+    for (const [k, v] of entries) localStorage.setItem(k, v);
+  }, Object.entries(store).filter(([, v]) => v).map(([k, v]): [string, string] => [k, JSON.stringify(v)]));
 
-  const run = () => page.evaluate(() => JSON.parse(localStorage.getItem('plain-pot/run') ?? 'null')?.run ?? null) as Promise<Run | null>;
-  const progress = () => page.evaluate(() => JSON.parse(localStorage.getItem('plain-pot/progress') ?? 'null')) as Promise<Progress | null>;
+  const read = (key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
   let b = { x: 0, y: 0, width: 0, height: 0 };
-  const tap = async (x: number, y: number) => {
-    const [px, py] = [b.x + (x / 1920) * b.width, b.y + (y / 1080) * b.height];
-    await (options.hasTouch ? page.touchscreen.tap(px, py) : page.mouse.click(px, py));
+  const g = {
+    page,
+    run: async () => ((await read('plain-pot/run'))?.run ?? null) as Run | null,
+    progress: async () => (await read('plain-pot/progress')) as Progress,
+    tap: async (x: number, y: number) => {
+      const [px, py] = [b.x + (x / 1920) * b.width, b.y + (y / 1080) * b.height];
+      await (options.hasTouch ? page.touchscreen.tap(px, py) : page.mouse.click(px, py));
+    },
+    hover: (x: number, y: number) => page.mouse.move(b.x + (x / 1920) * b.width, b.y + (y / 1080) * b.height),
+    shot: (what: string) => page.screenshot({ path: join(out, `${name}_${what}.png`) }),
+    screen: () => page.evaluate(() => document.querySelector('canvas')?.dataset.screen ?? ''),
+    /** 画面がその状態になり、押せるようになるまで待つ。exact なら完全に同じになるまで */
+    until: async (want: string, exact = false) => {
+      await page
+        .waitForFunction(
+          ([w, same]) => {
+            const now = document.querySelector('canvas')?.dataset.screen ?? '';
+            return same ? now === w : now.startsWith(w as string);
+          },
+          [want, exact] as const,
+          // GPUなしの WebGL は遅い
+          { timeout: webgl ? 25000 : 8000 },
+        )
+        .catch(async () => {
+          await g.shot('failed');
+          throw new Error(`失敗：${name} が ${want} にならない（今は ${await g.screen()}）`);
+        });
+    },
+    load: async () => {
+      await page.goto(url + query);
+      await g.until('Title:');
+      // 測るのは遅いので、読み込みごとに1回だけ
+      b = (await page.locator('canvas').boundingBox())!;
+    },
+    done: () => check(!errors.length, `${name} のエラー：\n${errors.join('\n')}`),
   };
-  const shot = (what: string) => page.screenshot({ path: join(out, `${name}_${what}.png`) });
-  const screen = () => page.evaluate(() => document.querySelector('canvas')?.dataset.screen ?? '');
-  /** 画面がその状態になり、押せるようになるまで待つ */
-  const until = async (want: string) => {
-    await page
-      .waitForFunction((w) => document.querySelector('canvas')?.dataset.screen?.startsWith(w), want, { timeout: 8000 })
-      .catch(async () => {
-        await shot('failed');
-        throw new Error(`失敗：${want} にならない（今は ${await screen()}）`);
-      });
-  };
-  const load = async () => {
-    await page.goto(url);
-    await until('Title:');
-    // 測るのは遅いので、読み込みごとに1回だけ
-    b = (await page.locator('canvas').boundingBox())!;
-  };
+  await g.load();
+  return g;
+}
+type Game = Awaited<ReturnType<typeof openGame>>;
 
-  await load();
-  await shot('1_title');
-  await tap(960, 490);
-  await until('Battle:1-0-');
-  await shot('2_battle');
-
-  let reloaded = false;
-  let shotCamp = false;
+/** 狩り1回を最後まで遊ぶ。first なら、途中の撮影と読み直しもする */
+async function hunt(g: Game, name: string, first: boolean): Promise<void> {
+  const { tap, shot, until } = g;
+  let reloaded = !first;
+  let shotCamp = !first;
   let seen = '';
   for (;;) {
-    const r = await run();
-    if (!r) break;
-    const at = `${r.fight}戦目 ${r.phase}`;
+    const r = await g.run();
+    if (!r) return;
+    const at = `${r.lap}周目 ${r.fight}戦目 ${r.phase}`;
     if (at !== seen) log(`${name} ${(seen = at)} 体力${r.heroes[0]!.hp} ${r.stats.uses}手`);
     if (r.phase === 'battle') {
       const order = [...r.gear].sort((a, b) => Number(a.d <= 0) - Number(b.d <= 0));
-      const best = order.map((g, i) => ({ g, i })).filter(({ g }) => g.d > 0).sort((a, b) => SCORE[b.g.k] - SCORE[a.g.k]);
-      const first = !r.stats.uses;
+      const best = order.map((x, i) => ({ g: x, i })).filter((x) => x.g.d > 0).sort((a, b) => SCORE[b.g.k] - SCORE[a.g.k]);
+      const opening = first && !r.stats.uses;
       // 最初の1手だけ盾を使い、攻撃低下の表示も確かめる
-      const pick = (first && best.find(({ g }) => g.k === 'shield')) || best[0];
+      const pick = (opening && best.find((x) => x.g.k === 'shield')) || best[0];
       await tap(CARD_X(pick ? pick.i : 6), CARD_Y);
-      if (first) {
-        await page.waitForTimeout(500);
+      if (opening) {
+        await g.page.waitForTimeout(300);
         await shot('3_playing');
-      } else await tap(1500, 700); // 演出の早送り
-      const next = await run();
+      } else await tap(1500, 740); // 演出の早送り
+      const next = await g.run();
       check(!next || next.stats.uses === r.stats.uses + 1, '装備を1回だけ使う');
-      if (!next) break;
+      if (!next) return;
       await until(next.phase === 'battle' ? `Battle:${next.fight}-${next.stats.uses}-` : `Camp:${next.fight}-`);
-      if (first) await shot('4_weakened');
+      if (opening) await shot('4_weakened');
       if (!reloaded && next.fight === 2 && next.phase === 'battle') {
         reloaded = true;
-        await load();
-        check(JSON.stringify(await run()) === JSON.stringify(next), '読み直しても途中経過が同じ');
+        await g.load();
+        check(JSON.stringify(await g.run()) === JSON.stringify(next), '読み直しても途中経過が同じ');
         await shot('5_resume');
-        await tap(670, 490);
+        await tap(670, 510);
         await until(`Battle:2-${next.stats.uses}-`);
       }
       continue;
@@ -124,65 +166,352 @@ async function playThrough(name: string, options: BrowserContextOptions, webgl: 
     const base = `Camp:${r.fight}-${r.stats.repair}-${r.stats.craft}-`;
     const put = async (...ks: MatId[]) => {
       for (const [i, k] of ks.entries()) {
-        await tap(240 + ['fang', 'hide', 'core'].indexOf(k) * 340, 590);
-        await until(base + ks.slice(0, i + 1).join('+'));
+        await tap(240 + MATS.indexOf(k) * 340, 590);
+        await until(base + ks.slice(0, i + 1).join('+'), true);
       }
     };
     const pair = ([['fang', 'core'], ['fang', 'hide'], ['hide', 'core']] as const).find(([a, b]) => r.mats[a] && r.mats[b]);
-    const damaged = r.gear.findIndex((g) => g.d < g.max && ((g.k === 'sword' && r.mats.fang > 1) || (g.k === 'shield' && r.mats.hide > 1)));
+    const damaged = r.gear.findIndex((x) => x.d < x.max && ((x.k === 'sword' && r.mats.fang > 1) || (x.k === 'shield' && r.mats.hide > 1)));
     if (damaged >= 0 && !r.stats.repair) {
       const k = r.gear[damaged]!.k === 'sword' ? 'fang' : 'hide';
       await put(k, k);
-      await shot('7_repair');
+      if (first) await shot('7_repair');
       await tap(CARD_X(damaged), CARD_Y);
       await until(`Camp:${r.fight}-1-`);
     } else if (pair && r.stats.craft < 4) {
       await put(...pair);
       const full = r.gear.length >= 6;
-      await shot(full ? '9_swap' : '8_craft');
-      const worst = r.gear.reduce((w, g, i) => (g.d < r.gear[w]!.d ? i : w), 0);
+      if (first) await shot(full ? '9_swap' : '8_craft');
+      const worst = r.gear.reduce((w, x, i) => (x.d < r.gear[w]!.d ? i : w), 0);
       await (full ? tap(CARD_X(worst), CARD_Y) : tap(780, 330));
       await until(`Camp:${r.fight}-${r.stats.repair}-${r.stats.craft + 1}-`);
     } else {
       await tap(1756, CARD_Y);
       await until(`Battle:${r.fight + 1}-`);
-      if (r.fight === 4) await shot('10_boss');
+      if (first && r.fight === r.path.length - 1) await shot('10_boss');
     }
   }
-  const p = (await progress())!;
-  check(p.plays === 1, '狩りが1回だけ記録される');
-  await until('Result:');
-  await shot('11_result');
-  if (p.owned.length) {
-    await tap(1560, 920);
-    await until('Relics:');
-    await shot('12_relics');
-    const id = p.owned[0]!;
-    await tap(265 + ['fang', 'hide', 'core', 'mix'].indexOf(id.slice(0, -1)) * 465, 320 + (Number(id.slice(-1)) - 1) * 296);
-    await page.waitForFunction(() => document.querySelector('canvas')?.dataset.screen === 'Relics:', null, { timeout: 8000 });
-    check((await progress())!.equipped.length === 0, 'レリックを外したことが保存される');
-  }
-  check(!errors.length, `エラー：\n${errors.join('\n')}`);
-  return `${name}：通しプレイ成功（${p.wins ? '勝ち' : '負け'}、${p.owned.join()}）`;
 }
 
-/** キーボードだけで狩りを始めて、1手進める */
+/** 読み直しを挟んで狩りを1回。続けてレリックを外す。WebGL は遅いので3戦、もう一方は初期値の7戦で遊ぶ */
+async function oneHunt(name: string, options: BrowserContextOptions, webgl: boolean): Promise<string> {
+  const g = await openGame(name, options, webgl, webgl ? '?debug=1' : '', webgl ? { tune: { ...DEFAULT_TUNE, fights: 3 } } : {});
+  if (!webgl) check(!(await g.page.locator('#debug-open').count()), 'ふだんはデバッグのボタンが出ない');
+  await g.shot('1_title');
+  await g.tap(960, 740);
+  await g.until('Title:?', true);
+  await g.shot('1_title_help');
+  await g.tap(960, 100);
+  await g.until('Title:', true);
+  await g.tap(960, 510);
+  await g.until('Battle:1-0-');
+  await g.shot('2_battle');
+  await hunt(g, name, true);
+  const p = await g.progress();
+  check(p.plays === 1 && p.stew.hunts.length === 1, '狩りが1回だけ記録される');
+  await g.until('Result:');
+  await g.shot('11_result');
+  const id = p.stew.owned[0];
+  if (id) {
+    await g.tap(1560, 920);
+    await g.until(`Relics:${id}`);
+    await g.shot('12_relics');
+    await g.tap(265 + ['fang', 'hide', 'core', 'mix'].indexOf(id.slice(0, -1)) * 465, 320 + (Number(id.slice(-1)) - 1) * 296);
+    await g.until('Relics:', true);
+    check((await g.progress()).stew.equipped.length === 0, 'レリックを外したことが保存される');
+  }
+  g.done();
+  return `${name}：狩り1回（${p.wins ? '勝ち' : '負け'}、${id ?? 'レリックなし'}）成功`;
+}
+
+/** 短く、敵を弱くした設定で、3周勝って成績まで進む */
+async function wholeStew(name: string, options: BrowserContextOptions): Promise<string> {
+  const tune: Tune = { ...DEFAULT_TUNE, fights: 3, laps: DEFAULT_TUNE.laps.map(() => ({ hp: 0.6, atk: 0.5 })) };
+  const g = await openGame(name, options, false, '?debug=1', { tune });
+  await g.page.locator('#debug-open').waitFor();
+  await g.tap(960, 510);
+  for (let lap = 1; lap <= 3; lap++) {
+    await g.until('Battle:1-0-');
+    check((await g.run())!.lap === lap, `${lap}周目になる`);
+    await hunt(g, name, false);
+    await g.until('Result:');
+    check((await g.progress()).wins === lap, `${lap}周目に勝つ`);
+    await g.shot(`result_${lap}`);
+    if (lap === 1) {
+      // 狩りと狩りの間で閉じても、次の周から始まる
+      await g.load();
+      await g.shot('between');
+      await g.tap(670, 510);
+    } else await g.tap(960, 920);
+  }
+  await g.until('Final:');
+  await g.shot('final');
+  const p = await g.progress();
+  check(p.stew.hunts.length === 3 && p.codex.length > 0, '3回の記録と図鑑が残る');
+  await g.tap(1560, 930);
+  await g.until('Relics:');
+  await g.shot('codex');
+  await g.tap(1750, 84);
+  await g.until('Final:');
+  await g.tap(960, 930);
+  await g.until('Battle:1-0-');
+  const after = await g.progress();
+  check(!after.stew.owned.length && !(await g.run())!.relics.length, '新しい煮ではレリックがない');
+  check(JSON.stringify(after.codex) === JSON.stringify(p.codex), '図鑑は残る');
+  g.done();
+  return `${name}：煮の通し（3勝、図鑑${p.codex.length}）成功`;
+}
+
+const won = (relic: RelicId): HuntRecord => ({ win: true, fight: 7, turns: 30, relic });
+/** 途中の狩りを作る */
+function making(relics: RelicId[], lap: number, f: (r: Run) => void): Saved {
+  const run = newRun(5, relics, DEFAULT_TUNE, lap);
+  f(run);
+  const hunts = Array.from({ length: lap - 1 }, () => won('fang1'));
+  return { run, progress: { ...emptyProgress(), codex: [...relics], stew: { hunts, owned: [...relics], equipped: [...relics] } } };
+}
+
+/** 賢者の石：1回だけ起き上がり、2回目は負ける。3周目なので、そのまま成績へ */
+async function revive(): Promise<string> {
+  const g = await openGame('revive', PC, false, '', making(['mix3', 'fang1'], 3, (r) => {
+    startBattle(r, ['dragon']);
+    r.heroes[0]!.hp = 1;
+  }));
+  await g.tap(670, 510);
+  await g.until('Battle:2-0-');
+  await g.tap(890, 84);
+  await g.until('Battle:2-0-0?', true);
+  await g.shot('using');
+  await g.tap(960, 1000);
+  await g.until('Battle:2-0-0', true);
+  await g.tap(CARD_X(6), CARD_Y);
+  await g.page.waitForTimeout(900);
+  await g.shot('up');
+  await g.until('Battle:2-1-');
+  const r = (await g.run())!;
+  check(r.heroes[0]!.hp === 22 && r.revived, '体力半分で起き上がる');
+  for (let i = 0; (await g.run()) && i < 12; i++) {
+    const uses = (await g.run())!.stats.uses;
+    await g.tap(CARD_X(6), CARD_Y);
+    await g.tap(1500, 740);
+    if (await g.run()) await g.until(`Battle:2-${uses + 1}-`);
+  }
+  await g.until('Final:');
+  await g.shot('lost');
+  const p = await g.progress();
+  check(p.stew.hunts.length === 3 && !p.stew.hunts[2]!.win && !p.stew.hunts[2]!.relic, '3周目に負けたら、レリックは出ない');
+  g.done();
+  return '賢者の石と、3周目の負け：成功';
+}
+
+/** 心臓炉：素材1つで直せて、同じ素材の2つ目は入らない。装備の編集と印の説明も見る */
+async function furnace(name: string, options: BrowserContextOptions): Promise<string> {
+  const g = await openGame(name, options, false, '', making(['core3', 'core2', 'hide1'], 2, (r) => {
+    r.phase = 'camp';
+    r.mats = { fang: 3, hide: 1, core: 1 };
+    r.loot = ['core', 'hide', 'hide', 'fang', 'fang', 'fang'];
+    r.gear[0]!.d = 1;
+    for (const k of ['flame', 'tonic'] as const) r.gear.push({ id: ++r.nextId, k, d: 5, max: 5 });
+  }));
+  await g.tap(670, 510);
+  await g.until('Camp:1-0-0-', true);
+  await g.shot('camp');
+  await g.tap(240, 590);
+  await g.until('Camp:1-0-0-fang', true);
+  await g.tap(240, 590);
+  await g.page.waitForTimeout(200);
+  await g.shot('one');
+  check((await g.screen()) === 'Camp:1-0-0-fang', `同じ素材の2つ目は入らない（今は ${await g.screen()}）`);
+  await g.shot('one');
+  await g.tap(580, 590);
+  await g.until('Camp:1-0-0-fang+hide', true);
+  await g.shot('swap');
+  await g.tap(360, 345);
+  await g.until('Camp:1-0-0-fang', true);
+  await g.tap(CARD_X(0), CARD_Y);
+  await g.until('Camp:1-1-0-', true);
+  check((await g.run())!.mats.fang === 2, '素材1つで直る');
+
+  await g.tap(CARD_X(1), CARD_Y);
+  await g.until('Camp:1-1-0-@1/6', true);
+  await g.shot('edit');
+  await g.tap(777, 410);
+  await g.until('Camp:1-1-0-@2/6', true);
+  await g.tap(573, 410);
+  await g.until('Camp:1-1-0-@1/6', true);
+  await g.tap(981, 410);
+  await g.page.waitForTimeout(200);
+  check((await g.run())!.gear.length === 6, '1回押しただけでは捨てない');
+  await g.shot('sure');
+  await g.tap(981, 410);
+  await g.until('Camp:1-1-0-', true);
+  check((await g.run())!.gear.length === 5, '2回押すと捨てる');
+  await g.tap(1530, 84);
+  await g.until('Camp:1-1-0-?', true);
+  await g.shot('help');
+  await g.tap(960, 1040);
+  await g.until('Camp:1-1-0-', true);
+
+  await g.tap(1756, CARD_Y);
+  await g.until('Battle:2-0-');
+  await g.tap(1530, 84);
+  await g.until('Battle:2-0-0?', true);
+  await g.shot('battle_help');
+  g.done();
+  return `${name}：心臓炉と装備の編集：成功`;
+}
+
+/** 守りと攻撃低下の印を、乗せるか押すと説明が出る */
+async function chips(name: string, options: BrowserContextOptions): Promise<string> {
+  const g = await openGame(name, options, false, '', making([], 1, (r) => {
+    startBattle(r, ['wolf', 'turtle']);
+    Object.assign(r.battle!.enemies[0]!, { weak: 4, guard: 0 });
+    Object.assign(r.battle!.enemies[1]!, { weak: 3, guard: 6 });
+  }));
+  await g.tap(670, 510);
+  await g.until('Battle:2-0-');
+  const chip = [960 + 310 + 110, 590] as const;
+  await (options.hasTouch ? g.tap(...chip) : g.hover(...chip));
+  await g.page.waitForTimeout(200);
+  await g.shot('tip');
+  check((await g.screen()) === 'Battle:2-0-0', '印を押しても、狙う敵は変わらない');
+  if (!options.hasTouch) {
+    await g.hover(CARD_X(2), CARD_Y);
+    await g.page.waitForTimeout(200);
+    await g.shot('tip_card');
+  }
+  g.done();
+  return `${name}：印の説明：成功`;
+}
+
+/** デバッグ画面の項目を一通り操作する */
+async function debugPanel(): Promise<string> {
+  const g = await openGame('debug', PC, false, '?debug=1');
+  const { page } = g;
+  const field = (n: string) => page.locator(`#debug [name="${n}"]`);
+  const press = (text: string) => page.locator('#debug button', { hasText: new RegExp(`^${text}$`) }).click();
+  const set = async (n: string, v: number) => {
+    await field(n).fill(`${v}`);
+    await field(n).press('Tab');
+  };
+  await page.locator('#debug-open').click();
+
+  await field('seed').fill('42');
+  await press('2周目');
+  await g.until('Battle:1-0-');
+  let r = (await g.run())!;
+  check(r.lap === 2 && r.seed === 42, '周とシードを選んで始める');
+
+  // 数値。キー入力がゲームに渡って装備を使わないことも見る
+  for (const [n, v] of [['winHeal', 3], ['repairCost', 1], ['repairBonus', 2], ['rank2', 3], ['rank3', 5], ['rageAfter', 8], ['fights', 4], ['heroHp', 60]] as const) await set(n, v);
+  await set('lap1_hp', 2);
+  await set('lap1_atk', 1.5);
+  await set('flame_atk', 9);
+  await set('flame_d', 2);
+  r = (await g.run())!;
+  check(!r.stats.uses, '入力欄の数字がゲームに渡らない');
+  const { tune } = r;
+  check(tune.winHeal === 3 && tune.repairCost === 1 && tune.repairBonus === 2 && tune.rank2 === 3 && tune.rank3 === 5 && tune.rageAfter === 8, '数値が今の狩りに効く');
+  check(tune.laps[1]!.hp === 2 && tune.laps[1]!.atk === 1.5 && tune.gear.flame.atk === 9, '倍率と装備の数値が効く');
+  // 日本語フォントのない環境でも、撮った画像で文字を読めるようにする
+  const font = readFileSync('node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-japanese-700-normal.woff2').toString('base64');
+  await page.addStyleTag({ content: `@font-face { font-family: shot; src: url(data:font/woff2;base64,${font}); } #debug, #debug * { font-family: sans-serif, shot !important; }` });
+  await page.evaluate(() => document.fonts.load('14px shot', '数値'));
+  await g.shot('tune');
+  await page.locator('#debug').evaluate((e) => (e.scrollTop = 0));
+  await g.shot('top');
+  await page.locator('#debug').evaluate((e) => (e.scrollTop = e.scrollHeight));
+  await g.shot('bottom');
+
+  await field('fight').selectOption('3');
+  await press('移る');
+  await g.until('Battle:3-0-');
+  await field('enemy').selectOption('dragon');
+  await press('今の敵を替える');
+  await page.waitForFunction(() => localStorage.getItem('plain-pot/run')!.includes('"k":"dragon","hp":78'), null, { timeout: 3000 });
+  await field('gear').selectOption('flame');
+  await press('足す');
+  r = (await g.run())!;
+  check(r.gear.at(-1)!.k === 'flame' && r.gear.at(-1)!.max === 2, '変えた耐久で装備が足される');
+  await set('d0', 0);
+  await set('max1', 7);
+  await set('hp', 12);
+  await set('mat_core', 5);
+  await field('mix3').check();
+  await field('core3').check();
+  r = (await g.run())!;
+  check(r.gear[0]!.d === 0 && r.gear[1]!.max === 7 && r.heroes[0]!.hp === 12 && r.mats.core === 5, '装備、体力、素材が変わる');
+  check(r.relics.join() === 'mix3,core3', 'レリックが付く');
+  await field('mix3').uncheck();
+  check((await g.run())!.relics.join() === 'core3', 'レリックが外れる');
+  const gears = r.gear.length;
+  await page.locator('#debug button', { hasText: /^消す$/ }).first().click();
+  check((await g.run())!.gear.length === gears - 1, '装備が消える');
+
+  await press('勝つ');
+  await g.until('Camp:3-');
+  await field('enemy').selectOption('slime+slime');
+  await press('次の敵を替える');
+  check((await g.run())!.path[3]!.join() === 'slime,slime', '次の敵が替わる');
+  await field('fight').selectOption('7');
+  await press('移る');
+  await g.until('Battle:7-');
+  await field('enemy').selectOption('dragon');
+  await press('今の敵を替える');
+  await press('勝つ');
+  await g.until('Result:');
+  await press('3周目');
+  await g.until('Battle:1-0-');
+  r = (await g.run())!;
+  check(r.lap === 3 && r.path.length === 4 && r.heroes[0]!.max === 60, '戦闘数と最大体力は次の狩りから効く');
+  await press('負ける');
+  await g.until('Final:');
+
+  const json = await field('json').inputValue();
+  check(JSON.parse(json).gear.flame.atk === 9 && !('repairs' in JSON.parse(json)), '変えた値だけが出る');
+  await press('値をコピー');
+  await page.locator('#debug .message', { hasText: 'コピー' }).waitFor();
+  await press('初期値に戻す');
+  check((await field('json').inputValue()) === '{}', '初期値に戻る');
+  await field('json').fill(json);
+  await press('欄の値を使う');
+  check((await field('json').inputValue()) === json, 'コピーした値を戻せる');
+  await field('json').fill('{');
+  await press('欄の値を使う');
+  await page.locator('#debug .message', { hasText: '読めない' }).waitFor();
+  await press('記録をすべて消す');
+  check((await g.progress()).plays > 0, '1回押しただけでは消えない');
+  await press('もう一度押すと実行');
+  await g.until('Title:');
+  check((await g.progress()).plays === 0, '記録が消える');
+  await press('閉じる');
+  check(!(await page.locator('#debug').isVisible()), '閉じる');
+  g.done();
+  return 'デバッグ画面：成功';
+}
+
+/** キーボードだけで狩りを始めて、1手進める。「最初から」は2回押し */
 async function keyboard(): Promise<string> {
-  const page = await open({ viewport: { width: 1280, height: 720 } });
-  const until = (want: string) =>
-    page.waitForFunction((w) => document.querySelector('canvas')?.dataset.screen?.startsWith(w), want, { timeout: 8000 });
-  await page.goto(url);
-  await until('Title:');
-  await page.keyboard.press('ArrowDown');
-  await page.waitForTimeout(100);
-  await page.screenshot({ path: join(out, 'key_focus.png') });
-  await page.keyboard.press('Enter');
-  await until('Battle:1-0-');
-  await page.keyboard.press('1');
-  await until('Battle:1-1-');
-  await page.keyboard.press('Escape');
-  await until('Title:');
-  return 'キーボード：成功';
+  const g = await openGame('key', { viewport: { width: 1280, height: 720 } }, false);
+  const key = (k: string) => g.page.keyboard.press(k);
+  await key('ArrowUp');
+  await g.page.waitForTimeout(100);
+  await g.shot('focus');
+  await key('Enter');
+  await g.until('Battle:1-0-');
+  await key('1');
+  await g.until('Battle:1-1-');
+  await key('Escape');
+  await g.until('Title:');
+  const before = (await g.run())!.seed;
+  await g.tap(1250, 510);
+  await g.page.waitForTimeout(200);
+  await g.shot('restart');
+  check((await g.run())!.seed === before, '1回押しただけでは、最初からにならない');
+  await g.tap(1250, 510);
+  await g.until('Battle:1-0-');
+  g.done();
+  return 'キーボードと「最初から」：成功';
 }
 
 async function portrait(): Promise<string> {
@@ -193,13 +522,40 @@ async function portrait(): Promise<string> {
   return '縦向きの案内：成功';
 }
 
-const results = await Promise.allSettled([
-  playThrough('pc', { viewport: { width: 1920, height: 1080 } }, true),
-  playThrough('phone', { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, false),
-  keyboard(),
-  portrait(),
-]);
+const all: Record<string, () => Promise<string>> = {
+  pc: () => oneHunt('pc', PC, true),
+  phone: () => oneHunt('phone', PHONE, false),
+  stew: () => wholeStew('stew', PHONE),
+  debug: debugPanel,
+  revive,
+  pc_furnace: () => furnace('pc_furnace', PC),
+  phone_furnace: () => furnace('phone_furnace', PHONE),
+  pc_chips: () => chips('pc_chips', PC),
+  phone_chips: () => chips('phone_chips', PHONE),
+  keyboard,
+  portrait,
+};
+const only = process.argv.slice(3);
+const queue = Object.entries(all).filter(([k]) => !only.length || only.includes(k));
+let failed = false;
+async function attempt(name: string, f: () => Promise<string>): Promise<void> {
+  try {
+    log(await f());
+  } catch (e) {
+    failed = true;
+    log(`${name} ${e}`);
+  }
+}
+// GPUなしの WebGL はCPUを使い切るので、先に1つだけで動かす。残りは長い物から6つずつ
+const alone = queue[0]?.[0] === 'pc' ? queue.splice(0, 1) : [];
+for (const [name, f] of alone) await attempt(name, f);
+await Promise.all(
+  Array.from({ length: 6 }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      await attempt(...next);
+    }
+  }),
+);
 await Promise.all(browsers.map((b) => b.close()));
 server.close();
-for (const r of results) console.log(r.status === 'fulfilled' ? r.value : `${r.reason}`);
-process.exitCode = results.every((r) => r.status === 'fulfilled') ? 0 : 1;
+process.exitCode = failed ? 1 : 0;

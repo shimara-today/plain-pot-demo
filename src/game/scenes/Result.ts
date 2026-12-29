@@ -17,6 +17,7 @@ export class Result extends BaseScene {
 
   protected draw(): void {
     const r = session.result!;
+    label(this, 60, 84, t.lapOf(r.lap), { display: true, size: 52, color: C.mut });
     label(this, W / 2, 110, r.win ? t.potWin : t.potLose, { display: true, size: 90, ox: 0.5, color: r.win ? C.ok : C.hot });
     label(this, W / 2, 216, r.win ? t.potWinNote : t.potLoseNote, { ox: 0.5, size: 44 });
     matRow(this, W / 2 - 230, 310, r.mats, 80);
@@ -26,7 +27,7 @@ export class Result extends BaseScene {
       const [name, text] = t.relic[r.relic.id];
       art(this, W / 2 - 450, 540, `relic_${r.relic.id}`, 200);
       relicKind(this, W / 2 - 300, 456, r.relic.series, r.relic.rank, C.hot);
-      label(this, W / 2 + 580, 456, r.isNew ? t.relicNew : t.relicOwned, { ox: 1, color: C.mut });
+      label(this, W / 2 + 580, 456, r.firstSeen ? t.relicFirst : r.isNew ? t.relicNew : t.relicOwned, { ox: 1, color: C.mut });
       label(this, W / 2 - 300, 540, name, { display: true, size: 64 });
       label(this, W / 2 - 300, 628, text, { size: 44 });
     } else label(this, W / 2, 540, t.potNothing, { ox: 0.5, size: 46 });
@@ -34,14 +35,18 @@ export class Result extends BaseScene {
     label(this, W / 2, 750, t.stats(r.stats), { ox: 0.5, color: C.mut });
     const y = 920;
     button(this, { id: 'title', x: W / 2 - 600, y, w: 460, h: 160, text: t.toTitle, onTap: () => this.back() });
-    button(this, {
-      id: 'again', x: W / 2, y, w: 660, h: 160, text: t.again, primary: true, size: 60,
-      onTap: () => {
-        session.begin();
-        this.scene.start('Battle');
-      },
-    });
-    const { owned, equipped } = session.progress;
-    button(this, { id: 'relics', x: W / 2 + 600, y, w: 460, h: 160, text: t.relicsButton(equipped.length), onTap: owned.length ? () => this.scene.start('Relics', { from: 'Result' }) : null });
+    if (r.last) button(this, { id: 'final', x: W / 2, y, w: 660, h: 160, text: t.toFinal, primary: true, size: 60, onTap: () => this.scene.start('Final') });
+    else {
+      button(this, {
+        id: 'again', x: W / 2, y, w: 660, h: 160, text: t.nextHunt(r.lap + 1), primary: true, size: 52,
+        onTap: () => {
+          session.begin();
+          this.scene.start('Battle');
+        },
+      });
+    }
+    const { codex, stew } = session.progress;
+    const text = session.owned.length ? t.relicsButton(stew.equipped.length) : t.codexButton(codex.length);
+    button(this, { id: 'relics', x: W / 2 + 600, y, w: 460, h: 160, text, onTap: codex.length ? () => this.scene.start('Relics', { from: 'Result' }) : null });
   }
 }

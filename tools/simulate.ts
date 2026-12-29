@@ -1,13 +1,18 @@
 /**
- * 自動プレイで勝率などを測る。
- * 使い方：npm run simulate -- [回数] [狩人の体力]
- * 普通の体力では勝率が100%に近く差が出ないので、体力を半分にした条件でも比べる。
+ * 自動プレイで勝率などを測る。狩り1回と、煮（3回の狩り）の通しの両方。
+ * 使い方：npm run simulate -- [回数] [変える数値のJSON]
+ * 例：npm run simulate -- 200 '{"fights":5,"gear":{"flame":{"atk":9}}}'
+ * JSON はデバッグ画面の「値をコピー」と同じ形。書かなかった項目は初期値になる。
  */
+import { availableParallelism } from 'node:os';
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { alive } from '../src/core/battle.ts';
-import { canRepair, gearFull, makeGear, repairCost } from '../src/core/camp.ts';
+import { canRepair, gearFull, newDurability, repairCost } from '../src/core/camp.ts';
 import { potMats, relicOf } from '../src/core/cauldron.ts';
-import { recipeOf, REPAIR_BONUS, type GearId } from '../src/core/data/gear.ts';
-import { HERO_HP } from '../src/core/data/levels.ts';
+import { recipeOf, type GearId } from '../src/core/data/gear.ts';
+import type { RelicId } from '../src/core/data/relics.ts';
+import { readTune } from '../src/core/data/tune.ts';
+import { emptyProgress, LAPS, settle } from '../src/core/progress.ts';
 import { act, newRun } from '../src/core/run.ts';
 import { MAT_IDS, type Action, type Run } from '../src/core/types.ts';
 
@@ -81,7 +86,7 @@ function campMove(r: Run, p: Policy): Action | null {
     for (const b of MAT_IDS) {
       const k = recipeOf(a, b);
       if (!k || a > b || !r.mats[a] || !r.mats[b]) continue;
-      const add = makeGear({ ...r }, k, true).max * val(k) - 2 * hold;
+      const add = newDurability(r, k, true) * val(k) - 2 * hold;
       if (!gearFull(r)) consider(add, { type: 'craft', a, b });
       else for (const g of r.gear) consider(add - g.d * val(g.k), { type: 'craft', a, b, replaceId: g.id });
     }
@@ -89,44 +94,125 @@ function campMove(r: Run, p: Policy): Action | null {
     for (const mat of MAT_IDS)
       for (const g of r.gear)
         if (canRepair(r, mat, g))
-          consider((g.max + REPAIR_BONUS - g.d) * val(g.k) - repairCost(r) * hold, { type: 'repair', mat, gearId: g.id });
+          consider((g.max + r.tune.repairBonus - g.d) * val(g.k) - repairCost(r) * hold, { type: 'repair', mat, gearId: g.id });
   return best;
 }
 
-function play(seed: number, p: Policy): Run {
-  const r = newRun(seed, []);
-  Object.assign(r.heroes[0]!, { hp: HP, max: HP });
-  while (r.phase !== 'pot') {
-    const a = r.phase === 'battle' ? search(r, p, 3)[1]! : (campMove(r, p) ?? { type: 'leaveCamp' });
-    if (!act(r, a)) throw new Error(`できない行動：${JSON.stringify(a)}`);
-  }
-  return r;
+/** 1回の狩りの結果 */
+interface Hunt {
+  win: boolean;
+  hp: number;
+  turns: number;
+  repair: number;
+  broke: number;
+  pot: number;
+  made: Record<'spike' | 'flame' | 'tonic', number>;
 }
 
-const N = Number(process.argv[2] ?? 1000);
-const HP = Number(process.argv[3] ?? HERO_HP);
-const policies: [string, Omit<Policy, 'hold'>][] = [
-  ['火力だけ、生成だけ', { guard: false, repair: false }],
-  ['火力だけ、修繕も', { guard: false, repair: true }],
-  ['守りも、生成だけ', { guard: true, repair: false }],
-  ['守りも、修繕も', { guard: true, repair: true }],
-];
-const avg = (runs: Run[], f: (r: Run) => number) => (runs.length ? runs.reduce((s, r) => s + f(r), 0) / runs.length : 0);
-const winRate = (runs: Run[]) => avg(runs, (r) => Number(r.win));
-const series = (n: number, from: number, p: Policy) => Array.from({ length: n }, (_, i) => play((from + i) * 7919 + 1, p));
+const tune = readTune(JSON.parse(process.argv[3] ?? '{}'));
 
-console.log(`体力${HP}、各${N}回\n`);
-console.log('| 打ち方 | 勝率 | 平均ターン | 修繕 | 生成 | 壊れた | 勝った時の残り体力 | 大釜の素材 |');
-console.log('|---|---|---|---|---|---|---|---|');
-for (const [name, base] of policies) {
-  // 素材の取っておき方は、本番とは別のシードで一番良いものを選ぶ
-  const hold = [0, 5, 10, 15]
-    .map((h) => ({ h, runs: series(Math.ceil(N / 4), 1e6, { ...base, hold: h }) }))
-    .map(({ h, runs }) => ({ h, s: winRate(runs) * 100 + avg(runs, (r) => r.heroes[0]!.hp) / 10 }))
-    .sort((a, b) => b.s - a.s)[0]!.h;
-  const runs = series(N, 0, { ...base, hold });
-  const f = (g: (r: Run) => number, list = runs) => avg(list, g).toFixed(1);
-  console.log(
-    `| ${name} | ${(winRate(runs) * 100).toFixed(1)}% | ${f((r) => r.stats.turns)} | ${f((r) => r.stats.repair)} | ${f((r) => r.stats.craft)} | ${f((r) => r.stats.broke)} | ${f((r) => r.heroes[0]!.hp, runs.filter((r) => r.win))} | ${f((r) => relicOf(potMats(r))?.count ?? 0)} |`,
+function play(seed: number, p: Policy, relics: readonly RelicId[], lap: number): [Run, Hunt] {
+  const r = newRun(seed, relics, tune, lap);
+  const made = { spike: 0, flame: 0, tonic: 0 };
+  while (r.phase !== 'pot') {
+    const a = r.phase === 'battle' ? search(r, p, 3)[1]! : (campMove(r, p) ?? { type: 'leaveCamp' });
+    const events = act(r, a);
+    if (!events) throw new Error(`できない行動：${JSON.stringify(a)}`);
+    for (const e of events) if (e.type === 'crafted') made[e.k as keyof typeof made]++;
+  }
+  const { turns, repair, broke } = r.stats;
+  return [r, { win: r.win, hp: r.heroes[0]!.hp, turns, repair, broke, pot: relicOf(potMats(r), tune)?.count ?? 0, made }];
+}
+
+/** 続けて laps 回狩る。レリックは手に入れた順に3つまで使う */
+function playStew(seed: number, p: Policy, laps: number): Hunt[] {
+  const progress = emptyProgress();
+  return Array.from({ length: laps }, (_, i) => {
+    const [run, hunt] = play(seed * LAPS + i, p, progress.stew.equipped, i + 1);
+    settle(progress, run);
+    return hunt;
+  });
+}
+
+interface Job {
+  policy: Policy;
+  from: number;
+  n: number;
+  laps: number;
+}
+
+if (!isMainThread) {
+  const { policy, from, n, laps } = workerData as Job;
+  parentPort!.postMessage(Array.from({ length: n }, (_, i) => playStew((from + i) * 7919 + 1, policy, laps)));
+} else await main();
+
+async function main(): Promise<void> {
+  const N = Number(process.argv[2] ?? 1000);
+  // 画面や他の作業のために、CPUの半分は空けておく
+  let free = Math.max(1, Math.floor(availableParallelism() / 2));
+  const waiting: (() => void)[] = [];
+  const work = async (job: Job): Promise<Hunt[][]> => {
+    if (free > 0) free--;
+    else await new Promise<void>((go) => waiting.push(go));
+    try {
+      return await new Promise((done, fail) => {
+        new Worker(new URL(import.meta.url), { workerData: job, argv: process.argv.slice(2) }).once('message', done).once('error', fail);
+      });
+    } finally {
+      const next = waiting.shift();
+      if (next) next();
+      else free++;
+    }
+  };
+  const many = async (policy: Policy, from: number, n: number, laps: number): Promise<Hunt[][]> => {
+    const size = 50;
+    const jobs = Array.from({ length: Math.ceil(n / size) }, (_, i) => work({ policy, from: from + i * size, n: Math.min(size, n - i * size), laps }));
+    return (await Promise.all(jobs)).flat();
+  };
+
+  const policies: [string, Omit<Policy, 'hold'>][] = [
+    ['火力だけ、生成だけ', { guard: false, repair: false }],
+    ['火力だけ、修繕も', { guard: false, repair: true }],
+    ['守りも、生成だけ', { guard: true, repair: false }],
+    ['守りも、修繕も', { guard: true, repair: true }],
+  ];
+  const avg = (list: Hunt[], f: (h: Hunt) => number) => (list.length ? list.reduce((s, h) => s + f(h), 0) / list.length : 0);
+  const rate = (list: Hunt[]) => avg(list, (h) => Number(h.win));
+  const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
+
+  const rows = await Promise.all(
+    policies.map(async ([name, base]) => {
+      // 素材の取っておき方は、本番とは別のシードで、1周目の勝率が一番良いものを選ぶ
+      const tried = await Promise.all(
+        [0, 5, 10, 15].map(async (hold) => {
+          const hunts = (await many({ ...base, hold }, 1e6, Math.ceil(N / 4), 1)).flat();
+          return { hold, s: rate(hunts) * 100 + avg(hunts, (h) => h.hp) / 10 };
+        }),
+      );
+      const { hold } = tried.sort((a, b) => b.s - a.s)[0]!;
+      return { name, hold, stews: await many({ ...base, hold }, 0, N, LAPS) };
+    }),
   );
+
+  console.log(`各${N}煮。変えた数値：${process.argv[3] ?? 'なし'}\n`);
+  console.log('1周目（レリックなし）\n');
+  console.log('| 打ち方 | 勝率 | 平均ターン | 修繕 | 棘の盾 | 炎の剣 | 癒しの壺 | 壊れた | 勝った時の残り体力 | 大釜の素材 |');
+  console.log('|---|---|---|---|---|---|---|---|---|---|');
+  for (const { name, stews } of rows) {
+    const first = stews.map((s) => s[0]!);
+    const f = (g: (h: Hunt) => number, list = first) => avg(list, g).toFixed(1);
+    const made = (['spike', 'flame', 'tonic'] as const).map((k) => f((h) => h.made[k])).join(' | ');
+    console.log(
+      `| ${name} | ${pct(rate(first))} | ${f((h) => h.turns)} | ${f((h) => h.repair)} | ${made} | ${f((h) => h.broke)} | ${f((h) => h.hp, first.filter((h) => h.win))} | ${f((h) => h.pot)} |`,
+    );
+  }
+  console.log('\n煮の通し\n');
+  console.log('| 打ち方 | 1周目 | 2周目 | 3周目 | 3連勝 | 平均ターンの合計 |');
+  console.log('|---|---|---|---|---|---|');
+  for (const { name, stews } of rows) {
+    const laps = Array.from({ length: LAPS }, (_, i) => pct(rate(stews.map((s) => s[i]!)))).join(' | ');
+    const all = stews.filter((s) => s.every((h) => h.win)).length / N;
+    const turns = stews.reduce((s, x) => s + x.reduce((t, h) => t + h.turns, 0), 0) / N;
+    console.log(`| ${name} | ${laps} | ${pct(all)} | ${turns.toFixed(0)} |`);
+  }
 }

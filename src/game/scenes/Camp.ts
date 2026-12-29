@@ -1,7 +1,7 @@
-import { canRepair, gearFull, repairCost } from '../../core/camp.ts';
+import { canRepair, gearFull, newDurability, repairCost } from '../../core/camp.ts';
 import { relicOf } from '../../core/cauldron.ts';
 import { recipeOf } from '../../core/data/gear.ts';
-import { MAT_IDS, type MatId, type Run } from '../../core/types.ts';
+import { MAT_IDS, type Gear, type MatId, type Run } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, label } from '../theme.ts';
@@ -14,6 +14,8 @@ export class Camp extends BaseScene {
   private run!: Run;
   /** 小釜に入れた素材（まだ使っていない） */
   private picked: MatId[] = [];
+  /** 編集する装備 */
+  private chosen = 0;
 
   constructor() {
     super('Camp');
@@ -22,6 +24,7 @@ export class Camp extends BaseScene {
   override create(): void {
     this.run = session.run!;
     this.picked = [];
+    this.chosen = 0;
     super.create();
   }
 
@@ -35,43 +38,46 @@ export class Camp extends BaseScene {
     const swap = !!made && gearFull(run);
     const left = { ...run.mats };
     for (const k of picked) left[k]--;
+    const chosen = picked.length ? undefined : run.gear.find((g) => g.id === this.chosen);
 
     const hero = run.heroes[0]!;
     label(this, PAD, 84, t.camp, { display: true, size: 64 });
     label(this, PAD + 210, 86, t.hp(hero.hp, hero.max), { size: 46 });
-    new HpBar(this, PAD + 520, 88, 360, hero.hp, hero.max, C.ok);
+    new HpBar(this, PAD + 520, 88, 180, hero.hp, hero.max, C.ok);
     if (run.loot.length) {
-      label(this, 970, 86, t.loot, { color: C.mut });
-      matTokens(this, 1290, 86, run.loot, run.loot.length > 5 ? 38 : 50);
+      label(this, 1010, 86, t.loot, { color: C.mut });
+      matTokens(this, 1104, 86, run.loot, run.loot.length > 5 ? 44 : 50);
     }
+    this.relicStrip(760, 84, run.relics);
+    this.helpButton(1530, 84, () => this.openHelp(t.helpCamp(repairCost(run), run.tune.repairBonus)));
     this.backButton(t.toTitle);
 
     // 小釜
     panel(this, PAD, 170, 1080, 530);
-    label(this, PAD + 40, 216, repairCost(run) === 1 ? t.campRule1 : t.campRule, { color: C.mut });
     [0, 1].forEach((i) => {
       const k = picked[i];
-      const slot = new Tile(this, { id: `slot${i}`, x: PAD + 130 + i * 190, y: 356, w: 150, h: 150, color: C.deep, onTap: k ? () => this.unpick(i) : null });
+      const slot = new Tile(this, { id: `slot${i}`, x: PAD + 130 + i * 190, y: 345, w: 150, h: 150, color: C.deep, onTap: k ? () => this.unpick(i) : null });
       if (k) slot.add(art(this, 0, 0, `mat_${k}`, 116));
     });
     const x = PAD + 440;
-    if (made && !swap) {
+    const about = made && [...effectLines(made, run.tune), t.durability(newDurability(run, made, true), newDurability(run, made, true))].join('　');
+    if (chosen) this.drawEditor(x, chosen);
+    else if (made && swap) {
+      art(this, x + 60, 270, `gear_${made}`, 120);
+      label(this, x + 144, 238, t.gear[made], { size: 50 });
+      label(this, x + 144, 304, about!, { color: C.mut });
+      label(this, x, 426, t.campReplace, { size: 44, color: C.ok });
+    } else if (made) {
       button(this, { id: 'make', x: x + 300, y: 330, w: 600, h: 130, text: t.campMake(t.gear[made]), primary: true, size: 52, onTap: () => this.brew() });
-      label(this, x + 300, 426, effectLines(made).join('　'), { ox: 0.5, color: C.mut });
+      label(this, x + 300, 436, about!, { ox: 0.5, color: C.mut });
     } else {
-      const text = made
-        ? t.campReplace(t.gear[made])
-        : !a
-          ? t.campEmpty
-          : canFix
-            ? fixable.length
-              ? t.campRepair
-              : t.campCannotRepair
-            : t.campMore;
-      label(this, x, 356, text, { size: 44, wrap: 600, color: fixable.length || made ? C.ok : C.ink });
+      const text = !a ? t.campEmpty : !canFix ? t.campMore : fixable.length ? t.campRepair : t.campCannotRepair;
+      label(this, x, 345, text, { size: 44, wrap: 600, color: fixable.length ? C.ok : C.ink });
     }
     MAT_IDS.forEach((k, i) => {
-      const on = left[k] > 0 && picked.length < 2;
+      // 素材1つで直せる時は、同じ素材をもう1つ入れても意味がない
+      const spare = repairCost(run) === 1 && picked[0] === k;
+      const on = left[k] > 0 && picked.length < 2 && !spare;
       const tile = new Tile(this, { id: `mat_${k}`, x: PAD + 200 + i * 340, y: 590, w: 310, h: 150, onTap: on ? () => this.pick(k) : null });
       tile.add([art(this, -70, 0, `mat_${k}`, 100), label(this, 20, 0, `×${left[k]}`, { size: 60 })]);
       tile.setAlpha(on ? 1 : 0.45);
@@ -82,7 +88,7 @@ export class Camp extends BaseScene {
     const rw = W - PAD - rx;
     panel(this, rx, 170, rw, 330, C.deep);
     label(this, rx + 36, 216, picked.length ? t.forecastAfter : t.forecast, { color: C.mut });
-    const f = relicOf(left);
+    const f = relicOf(left, run.tune);
     if (f) {
       const [name, text] = t.relic[f.id];
       art(this, rx + 90, 308, `relic_${f.id}`, 110);
@@ -92,11 +98,12 @@ export class Camp extends BaseScene {
     } else label(this, rx + rw / 2, 340, t.forecastNone, { ox: 0.5, size: 46 });
 
     panel(this, rx, 520, rw, 180);
-    label(this, rx + 36, 610, t.next, { color: C.mut });
+    label(this, rx + 36, 580, t.next, { color: C.mut });
+    label(this, rx + 36, 640, t.nextFight(run.fight + 1, run.path.length), { color: C.mut });
     const next = run.path[run.fight]!;
     next.forEach((k, i) => {
-      const w = (rw - 200) / next.length;
-      const cx = rx + 190 + w * (i + 0.5);
+      const w = (rw - 230) / next.length;
+      const cx = rx + 220 + w * (i + 0.5);
       art(this, cx, 582, `enemy_${k}`, 84);
       label(this, cx, 660, t.enemy[k], { ox: 0.5 });
     });
@@ -105,17 +112,51 @@ export class Camp extends BaseScene {
     for (let i = 0; i < 6; i++) {
       const g = run.gear[i] ?? null;
       const fix = !!g && fixable.includes(g);
-      const tap = !g ? null : fix ? () => this.fix(g.id) : swap ? () => this.brew(g.id) : null;
-      gearCard(this, { id: `gear${i}`, i, g, ring: tap ? C.ok : undefined, dim: !!picked.length && !tap && (canFix || swap), onTap: tap });
+      const tap = !g ? null : fix ? () => this.fix(g.id) : swap ? () => this.brew(g.id) : picked.length ? null : () => this.choose(g.id);
+      gearCard(this, { tune: run.tune, id: `gear${i}`, i, g, ring: g && g === chosen ? C.hot : tap && picked.length ? C.ok : undefined, dim: !!picked.length && !tap && (canFix || swap), onTap: tap });
     }
     button(this, { id: 'leave', x: W - 164, y: 1080 - 24 - 165, w: 248, h: 330, text: t.leave, primary: true, size: 48, onTap: () => this.leave() });
   }
 
+  /** 選んだ装備の効果と、並べ替え、捨てる */
+  private drawEditor(x: number, g: Gear): void {
+    const { run } = this;
+    const i = run.gear.indexOf(g);
+    label(this, x, 222, t.gear[g.k], { size: 50 });
+    label(this, x, 288, [...effectLines(g.k, run.tune), g.d > 0 ? t.durability(g.d, g.max) : t.broken].join('　'), { color: C.mut });
+    const move = (by: -1 | 1) => () => {
+      session.act({ type: 'moveGear', gearId: g.id, by });
+      this.disarm();
+      this.redraw();
+    };
+    const b = { y: 410, w: 186, h: 130 };
+    button(this, { ...b, id: 'left', x: x + 93, text: t.left, onTap: i > 0 ? move(-1) : null });
+    button(this, { ...b, id: 'right', x: x + 297, text: t.right, onTap: i < run.gear.length - 1 ? move(1) : null });
+    this.confirmButton({
+      ...b, id: 'discard', x: x + 501, text: t.discard, sure: t.discardSure,
+      onTap: () => {
+        session.act({ type: 'discard', gearId: g.id });
+        this.choose(0);
+      },
+    });
+  }
+
   protected override mark(): string {
-    return `${this.run.fight}-${this.run.stats.repair}-${this.run.stats.craft}-${this.picked.join('+')}`;
+    const { fight, stats, gear } = this.run;
+    const at = gear.findIndex((g) => g.id === this.chosen);
+    return `${fight}-${stats.repair}-${stats.craft}-${this.picked.join('+')}${at < 0 ? '' : `@${at}/${gear.length}`}`;
+  }
+
+  /** もう一度押すと、選ぶのをやめる */
+  private choose(id: number): void {
+    this.chosen = id === this.chosen ? 0 : id;
+    this.disarm();
+    this.redraw();
   }
 
   private pick(k: MatId): void {
+    this.chosen = 0;
+    this.disarm();
     this.picked.push(k);
     this.redraw();
   }

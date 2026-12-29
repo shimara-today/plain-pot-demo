@@ -2,12 +2,16 @@ import { startBattle } from '../src/core/battle.ts';
 import type { EnemyId } from '../src/core/data/enemies.ts';
 import type { GearId } from '../src/core/data/gear.ts';
 import type { RelicId } from '../src/core/data/relics.ts';
+import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
 import { act, newRun } from '../src/core/run.ts';
 import type { GameEvent, Mats, Run } from '../src/core/types.ts';
 
+/** 倍率なし、5戦、勝つと体力+6。ルールの計算を確かめやすい値 */
+export const PLAIN: Tune = { ...DEFAULT_TUNE, fights: 5, winHeal: 6, laps: DEFAULT_TUNE.laps.map(() => ({ hp: 1, atk: 1 })) };
+
 /** 決まった敵と、決まった行動の位置で始まる戦闘 */
 export function battle(foes: [EnemyId, number][], relics: RelicId[] = []): Run {
-  const run = newRun(1, relics);
+  const run = newRun(1, relics, PLAIN);
   run.fight = 0;
   startBattle(run, foes.map(([k]) => k));
   foes.forEach(([, step], i) => (run.battle!.enemies[i]!.step = step));
@@ -15,7 +19,7 @@ export function battle(foes: [EnemyId, number][], relics: RelicId[] = []): Run {
 }
 
 export function camp(mats: Partial<Mats>, relics: RelicId[] = []): Run {
-  const run = newRun(1, relics);
+  const run = newRun(1, relics, PLAIN);
   run.phase = 'camp';
   run.mats = { fang: 0, hide: 0, core: 0, ...mats };
   return run;

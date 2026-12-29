@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { potMats, relicOf } from '../src/core/cauldron.ts';
 import { RELIC_IDS } from '../src/core/data/relics.ts';
-import { emptyProgress, settle, toggleRelic } from '../src/core/progress.ts';
+import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
+import { emptyProgress, emptyStew, gainRelic, lapOf, settle, stewDone, toggleRelic } from '../src/core/progress.ts';
 import { act, newRun } from '../src/core/run.ts';
 import { camp, give } from './helpers.ts';
 
@@ -61,26 +62,83 @@ describe('大釜', () => {
     [5, 1, 1, 'fang3'],
     [3, 3, 3, 'mix3'],
   ])('牙%i 皮%i 核%i → %s', (fang, hide, core, id) => {
-    expect(relicOf({ fang, hide, core })?.id).toBe(id);
+    expect(relicOf({ fang, hide, core }, DEFAULT_TUNE)?.id).toBe(id);
   });
 
   test('負けると種類ごとに半分（切り上げ）。素材がなければ何も出ない', () => {
     const r = camp({ fang: 3, core: 1 });
     expect(potMats(r)).toEqual({ fang: 2, hide: 0, core: 1 });
-    expect(relicOf(camp({}).mats)).toBeNull();
+    expect(relicOf(camp({}).mats, DEFAULT_TUNE)).toBeNull();
   });
 
   test('新しいレリックは枠が空いていれば装備する。4つ目は装備できない', () => {
     const p = emptyProgress();
-    // 負けた狩りなので、核9個は半分の5個になり★2
-    for (const mats of [{ fang: 1 }, { hide: 1 }, { core: 1 }, { core: 9 }]) settle(p, camp(mats));
-    expect(p.owned).toEqual(['fang1', 'hide1', 'core1', 'core2']);
-    expect(p.equipped).toEqual(['fang1', 'hide1', 'core1']);
-    expect(settle(p, camp({ fang: 1 })).isNew).toBe(false);
-    expect(toggleRelic(p, 'core2')).toBe(false);
-    expect(toggleRelic(p, 'hide1')).toBe(true);
-    expect(toggleRelic(p, 'core2')).toBe(true);
-    expect(toggleRelic(p, 'mix3')).toBe(false);
+    for (const id of ['fang1', 'hide1', 'core1', 'core2'] as const) gainRelic(p, id);
+    const s = p.stew;
+    expect(s.owned).toEqual(['fang1', 'hide1', 'core1', 'core2']);
+    expect(s.equipped).toEqual(['fang1', 'hide1', 'core1']);
+    expect(toggleRelic(s, 'core2')).toBe(false);
+    expect(toggleRelic(s, 'hide1')).toBe(true);
+    expect(toggleRelic(s, 'core2')).toBe(true);
+    expect(toggleRelic(s, 'mix3')).toBe(false);
+  });
+});
+
+describe('煮', () => {
+  const won = (mats: Parameters<typeof camp>[0]) => Object.assign(camp(mats), { win: true });
+
+  test('負けても次の周へ進み、半分の素材でレリックができる', () => {
+    const p = emptyProgress();
+    // 核9個は半分の5個になり★2
+    expect(settle(p, camp({ core: 9 }))).toMatchObject({ win: false, lap: 1, last: false, isNew: true, firstSeen: true, relic: { id: 'core2' } });
+    expect([lapOf(p.stew), stewDone(p.stew)]).toEqual([2, false]);
+    expect(settle(p, camp({ core: 9 }))).toMatchObject({ lap: 2, isNew: false, firstSeen: false });
+    expect(p.stew.owned).toEqual(['core2']);
+  });
+
+  test('3周目に負けたら何も作らずに終わる', () => {
+    const p = emptyProgress();
+    settle(p, won({ fang: 1 }));
+    settle(p, won({ hide: 1 }));
+    expect(settle(p, camp({ core: 9 }))).toMatchObject({ lap: 3, last: true, relic: null });
+    expect(stewDone(p.stew)).toBe(true);
+    expect(p.codex).toEqual(['fang1', 'hide1']);
+    expect(p.stew.hunts.map((h) => h.win)).toEqual([true, true, false]);
+  });
+
+  test('3周目に勝ったレリックも図鑑に載る。新しい煮では図鑑だけが残る', () => {
+    const p = emptyProgress();
+    for (const m of [{ fang: 1 }, { hide: 1 }, { core: 1 }]) settle(p, won(m));
+    p.stew = emptyStew();
+    expect(p.codex).toEqual(['fang1', 'hide1', 'core1']);
+    expect([lapOf(p.stew), p.stew.owned, p.plays, p.wins]).toEqual([1, [], 3, 3]);
+    expect(settle(p, won({ fang: 1 }))).toMatchObject({ isNew: true, firstSeen: false });
+  });
+});
+
+describe('装備の編集', () => {
+  test('捨てると枠が空き、素材は増えない', () => {
+    const r = camp({});
+    const id = r.gear[1]!.id;
+    expect(act(r, { type: 'discard', gearId: id })).toEqual([{ type: 'discarded', gearId: id }]);
+    expect(r.gear.map((g) => g.k)).toEqual(['sword', 'shield', 'wand']);
+    expect(r.mats).toEqual({ fang: 0, hide: 0, core: 0 });
+    expect(act(r, { type: 'discard', gearId: id })).toBeNull();
+  });
+
+  test('隣と入れ替える。端より先へは動かせない', () => {
+    const r = camp({});
+    const id = r.gear[3]!.id;
+    expect(act(r, { type: 'moveGear', gearId: id, by: 1 })).toBeNull();
+    act(r, { type: 'moveGear', gearId: id, by: -1 });
+    expect(r.gear.map((g) => g.k)).toEqual(['sword', 'sword', 'wand', 'shield']);
+    expect(act(r, { type: 'moveGear', gearId: r.gear[0]!.id, by: -1 })).toBeNull();
+  });
+
+  test('戦闘中は編集できない', () => {
+    const r = newRun(1, []);
+    expect(act(r, { type: 'discard', gearId: 1 })).toBeNull();
+    expect(act(r, { type: 'moveGear', gearId: 1, by: 1 })).toBeNull();
   });
 });
 

@@ -4,6 +4,7 @@ import type { Enemy } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
 import { C, box, label } from '../theme.ts';
 import { art } from './art.ts';
+import { Chip } from './Chip.ts';
 import { Tile } from './Tile.ts';
 import { HpBar } from './widgets.ts';
 
@@ -15,7 +16,8 @@ export class EnemyView {
   readonly body: Phaser.GameObjects.Container | Phaser.GameObjects.Image;
   private readonly bar: HpBar;
   private readonly hpText: Phaser.GameObjects.Text;
-  private readonly status: Phaser.GameObjects.Text;
+  private readonly guard: Chip;
+  private readonly weak: Chip;
   private readonly max: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number, e: Enemy, intent: Intent, targeted: boolean, onTap: () => void) {
@@ -34,8 +36,9 @@ export class EnemyView {
     this.body = art(scene, 0, -44, `enemy_${e.k}`, 190);
     this.bar = new HpBar(scene, -220, 150, 440, e.hp, e.max, C.hot);
     this.hpText = label(scene, 220, 104, `${e.hp}/${e.max}`, { ox: 1 });
-    this.status = label(scene, 0, 200, '', { ox: 0.5, color: C.block });
-    this.tile.add([this.body, label(scene, -220, 104, t.enemy[e.k], { size: 44 }), this.hpText, this.bar, this.status]);
+    this.guard = new Chip(scene, -110, 200, 'block');
+    this.weak = new Chip(scene, 110, 200, 'weak');
+    this.tile.add([this.body, label(scene, -220, 104, t.enemy[e.k], { size: 44 }), this.hpText, this.bar, this.guard, this.weak]);
     this.setStatus(e.guard, e.weak);
     if (live) {
       const text = intent.t === 'attack' ? t.attack(intent.v) : intent.t === 'guard' ? t.guard(intent.v) : t.charge;
@@ -50,6 +53,7 @@ export class EnemyView {
   }
 
   setStatus(guard: number, weak: number): void {
-    this.status.setText([guard && t.block(guard), weak && t.weakened(weak)].filter(Boolean).join('　'));
+    this.guard.show(guard);
+    this.weak.show(weak);
   }
 }
