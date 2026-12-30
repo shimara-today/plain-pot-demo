@@ -3,14 +3,14 @@ import { craft, discard, makeGear, mix, moveGear, reforge, repair } from './camp
 import { isExtra, STEWS } from './data/extra.ts';
 import { baseOf } from './data/gear.ts';
 import { LEVELS, stages } from './data/levels.ts';
-import { countOf, type RelicId } from './data/relics.ts';
+import { countOf, relicValue, type RelicId } from './data/relics.ts';
 import { WEAK_FOES } from './data/road.ts';
 import type { StyleId } from './data/styles.ts';
 import { DEFAULT_TUNE, type Tune } from './data/tune.ts';
 import { pick } from './rng.ts';
 import { chooseEvent, chooseRoad } from './road.ts';
 import { rollRoads } from './roll.ts';
-import { maxHp, slotsOf, startGear } from './style.ts';
+import { maxHp, slotsOf, startGear, startHp } from './style.ts';
 import type { Action, GameEvent, Gear, Run } from './types.ts';
 
 /** 煮を始める時の、前の煮から持ってくる物 */
@@ -50,15 +50,21 @@ export function newRun(seed: number, relics: readonly RelicId[], tune: Tune = DE
     stats: { repair: 0, craft: 0, reforge: 0, turns: 0, broke: 0, uses: 0 },
   };
   const max = maxHp(tune, style, relics);
-  const hp = Math.max(1, max - (start.missing ?? 0));
+  const hp = startHp(max, start.missing ?? 0);
   run.heroes.push({ hp, max, block: 0, thorns: 0, weak: 0 });
   if (isExtra(stew)) gearExtra(run, start.carried ?? []);
   else {
-    for (const k of startGear(style)) run.gear.push(makeGear(run, k, false));
+    // ごった煮：最初の装備の耐久が増える。追い煮では、全部の装備に足す（gearExtra）
+    const mix1 = countOf(run.relics, 'mix1');
+    for (const k of startGear(style)) {
+      const g = makeGear(run, k, false);
+      g.d = g.max = g.max + mix1;
+      run.gear.push(g);
+    }
     for (const g of start.carried ?? []) if (run.gear.length < slotsOf(tune, style)) run.gear.push({ ...g, id: ++run.nextId });
   }
   const bag = countOf(relics, 'hide2');
-  run.mats = { fang: bag, hide: bag, core: bag + 2 * countOf(relics, 'core1') };
+  run.mats = { fang: bag, hide: bag, core: bag + relicValue('core1', countOf(relics, 'core1')) };
 
   if (!isExtra(stew)) {
     run.path = stages(tune.fights).map((i) => [...pick(run, LEVELS[i]!)]);

@@ -12,6 +12,9 @@ export const EVENT_IDS: readonly EventId[] = ['peddler', 'spring', 'forge', 'odd
 
 export type EventOption = 'fang' | 'hide' | 'core' | 'drink' | 'gather' | 'hammer' | 'taste' | 'pass';
 
+/** 行商で、上質な素材1つに替える素材の数 */
+export const PEDDLER_COST = 2;
+
 /** 出来事ごとの、選べること */
 export const EVENTS: Record<EventId, readonly EventOption[]> = {
   peddler: ['fang', 'hide', 'core', 'pass'],

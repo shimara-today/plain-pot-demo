@@ -5,7 +5,7 @@ import { RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
 import { emptyProgress, emptyCourse, type StewRecord, type Progress, type Course } from '../core/progress.ts';
-import type { Gear, Run } from '../core/types.ts';
+import { PLUS_KEYS, type Gear, type Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、煮物は残す */
 export const RUN_VERSION = 4;
@@ -29,13 +29,12 @@ export interface SaveStore {
 }
 
 const count = (v: unknown): number => (Number.isInteger(v) && (v as number) >= 0 ? (v as number) : 0);
-const relicList = (v: unknown): RelicId[] =>
-  Array.isArray(v) ? [...new Set(v)].filter((x): x is RelicId => RELIC_IDS.includes(x)) : [];
+/** 知らない名前と重なりを除く */
+const idList = <T extends string>(ids: readonly T[], v: unknown): T[] =>
+  Array.isArray(v) ? [...new Set(v)].filter((x): x is T => ids.includes(x)) : [];
+const relicList = (v: unknown): RelicId[] => idList(RELIC_IDS, v);
+const styleList = (v: unknown): StyleId[] => idList(STYLE_IDS, v);
 
-const styleList = (v: unknown): StyleId[] =>
-  Array.isArray(v) ? [...new Set(v)].filter((x): x is StyleId => STYLE_IDS.includes(x)) : [];
-
-const PLUS_KEYS = ['atk', 'all', 'block', 'heal', 'thorns'];
 const goodGear = (g: Gear): boolean =>
   !!g &&
   GEAR_IDS.includes(g.k) &&
@@ -43,7 +42,7 @@ const goodGear = (g: Gear): boolean =>
   [g.id, g.d, g.max, g.up, g.lv].every(Number.isInteger) &&
   g.d >= 0 &&
   g.d <= g.max &&
-  Object.entries(g.plus ?? {}).every(([k, v]) => PLUS_KEYS.includes(k) && Number.isFinite(v));
+  Object.entries(g.plus ?? {}).every(([k, v]) => (PLUS_KEYS as readonly string[]).includes(k) && Number.isFinite(v));
 
 const goodRoad = (r: Road): boolean =>
   'foes' in r ? r.foes.length > 0 && r.foes.every((f) => f.k in ENEMIES) : EVENT_IDS.includes(r.event);

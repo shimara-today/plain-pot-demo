@@ -1,10 +1,10 @@
 /** 流儀で変わる値。戦い、小釜、画面の表示は、必ずここを通す */
 import { isExtra, STEWS } from './data/extra.ts';
 import { GEAR_SLOTS, START_GEAR, type GearId } from './data/gear.ts';
-import { countOf, type RelicId } from './data/relics.ts';
+import { countOf, relicValue, type RelicId } from './data/relics.ts';
 import { STYLE_GEAR, type StyleId } from './data/styles.ts';
 import type { GearNumbers, Tune } from './data/tune.ts';
-import type { Gear, PlusKey } from './types.ts';
+import { PLUS_KEYS, type Gear } from './types.ts';
 
 export function gearNumbers(tune: Tune, style: StyleId | null, k: GearId): GearNumbers {
   const n = { ...tune.gear[k] };
@@ -21,7 +21,7 @@ export const lvOf = (stew: number, gear: Pick<Gear, 'lv'> | null): number => (!i
 export function statsOf(tune: Tune, style: StyleId | null, stew: number, gear: Pick<Gear, 'k' | 'lv' | 'plus'> | null): GearNumbers {
   const n = gearNumbers(tune, style, gear?.k ?? 'fist');
   const rate = 100 + lvOf(stew, gear) * tune.extra.lvRate;
-  for (const key of ['atk', 'all', 'block', 'heal', 'thorns'] satisfies PlusKey[]) {
+  for (const key of PLUS_KEYS) {
     n[key] = Math.round((n[key] * rate) / 100) + (gear?.plus?.[key] ?? 0);
   }
   return n;
@@ -37,7 +37,10 @@ export const startThorns = (tune: Tune, style: StyleId | null): number => (style
 export const forgeBonus = (tune: Tune, style: StyleId | null): number => (style === 'smith' ? tune.style.smithBonus : 0);
 
 export function maxHp(tune: Tune, style: StyleId | null, relics: readonly RelicId[]): number {
-  const relic = 6 * countOf(relics, 'hide1');
+  const relic = relicValue('hide1', countOf(relics, 'hide1'));
   const cost = style === 'blood' ? tune.style.bloodHpDown : 0;
   return Math.max(1, tune.heroHp + relic - cost);
 }
+
+/** 煮を始める時の体力 */
+export const startHp = (max: number, missing: number): number => Math.max(1, max - missing);

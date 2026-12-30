@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { isExtra } from '../../core/data/extra.ts';
 import { RANKS, RELIC_SLOTS, SERIES, type RelicId } from '../../core/data/relics.ts';
+import { stackOf } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, box, css, label } from '../theme.ts';
@@ -59,8 +60,8 @@ export class Relics extends BaseScene {
         }
         // 追い煮に入ったら、重ねた後の効果を出す
         const count = have ? (progress.course.counts[id] ?? 1) : 1;
-        const extra = have && isExtra(session.stew);
-        const [name, text] = [t(`relic.${id}`), relicAbout(id, extra ? count : 1, extra)];
+        const stack = have ? stackOf(progress.course, id, session.stew) : 1;
+        const [name, text] = [t(`relic.${id}`), relicAbout(id, stack, have && isExtra(session.stew))];
         tile.add([
           art(this, w / 2 - 60, -84, `relic_${id}`, 80),
           label(this, -w / 2 + 24, -32, name, { size: 46 }),

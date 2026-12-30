@@ -4,10 +4,9 @@ import { RELIC_SLOTS, type RelicId } from './data/relics.ts';
 import { STYLE_IDS, STYLE_OFFER, type StyleId } from './data/styles.ts';
 import type { Tune } from './data/tune.ts';
 import { rnd } from './rng.ts';
+import type { Start } from './run.ts';
 import { slotsOf, startGear } from './style.ts';
 import { MAT_IDS, type Gear, type Mats, type Run, type Stats } from './types.ts';
-
-export { STEWS };
 
 /** 終わった煮1回分の記録 */
 export interface StewRecord {
@@ -79,9 +78,13 @@ export function endCourse(c: Course): boolean {
   return true;
 }
 
-/** その煮に持っていく煮物。重ねた数が効くのは追い煮だけ */
-export const relicsFor = (c: Course, stew: number): RelicId[] =>
-  isExtra(stew) ? c.equipped.flatMap((id) => Array<RelicId>(c.counts[id] ?? 1).fill(id)) : [...c.equipped];
+/** その煮で効く、煮物の重ねの数。重ねが効くのは追い煮だけ */
+export const stackOf = (c: Course, id: RelicId, stew: number): number => (isExtra(stew) ? (c.counts[id] ?? 1) : 1);
+/** その煮に持っていく煮物 */
+export const relicsFor = (c: Course, stew: number): RelicId[] => c.equipped.flatMap((id) => Array<RelicId>(stackOf(c, id, stew)).fill(id));
+
+/** 3煮目以降に負けた煮は、大釜を通らず、煮物を作らない */
+export const skipsPot = (stew: number, win: boolean): boolean => stew >= STEWS && !win;
 
 /** 流儀の候補を出す。同じシードなら同じ */
 export function offerStyles(seed: number): StyleId[] {
@@ -118,7 +121,7 @@ export function settle(p: Progress, run: Run, chosen?: Mats): StewResult {
   const stew = stewNo(course);
   const last = stew >= STEWS;
   const mats = chosenMats(run, chosen);
-  const relic = last && !run.win ? null : relicOf(mats, run.tune);
+  const relic = skipsPot(stew, run.win) ? null : relicOf(mats, run.tune);
   const isNew = !!relic && !course.owned.includes(relic.id);
   const firstSeen = !!relic && !p.codex.includes(relic.id);
   p.plays++;
@@ -148,6 +151,13 @@ export function carryCount(c: Course, tune: Tune): number {
 export function carried(c: Course, tune: Tune, ids: readonly number[]): Gear[] {
   return c.chest.filter((g) => ids.includes(g.id)).slice(0, carryCount(c, tune));
 }
+
+/** 次の煮を始める時に、前の煮から持ってくる物。ids は、引き継ぎで選んだ装備の番号。追い煮へは全部持っていく */
+export const startOf = (c: Course, tune: Tune, ids: readonly number[] = []): Start => ({
+  style: c.style,
+  missing: missingAfterRest(c.lost, tune),
+  carried: isExtra(stewNo(c)) ? c.chest : carried(c, tune, ids),
+});
 
 /** 煮物を付け外しする。変えられなければ false */
 export function toggleRelic(c: Course, id: RelicId): boolean {

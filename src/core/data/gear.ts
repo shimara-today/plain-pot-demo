@@ -1,4 +1,4 @@
-import type { MatId } from '../types.ts';
+import { pairKey, type MatId } from '../types.ts';
 
 /** 作成できる装備と、最初の装備 */
 export type BaseGearId = 'sword' | 'shield' | 'wand' | 'spike' | 'flame' | 'tonic';
@@ -53,5 +53,5 @@ const RECIPES: Record<string, BaseGearId> = {
 
 /** 違う素材2つからできる装備。同じ素材なら null */
 export function recipeOf(a: MatId, b: MatId): BaseGearId | null {
-  return RECIPES[[a, b].sort().join('+')] ?? null;
+  return RECIPES[pairKey(a, b)] ?? null;
 }

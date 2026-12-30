@@ -23,17 +23,18 @@ export const PLAIN: Tune = {
 };
 
 /** 決まった敵と、決まった行動の位置で始まる戦闘 */
-export function battle(foes: [EnemyId, number][], relics: RelicId[] = []): Run {
-  const run = newRun(1, relics, PLAIN);
+export function battle(foes: [EnemyId, number][], relics: RelicId[] = [], tune: Tune = PLAIN, stew = 1): Run {
+  const run = newRun(1, relics, tune, stew);
   run.fight = 0;
   startBattle(run, foes.map(([k]) => k));
   foes.forEach(([, step], i) => (run.battle!.enemies[i]!.step = step));
   return run;
 }
 
-export function camp(mats: Partial<Mats>, relics: RelicId[] = []): Run {
-  const run = newRun(1, relics, PLAIN);
+export function camp(mats: Partial<Mats>, relics: RelicId[] = [], tune: Tune = PLAIN, stew = 1): Run {
+  const run = newRun(1, relics, tune, stew);
   run.phase = 'camp';
+  run.road = [];
   run.mats = { fang: 0, hide: 0, core: 0, ...mats };
   return run;
 }

@@ -14,7 +14,7 @@ import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
 import { emptyCourse, emptyProgress, type Progress, type StewRecord } from '../src/core/progress.ts';
 import { newRun } from '../src/core/run.ts';
 import { slotsOf } from '../src/core/style.ts';
-import type { MatId, Run } from '../src/core/types.ts';
+import { MAT_IDS, type MatId, type Run } from '../src/core/types.ts';
 import { potMats } from '../src/core/cauldron.ts';
 import { RUN_VERSION } from '../src/platform/save.ts';
 
@@ -57,7 +57,6 @@ const SCORE: Record<GearId, number> = {
 
 const PC: BrowserContextOptions = { viewport: { width: 1920, height: 1080 } };
 const PHONE: BrowserContextOptions = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
-const MATS: readonly MatId[] = ['fang', 'hide', 'core'];
 
 interface Saved {
   run?: Run;
@@ -122,7 +121,11 @@ async function openGame(name: string, options: BrowserContextOptions, webgl: boo
       // 測るのは遅いので、読み込みごとに1回だけ
       b = (await page.locator('canvas').boundingBox())!;
     },
-    done: () => check(!errors.length, `${name} のエラー：\n${errors.join('\n')}`),
+    /** エラーがないことを確かめて、ブラウザを閉じる。開いたままだと、残りの検査が遅くなる */
+    done: async () => {
+      check(!errors.length, `${name} のエラー：\n${errors.join('\n')}`);
+      await page.context().browser()!.close();
+    },
   };
   await g.load();
   return g;
@@ -189,13 +192,13 @@ async function hunt(g: Game, name: string, first: boolean): Promise<void> {
     const base = `Camp:${r.fight}-${done}-${r.stats.craft}-`;
     const put = async (...ks: MatId[]) => {
       for (const [i, k] of ks.entries()) {
-        await tap(240 + MATS.indexOf(k) * 340, 590);
+        await tap(240 + MAT_IDS.indexOf(k) * 340, 590);
         await until(base + ks.slice(0, i + 1).join('+'), true);
       }
     };
     const pair = ([['fang', 'core'], ['fang', 'hide'], ['hide', 'core']] as const).find(([a, b]) => r.mats[a] && r.mats[b]);
     const damaged = r.gear.findIndex((x) => x.d < x.max && ((x.k === 'sword' && r.mats.fang > 1) || (x.k === 'shield' && r.mats.hide > 1)));
-    const forge = r.gear.flatMap((x, i) => MATS.filter((m) => r.mats[m] > 1 && REFORGE[x.k]?.[m]).map((m) => ({ i, m }))).at(0);
+    const forge = r.gear.flatMap((x, i) => MAT_IDS.filter((m) => r.mats[m] > 1 && REFORGE[x.k]?.[m]).map((m) => ({ i, m }))).at(0);
     if (damaged >= 0 && !r.stats.repair) {
       const k = r.gear[damaged]!.k === 'sword' ? 'fang' : 'hide';
       await put(k, k);
@@ -230,10 +233,10 @@ async function brew(g: Game, shot: string): Promise<void> {
   await g.until('Pot:');
   await g.shot(shot);
   const have = potMats(r);
-  const k = MATS.find((m) => have[m] > 0);
+  const k = MAT_IDS.find((m) => have[m] > 0);
   if (k) {
-    const x = 960 + (MATS.indexOf(k) - 1) * 520;
-    const mark = (n: number) => `Pot:${MATS.map((m) => have[m] - (m === k ? n : 0)).join('-')}`;
+    const x = 960 + (MAT_IDS.indexOf(k) - 1) * 520;
+    const mark = (n: number) => `Pot:${MAT_IDS.map((m) => have[m] - (m === k ? n : 0)).join('-')}`;
     await g.tap(x - 100, 456);
     await g.until(mark(1), true);
     await g.tap(x + 100, 456);
@@ -282,7 +285,7 @@ async function oneHunt(name: string, options: BrowserContextOptions, webgl: bool
     await g.until('Relics:', true);
     check((await g.progress()).course.equipped.length === 0, '煮物を外したことが保存される');
   }
-  g.done();
+  await g.done();
   return `${name}：煮1回（${p.wins ? '勝ち' : '負け'}、${id ?? '煮物なし'}）成功`;
 }
 
@@ -349,7 +352,7 @@ async function wholeCourse(name: string, options: BrowserContextOptions): Promis
   const after = await g.progress();
   check(!after.course.owned.length && !after.course.style && after.course.offer.length === 3, '新しいコースは、流儀を選ぶ所から');
   check(JSON.stringify(after.codex) === JSON.stringify(p.codex), '図鑑は残る');
-  g.done();
+  await g.done();
   return `${name}：コースの通し（3勝、図鑑${p.codex.length}）成功`;
 }
 
@@ -391,7 +394,7 @@ async function revive(): Promise<string> {
   await g.shot('lost');
   const p = await g.progress();
   check(p.course.stews.length === 3 && !p.course.stews[2]!.win && !p.course.stews[2]!.relic, '3煮目に負けたら、煮物は出ない');
-  g.done();
+  await g.done();
   return '賢者の石と、3煮目の負け：成功';
 }
 
@@ -461,7 +464,7 @@ async function furnace(name: string, options: BrowserContextOptions): Promise<st
   await g.tap(1530, 84);
   await g.until('Battle:2-0-0?', true);
   await g.shot('battle_help');
-  g.done();
+  await g.done();
   return `${name}：心臓炉、合成、装備の編集：成功`;
 }
 
@@ -499,7 +502,7 @@ async function chips(name: string, options: BrowserContextOptions): Promise<stri
     await g.page.waitForTimeout(200);
     await g.shot('tip_card');
   }
-  g.done();
+  await g.done();
   return `${name}：印と予告の説明：成功`;
 }
 
@@ -593,7 +596,7 @@ async function extra(name: string, options: BrowserContextOptions): Promise<stri
   await g.load();
   check(JSON.stringify(await g.run()) === JSON.stringify(r), '行き先の画面で閉じても、同じ行き先');
   await g.shot('title_resume');
-  g.done();
+  await g.done();
   return `${name}：追い煮の通し：成功`;
 }
 
@@ -660,7 +663,7 @@ async function extraCamp(name: string, options: BrowserContextOptions): Promise<
   await g.tap(1530, 84);
   await g.until('Camp:1-2-1-@1/6?', true);
   await g.shot('help');
-  await g.tap(1540, options.hasTouch ? 160 : 160);
+  await g.tap(1540, 160);
   await g.page.waitForTimeout(200);
   await g.shot('chart');
   await g.tap(960, 1070);
@@ -678,7 +681,7 @@ async function extraCamp(name: string, options: BrowserContextOptions): Promise<
   await g.tap(890, 84);
   await g.page.waitForTimeout(200);
   await g.shot('using');
-  g.done();
+  await g.done();
 
   // 追い煮で負けると、何煮目まで挑んだかが出る
   const lost = await openGame(`${name}_lose`, options, false, '', making(['fang1'], 4, (x) => {
@@ -694,7 +697,7 @@ async function extraCamp(name: string, options: BrowserContextOptions): Promise<
   await lost.tap(CARD_X(6), CARD_Y);
   await lost.until('Final:');
   await lost.shot('final');
-  lost.done();
+  await lost.done();
   return `${name}：追い煮の小釜、混ぜ鍛錬、敵3体、敗北：成功`;
 }
 
@@ -722,7 +725,7 @@ async function events(name: string, options: BrowserContextOptions): Promise<str
     await g.shot('after');
     const r = (await g.run())!;
     check(r.phase === 'camp' && r.road.length === 2 && !r.event, `${event} の後は小釜`);
-    g.done();
+    await g.done();
   }
   return `${name}：4つの出来事：成功`;
 }
@@ -846,7 +849,7 @@ async function debugPanel(): Promise<string> {
   check((await g.progress()).plays === 0, '記録が消える');
   await press('閉じる');
   check(!(await page.locator('#debug').isVisible()), '閉じる');
-  g.done();
+  await g.done();
   return 'デバッグ画面：成功';
 }
 
@@ -877,7 +880,7 @@ async function keyboard(): Promise<string> {
   await g.tap(1250, 510);
   await g.until('Style:', true);
   check((await g.run()) === null, '途中の煮がなくなる');
-  g.done();
+  await g.done();
   return 'キーボードと「最初から」：成功';
 }
 
@@ -886,6 +889,7 @@ async function portrait(): Promise<string> {
   await page.goto(url);
   await page.waitForTimeout(300);
   check(await page.locator('#rotate').isVisible(), '縦向きの案内が出る');
+  await page.context().browser()!.close();
   return '縦向きの案内：成功';
 }
 

@@ -11,29 +11,15 @@ import { act, newRun } from '../src/core/run.ts';
 import { statsOf } from '../src/core/style.ts';
 import type { Gear, Mats, Run } from '../src/core/types.ts';
 import { createStore, readProgress, type KeyValue } from '../src/platform/save.ts';
-import { PLAIN, use } from './helpers.ts';
+import { battle, camp as campAt, PLAIN, use } from './helpers.ts';
 
 const tune = (extra: Partial<Tune['extra']> = {}): Tune => ({ ...PLAIN, extra: { ...PLAIN.extra, ...extra } });
 const gear = (k: Gear['k'], lv = 0, plus?: Gear['plus']): Gear => ({ id: 1, k, d: 3, max: 3, up: 0, lv, ...(plus ? { plus } : {}) });
 const hero = (r: Run) => r.heroes[0]!;
 
-/** 追い煮の小釜 */
-function camp(mats: Partial<Mats>, relics: RelicId[] = [], t = tune(), stew = 4): Run {
-  const run = newRun(1, relics, t, stew);
-  run.phase = 'camp';
-  run.road = [];
-  run.mats = { fang: 0, hide: 0, core: 0, ...mats };
-  return run;
-}
-
-/** 追い煮の戦い。敵の行動の位置は決めておく */
-function fight(foes: [EnemyId, number][], relics: RelicId[] = [], t = tune(), stew = 4): Run {
-  const run = newRun(1, relics, t, stew);
-  run.fight = 0;
-  startBattle(run, foes.map(([k]) => k));
-  foes.forEach(([, step], i) => (run.battle!.enemies[i]!.step = step));
-  return run;
-}
+/** 追い煮の小釜と戦い */
+const camp = (mats: Partial<Mats>, relics: RelicId[] = [], t = tune(), stew = 4): Run => campAt(mats, relics, t, stew);
+const fight = (foes: [EnemyId, number][], relics: RelicId[] = [], t = tune(), stew = 4): Run => battle(foes, relics, t, stew);
 
 describe('段（Lv）', () => {
   test('3煮目までは効かない。追い煮は1段ごとに20%増える', () => {

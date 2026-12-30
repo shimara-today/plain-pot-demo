@@ -1,9 +1,9 @@
 import { afterReforge, canMix, canRepair, crafted, gearFull, afterMix, reforgeOf, releaseHeal, repairCost } from '../../core/camp.ts';
-import { relicOf } from '../../core/cauldron.ts';
+import { potMats, relicOf } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import { recipeOf, type ForgedGearId, type GearId } from '../../core/data/gear.ts';
 import { slotsOf, statsOf } from '../../core/style.ts';
-import { MAT_IDS, type Action, type Gear, type MatId, type Mats, type Run } from '../../core/types.ts';
+import { MAT_IDS, type Action, type Gear, type MatId, type Run } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, label } from '../theme.ts';
@@ -102,7 +102,7 @@ export class Camp extends BaseScene {
         ? null
         : fix
           ? () => this.fix(g.id)
-          : forge || (made && extra && (mix || swap))
+          : forge || mix || (extra && swap)
             ? () => this.preview(g.id)
             : swap
               ? () => this.brew(g.id)
@@ -228,10 +228,11 @@ export class Camp extends BaseScene {
     const rw = W - PAD - rx;
     panel(this, rx, 170, rw, 330, C.deep);
     label(this, rx + 36, 216, t(picked.length ? 'forecastAfter' : 'forecast'), { color: C.mut });
-    // 上質な素材は、大釜では2つ分
-    const left = Object.fromEntries(MAT_IDS.map((k) => [k, run.mats[k] + 2 * run.fine[k]])) as Mats;
-    for (const p of picked) left[p.mat] -= p.fine ? 2 : 1;
-    const f = relicOf(left, run.tune);
+    // 小釜に入れた分を引いた残りを、勝った時の大釜で数える
+    const mats = { ...run.mats };
+    const fine = { ...run.fine };
+    for (const p of picked) (p.fine ? fine : mats)[p.mat]--;
+    const f = relicOf(potMats({ ...run, mats, fine, win: true }), run.tune);
     if (f) {
       art(this, rx + 90, 308, `relic_${f.id}`, 110);
       relicKind(this, rx + 170, 276, f.series, f.rank, C.hot);

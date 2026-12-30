@@ -9,8 +9,15 @@ export type MatId = 'fang' | 'hide' | 'core';
 export const MAT_IDS: readonly MatId[] = ['fang', 'hide', 'core'];
 export type Mats = Record<MatId, number>;
 
+/** 違う素材2つの組 */
+export const MAT_PAIRS: readonly (readonly [MatId, MatId])[] = [['fang', 'hide'], ['fang', 'core'], ['hide', 'core']];
+/** 順番によらない、素材2つの名前（abc 順） */
+export const pairKey = (a: MatId, b: MatId): string => [a, b].sort().join('+');
+
 /** 上質な素材と混ぜ鍛錬で付く補正 */
-export type PlusKey = 'atk' | 'all' | 'block' | 'heal' | 'thorns';
+/** 並びは、画面に出す順 */
+export const PLUS_KEYS = ['atk', 'all', 'heal', 'block', 'thorns'] as const;
+export type PlusKey = (typeof PLUS_KEYS)[number];
 export type Plus = Partial<Record<PlusKey, number>>;
 
 export interface Gear {

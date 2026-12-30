@@ -11,12 +11,12 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { alive } from '../src/core/battle.ts';
 import { afterMix, afterRepair, afterReforge, canMix, canRepair, crafted, gearFull, haveMat, reforgeOf, releaseHeal, repairCost } from '../src/core/camp.ts';
 import { potMats, relicOf } from '../src/core/cauldron.ts';
-import { isExtra } from '../src/core/data/extra.ts';
+import { isExtra, STEWS } from '../src/core/data/extra.ts';
 import { GEAR_IDS, recipeOf, REFORGE, type GearId } from '../src/core/data/gear.ts';
-import type { RelicId } from '../src/core/data/relics.ts';
+import { RELIC_SLOTS, type RelicId } from '../src/core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../src/core/data/styles.ts';
 import { readTune } from '../src/core/data/tune.ts';
-import { carried, carryCount, emptyProgress, missingAfterRest, relicsFor, STEWS, settle, type Progress } from '../src/core/progress.ts';
+import { carryCount, emptyProgress, relicsFor, settle, startOf, type Progress } from '../src/core/progress.ts';
 import { canChoose } from '../src/core/road.ts';
 import { act, newRun, type Start } from '../src/core/run.ts';
 import { statsOf } from '../src/core/style.ts';
@@ -35,8 +35,16 @@ interface Policy {
 
 const tune = readTune(JSON.parse(process.argv[3] ?? '{}'));
 
+/** 戦いを読む間は装備の段と補正が変わらないので、値打ちを装備の番号ごとに覚える。読む時だけ配列にする */
+let known: number[] | null = null;
+
 /** 装備の耐久1あたりの値打ち（自動プレイの目安） */
-function value(r: Run, p: Policy, g: Pick<Gear, 'k' | 'lv' | 'plus'>): number {
+function value(r: Run, p: Policy, g: Pick<Gear, 'k' | 'lv' | 'plus'> & { id?: number }): number {
+  if (!known || g.id === undefined) return rate1(r, p, g);
+  return (known[g.id] ??= rate1(r, p, g));
+}
+
+function rate1(r: Run, p: Policy, g: Pick<Gear, 'k' | 'lv' | 'plus'>): number {
   const n = statsOf(r.tune, r.style, r.stew, g);
   if (!p.guard && !n.atk && !n.all && !n.heal) return 0;
   const drain = r.style === 'blood' && (n.atk || n.all) ? r.tune.style.bloodHeal : 0;
@@ -79,6 +87,14 @@ function score(r: Run, p: Policy): number {
   const gear = r.gear.reduce((s, g) => s + worth(r, p, g), 0);
   // トゲは戦の間ずっと効くので、読み切れない先の分を足す
   return hero.hp * 1.5 - foes * 1.5 + gear * 0.6 + (fighting ? hero.thorns * 2 : 0);
+}
+
+/** 今の戦いで、次の一手を選ぶ */
+function bestUse(r: Run, p: Policy, depth: number): Action {
+  known = [];
+  const [, a] = search(r, p, depth);
+  known = null;
+  return a!;
 }
 
 function search(r: Run, p: Policy, depth: number): [number, Action | null] {
@@ -152,7 +168,7 @@ function eventMove(r: Run, p: Policy): Action {
   const trade = [...MAT_IDS].sort((a, b) => r.mats[b] - r.mats[a])[0]!;
   switch (r.event!) {
     case 'peddler':
-      return { type: 'chooseEvent', option: canChoose(r, trade) && r.mats[trade] >= 2 ? trade : 'pass' };
+      return { type: 'chooseEvent', option: canChoose(r, trade) ? trade : 'pass' };
     case 'spring':
       return { type: 'chooseEvent', option: rate < 0.7 ? 'drink' : 'gather' };
     case 'forge': {
@@ -185,7 +201,7 @@ function play(seed: number, p: Policy, relics: readonly RelicId[], stew: number,
     // 追い煮は敵が多く長いので、読みを1手浅くして時間を抑える
     const a: Action =
       r.phase === 'battle'
-        ? search(r, p, isExtra(stew) ? 2 : 3)[1]!
+        ? bestUse(r, p, isExtra(stew) ? 2 : 3)
         : r.phase === 'road'
           ? roadMove(r)
           : r.phase === 'event'
@@ -202,8 +218,7 @@ function play(seed: number, p: Policy, relics: readonly RelicId[], stew: number,
 /** 追い煮で装備する煮物の、選ぶ順の目安 */
 const LIKED: Record<RelicId, number> = {
   mix3: 9, fang3: 8, fang1: 7, hide3: 7, hide1: 5, mix2: 5, fang2: 4, core3: 4, core2: 3, mix1: 3, hide2: 2, core1: 1,
-  fang: 0,
-} as unknown as Record<RelicId, number>;
+};
 
 /** 追い煮がいつまでも終わらない組み合わせがないかを見るための、打ち切り */
 const CAP = 30;
@@ -223,14 +238,10 @@ function playCourse(seed: number, p: Policy, style: StyleId, stews: number, extr
     const rank = (g: Gear) => worth(prev!, p, g) * 100 + worth(prev!, p, g, g.max);
     const stew = i + 1;
     // 追い煮では、重ねた数の多い、強い煮物を選ぶ
-    if (isExtra(stew)) course.equipped = [...course.owned].sort((a, b) => LIKED[b] * course.counts[b]! - LIKED[a] * course.counts[a]!).slice(0, 3);
+    if (isExtra(stew)) course.equipped = [...course.owned].sort((a, b) => LIKED[b] * course.counts[b]! - LIKED[a] * course.counts[a]!).slice(0, RELIC_SLOTS);
     const ids = prev && !isExtra(stew) ? [...course.chest].sort((a, b) => rank(b) - rank(a)).slice(0, carryCount(course, tune)).map((g) => g.id) : [];
     // 最初の3煮のシードは、前の記録と比べられるように変えない
-    const [run, result] = play(i < STEWS ? seed * STEWS + i : seed * CAP + i, p, relicsFor(course, stew), stew, {
-      style,
-      missing: missingAfterRest(course.lost, tune),
-      carried: isExtra(stew) ? course.chest : carried(course, tune, ids),
-    });
+    const [run, result] = play(i < STEWS ? seed * STEWS + i : seed * CAP + i, p, relicsFor(course, stew), stew, startOf(course, tune, ids));
     settle(progress, run);
     last = run;
     out.push(result);
@@ -303,7 +314,6 @@ async function main(): Promise<void> {
     ['火力だけ、鍛錬、合成も', { guard: false, repair: true, reforge: true }],
     ['守りも、鍛錬も', { guard: true, repair: true, reforge: false }],
   ];
-  const best = await perStyle({ guard: true, repair: true, reforge: true }, N);
   if (process.argv[4] === 'extra') {
     const all = await Promise.all(STYLE_IDS.map((style) => run({ guard: true, repair: true, reforge: true }, style, N, true)));
     console.log(`追い煮（流儀1つあたり${N}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);
@@ -321,13 +331,17 @@ async function main(): Promise<void> {
     line('全体', all.flat());
     return;
   }
+  const bestRun = perStyle({ guard: true, repair: true, reforge: true }, N);
   if (process.argv[4] === 'quick') {
+    const best = await bestRun;
     const line = (courses: Stew[][]) => rates(courses).join(' ');
     console.log(`全体 ${line(best.flat())}｜${STYLE_IDS.map((style, i) => `${style} ${line(best[i]!)}`).join('｜')}`);
     return;
   }
-  const rows: [string, Stew[][]][] = [];
-  for (const [name, base] of others) rows.push([name, (await perStyle(base, Math.ceil(N / 4))).flat()]);
+  const [best, rows] = await Promise.all([
+    bestRun,
+    Promise.all(others.map(async ([name, base]): Promise<[string, Stew[][]]> => [name, (await perStyle(base, Math.ceil(N / 4))).flat()])),
+  ]);
   rows.push([BEST, best.flat()]);
 
   console.log(`流儀1つあたり${N}コース（比較の打ち方は${Math.ceil(N / 4)}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);

@@ -8,7 +8,7 @@ import { session } from '../session.ts';
 import { C, PAD, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile } from '../ui/Tile.ts';
-import { HpBar, button, gearCard, matRow, matTokens, styleBadge } from '../ui/widgets.ts';
+import { HpBar, button, gearCard, matRow, matTokens, styleBadge, tokensWidth } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -82,7 +82,7 @@ export class Road extends BaseScene {
     const size = 50;
     tile.add([
       label(this, 0, 92, t('roadDrops'), { ox: 0.5, color: C.mut }),
-      matTokens(this, -(drops.length * (size + 10) - 10) / 2, 148, drops, size),
+      matTokens(this, -tokensWidth(drops.length, size) / 2, 148, drops, size),
     ]);
     if (strong) tile.add(label(this, 0, 202, t('roadFine'), { ox: 0.5, color: C.hot }));
   }

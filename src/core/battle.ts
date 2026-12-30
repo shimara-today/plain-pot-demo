@@ -1,7 +1,7 @@
 import { ENEMIES, type EnemyId, type EnemyMove } from './data/enemies.ts';
 import { isExtra, STEWS } from './data/extra.ts';
 import type { GearId } from './data/gear.ts';
-import { countOf } from './data/relics.ts';
+import { countOf, relicValue } from './data/relics.ts';
 import type { Foe } from './data/road.ts';
 import type { Tune } from './data/tune.ts';
 import { pick, rnd } from './rng.ts';
@@ -24,7 +24,7 @@ export function scaleOf(tune: Tune, stew: number): { hp: number; atk: number } {
 export function startBattle(run: Run, group: readonly (EnemyId | Foe)[]): GameEvent[] {
   run.battle = {
     enemies: group.map((x, id) => {
-      const { k, strong } = typeof x === 'string' ? ({ k: x } as Foe) : x;
+      const { k, strong }: Foe = typeof x === 'string' ? { k: x } : x;
       const def = ENEMIES[k];
       const step = def.boss && !isExtra(run.stew) ? 0 : Math.floor(rnd(run) * def.moves.length);
       const hp = Math.max(1, Math.round(def.hp * scaleOf(run.tune, run.stew).hp * (strong ? run.tune.extra.strongHp / 100 : 1)));
@@ -43,10 +43,15 @@ export function startBattle(run: Run, group: readonly (EnemyId | Foe)[]): GameEv
   return [{ type: 'battleStart', fight: run.fight }];
 }
 
+/** 敵が今使う行動の一覧。体力が半分を切ると変わる敵がいる */
+function movesOf(e: Enemy): readonly EnemyMove[] {
+  const def = ENEMIES[e.k];
+  return e.half && def.half ? def.half : def.moves;
+}
+
 /** 敵の次の行動。画面の予告と実際の攻撃は、必ずこの値を使う */
 export function intent(run: Run, e: Enemy): Intent {
-  const def = ENEMIES[e.k];
-  const moves = e.half && def.half ? def.half : def.moves;
+  const moves = movesOf(e);
   const m = moves[e.step % moves.length]!;
   if (m.t !== 'attack' && m.t !== 'bite') return m;
   const rage = run.battle ? Math.max(0, run.battle.turn - run.tune.rageAfter) : 0;
@@ -69,7 +74,7 @@ function hit(run: Run, e: Enemy, base: number, boost: number, weak: number, out:
 /** 血の腸詰め：撃破で回復 */
 function drain(run: Run, out: GameEvent[]): void {
   const n = countOf(run.relics, 'fang2');
-  if (n) heal(run, 3 * n, out);
+  if (n) heal(run, relicValue('fang2', n), out);
 }
 
 function heal(run: Run, amount: number, out: GameEvent[]): void {
@@ -98,7 +103,7 @@ export function useGear(run: Run, gearId: number, targetId: number): GameEvent[]
   // 散り際の流儀：壊れる一振りは、効果がすべて大きくなる
   const mult = gear && gear.d === 0 && run.style === 'last' ? run.tune.style.lastMult : 1;
   const attacks = !!(def.atk || def.all);
-  const boost = attacks && b.fresh ? 1 + countOf(run.relics, 'fang3') : 1;
+  const boost = attacks && b.fresh ? relicValue('fang3', countOf(run.relics, 'fang3')) : 1;
   if (attacks) b.fresh = false;
   if (def.atk) {
     const target = alive(b).find((e) => e.id === targetId) ?? alive(b)[0]!;
@@ -187,8 +192,7 @@ function enemyPhase(run: Run, b: Battle, used: Gear | null, out: GameEvent[]): v
 }
 
 function nextStep(run: Run, e: Enemy): number {
-  const def = ENEMIES[e.k];
-  return Math.floor(rnd(run) * (e.half && def.half ? def.half : def.moves).length);
+  return Math.floor(rnd(run) * movesOf(e).length);
 }
 
 /** トゲは守りを通らない */

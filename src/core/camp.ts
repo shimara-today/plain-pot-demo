@@ -1,6 +1,6 @@
 import { FINE_PLUS, isExtra, mixOf } from './data/extra.ts';
 import { GEAR_MATS, recipeOf, REFORGE, type ForgedGearId, type GearId } from './data/gear.ts';
-import { countOf } from './data/relics.ts';
+import { countOf, relicValue } from './data/relics.ts';
 import type { Tune } from './data/tune.ts';
 import { rnd } from './rng.ts';
 import { forgeBonus, slotsOf } from './style.ts';
@@ -10,9 +10,7 @@ import type { GameEvent, Gear, MatId, PlusKey, Run } from './types.ts';
 export function newDurability(run: Run, k: GearId, crafted: boolean): number {
   const d = run.tune.gear[k].d;
   const core2 = countOf(run.relics, 'core2');
-  if (crafted) return core2 ? Math.max(d, 4 + core2) : d;
-  // 追い煮のごった煮は、煮の最初に全部の装備へ足す（run.ts）
-  return isExtra(run.stew) ? d : d + countOf(run.relics, 'mix1');
+  return crafted && core2 ? Math.max(d, relicValue('core2', core2)) : d;
 }
 
 export function makeGear(run: Run, k: GearId, crafted: boolean): Gear {
@@ -25,7 +23,7 @@ export const repairCost = (run: Run): number => (run.relics.includes('core3') ? 
 
 /** 鍛錬で増える最大耐久。心臓の丸煮を重ねると増える */
 export const repairBonus = (run: Run): number =>
-  run.tune.repairBonus + forgeBonus(run.tune, run.style) + Math.max(0, countOf(run.relics, 'core3') - 1);
+  run.tune.repairBonus + forgeBonus(run.tune, run.style) + relicValue('core3', countOf(run.relics, 'core3'));
 
 /** 普通と上質を合わせた、素材の数 */
 export const haveMat = (run: Run, mat: MatId): number => run.mats[mat] + run.fine[mat];

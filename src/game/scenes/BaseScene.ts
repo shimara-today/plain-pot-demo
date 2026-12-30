@@ -1,16 +1,17 @@
 import Phaser from 'phaser';
 import { t } from '../../i18n/index.ts';
-import { FINE_PLUS, mixOf } from '../../core/data/extra.ts';
 import { REFORGE, recipeOf, type BaseGearId, type GearId } from '../../core/data/gear.ts';
+import { finePlus, mixPlus } from '../../core/camp.ts';
 import { countOf, type RelicId } from '../../core/data/relics.ts';
 import type { Tune } from '../../core/data/tune.ts';
 import type { StyleId } from '../../core/data/styles.ts';
 import { gearNumbers } from '../../core/style.ts';
-import { MAT_IDS, type MatId } from '../../core/types.ts';
+import { MAT_IDS, MAT_PAIRS, type MatId } from '../../core/types.ts';
+import { session } from '../session.ts';
 import { C, H, PAD, W, css, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile, type TileOpts } from '../ui/Tile.ts';
-import { button, matArt, panel, relicAbout } from '../ui/widgets.ts';
+import { button, matArt, panel, relicAbout, shortWords } from '../ui/widgets.ts';
 
 /**
  * 状態から画面全体を描き直す方式の土台。
@@ -115,16 +116,14 @@ export abstract class BaseScene extends Phaser.Scene {
       art(this, x + 40, y, `gear_${k}`, 72);
       const name = label(this, x + 90, y, t(`gear.${k}`));
       if (!detail) return;
-      const n = gearNumbers(tune, style, k);
-      const about = (['atk', 'all', 'heal', 'block', 'thorns'] as const).filter((key) => n[key]).map((key) => t(`short.${key}`, { n: n[key] }));
-      label(this, name.x + name.width + 28, y, about.join(' '), { color: C.mut });
+      label(this, name.x + name.width + 28, y, shortWords(gearNumbers(tune, style, k)).join(' '), { color: C.mut });
     };
     this.openOverlay(() => {
       panel(this, 30, 16, W - 60, H - 32);
       label(this, W / 2, 64, t('chartButton'), { display: true, size: 46, ox: 0.5 });
 
       label(this, 90, 128, t('chart.craft'), { color: C.ok });
-      ([['fang', 'hide'], ['fang', 'core'], ['hide', 'core']] as const).forEach(([a, b], i) => {
+      MAT_PAIRS.forEach(([a, b], i) => {
         const x = 90 + i * 610;
         mat(x + 30, 200, a);
         mat(x + 96, 200, b);
@@ -146,23 +145,26 @@ export abstract class BaseScene extends Phaser.Scene {
       });
 
       label(this, 90, 884, t('chart.extra'), { color: C.hot });
-      const mixes = ([['fang', 'hide'], ['fang', 'core'], ['hide', 'core']] as const).map(([a, b], i) => {
-        const key = mixOf(a, b)!;
-        const n = key === 'thorns' ? tune.extra.mixThorns : key === 'all' ? tune.extra.mixAll : tune.extra.mixHeal;
-        return { x: 90 + i * 610, a, b, text: t(`plus.${key}`, { n }) };
+      MAT_PAIRS.forEach(([a, b], i) => {
+        const x = 90 + i * 610;
+        const [key, n] = mixPlus(tune, a, b)!;
+        mat(x + 30, 944, a);
+        mat(x + 96, 944, b);
+        label(this, x + 144, 944, t(`plus.${key}`, { n }));
       });
-      for (const m of mixes) {
-        mat(m.x + 30, 944, m.a);
-        mat(m.x + 96, 944, m.b);
-        label(this, m.x + 144, 944, m.text);
-      }
       MAT_IDS.forEach((k, i) => {
-        const key = FINE_PLUS[k];
-        const n = k === 'fang' ? tune.extra.fineAtk : k === 'hide' ? tune.extra.fineBlock : tune.extra.fineHeal;
+        const [key, n] = finePlus(tune, k);
         matArt(this, 120 + i * 610, 1012, k, 56, true);
         label(this, 234 + i * 610, 1012, t(`plus.${key}`, { n }));
       });
     });
+  }
+
+  /** 煮物か図鑑を見るボタン。図鑑が空なら押せない。戻ると、今の画面になる */
+  protected relicsButton(at: { x: number; y: number; w: number; h: number }): void {
+    const seen = session.progress.codex.length;
+    const text = session.owned.length ? t('relicsButton', { n: session.course.equipped.length }) : t('codexButton', { n: seen });
+    button(this, { ...at, id: 'relics', text, onTap: seen ? () => this.scene.start('Relics', { from: this.scene.key }) : null });
   }
 
   protected helpButton(x: number, y: number, onTap: () => void): void {

@@ -3,7 +3,7 @@ import { alive, intent } from '../../core/battle.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import type { Gear, Run } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
-import { EventPlayer } from '../fx/EventPlayer.ts';
+import { EventPlayer, type Stage } from '../fx/EventPlayer.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
@@ -97,7 +97,7 @@ export class Battle extends BaseScene {
     return this.player ? 'busy' : `${this.run.fight}-${this.run.stats.uses}-${this.target}`;
   }
 
-  private stage!: ConstructorParameters<typeof EventPlayer>[1];
+  private stage!: Stage;
 
   protected override openOverlay(draw: () => void): void {
     // 演出の途中で描き直すと、動きが消えてしまう

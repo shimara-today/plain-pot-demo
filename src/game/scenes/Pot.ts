@@ -44,7 +44,8 @@ export class Pot extends BaseScene {
     panel(this, W / 2 - 620, 548, 1240, 290, C.deep);
     const r = relicOf(chosen, run.tune);
     if (r) {
-      const { owned, codex } = { owned: session.course.owned, codex: session.progress.codex };
+      const { owned } = session.course;
+      const { codex } = session.progress;
       art(this, W / 2 - 450, 694, `relic_${r.id}`, 190);
       relicKind(this, W / 2 - 300, 610, r.series, r.rank, C.hot);
       const stacked = owned.includes(r.id) ? t('relicOwned', { n: (session.course.counts[r.id] ?? 1) + 1 }) : t('relicNew');

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { GameEvent } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
-import { C, H, W, label } from '../theme.ts';
+import { C, H, W, css, label } from '../theme.ts';
 import type { EnemyView } from '../ui/EnemyView.ts';
 import type { Tile } from '../ui/Tile.ts';
 
@@ -56,7 +56,7 @@ export class EventPlayer {
   }
 
   private pop(x: number, y: number, text: string, color: number, size = 84): void {
-    const o = label(this.scene, x, y, text, { display: true, size, color, ox: 0.5 }).setDepth(10).setStroke('#0e2322', 14);
+    const o = label(this.scene, x, y, text, { display: true, size, color, ox: 0.5 }).setDepth(10).setStroke(css(C.deep), 14);
     this.scene.tweens.add({ targets: o, y: y - 90, alpha: { from: 1, to: 0 }, duration: 700, ease: 'Quad.easeIn', onComplete: () => o.destroy() });
   }
 

@@ -37,8 +37,6 @@ export class Result extends BaseScene {
         onTap: () => this.scene.start('Carry'),
       });
     }
-    const { codex, course } = session.progress;
-    const text = session.owned.length ? t('relicsButton', { n: course.equipped.length }) : t('codexButton', { n: codex.length });
-    button(this, { id: 'relics', x: W / 2 + 600, y, w: 460, h: 160, text, onTap: codex.length ? () => this.scene.start('Relics', { from: 'Result' }) : null });
+    this.relicsButton({ x: W / 2 + 600, y, w: 460, h: 160 });
   }
 }

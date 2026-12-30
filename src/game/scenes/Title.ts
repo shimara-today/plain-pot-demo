@@ -1,4 +1,5 @@
-import { canExtend, courseDone, STEWS } from '../../core/progress.ts';
+import { STEWS } from '../../core/data/extra.ts';
+import { canExtend, courseDone } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
@@ -53,9 +54,8 @@ export class Title extends BaseScene {
 
     const y = 740;
     const seen = progress.codex.length;
-    const relics = session.owned.length ? t('relicsButton', { n: course.equipped.length }) : t('codexButton', { n: seen });
     button(this, { id: 'settings', x: seen ? W / 2 - 290 : W / 2, y, w: 540, h: 140, text: t('settings'), onTap: () => this.scene.start('Settings') });
-    if (seen) button(this, { id: 'relics', x: W / 2 + 290, y, w: 540, h: 140, text: relics, onTap: () => this.scene.start('Relics', { from: 'Title' }) });
+    if (seen) this.relicsButton({ x: W / 2 + 290, y, w: 540, h: 140 });
     if (!session.canSave) label(this, W / 2, 1000, t('noSave'), { ox: 0.5, color: C.hot });
   }
 }

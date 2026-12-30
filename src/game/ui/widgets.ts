@@ -1,11 +1,11 @@
 import Phaser from 'phaser';
 import { isExtra } from '../../core/data/extra.ts';
 import type { GearId } from '../../core/data/gear.ts';
-import type { RelicId, Series } from '../../core/data/relics.ts';
+import { relicValue, type RelicId, type Series } from '../../core/data/relics.ts';
 import type { StyleId } from '../../core/data/styles.ts';
 import type { GearNumbers, Tune } from '../../core/data/tune.ts';
 import { lvOf, statsOf } from '../../core/style.ts';
-import { MAT_IDS, type Gear, type MatId, type Mats, type PlusKey } from '../../core/types.ts';
+import { MAT_IDS, PLUS_KEYS, type Gear, type MatId, type Mats } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
 import { C, box, label } from '../theme.ts';
 import { art } from './art.ts';
@@ -39,9 +39,9 @@ export class HpBar extends Phaser.GameObjects.Container {
   }
 }
 
-const STAT_KEYS = ['atk', 'all', 'heal', 'block', 'thorns'] satisfies PlusKey[];
-
-export const effectLines = (n: GearNumbers): string[] => STAT_KEYS.filter((k) => n[k]).map((k) => t(`eff.${k}`, { n: n[k] }));
+export const effectLines = (n: GearNumbers): string[] => PLUS_KEYS.filter((k) => n[k]).map((k) => t(`eff.${k}`, { n: n[k] }));
+/** 効果を短い言葉で */
+export const shortWords = (n: GearNumbers): string[] => PLUS_KEYS.filter((k) => n[k]).map((k) => t(`short.${k}`, { n: n[k] }));
 
 /** 横に並べる */
 export const joinItems = (list: readonly string[]): string => list.reduce((a, b) => (a ? t('join.items', { a, b }) : b), '');
@@ -54,7 +54,7 @@ export function gearAbout(n: GearNumbers, durability: string): string {
 
 /** 上質な素材と混ぜ鍛錬で付いた補正。なければ空 */
 export function plusLine(plus: Gear['plus']): string {
-  const list = STAT_KEYS.filter((k) => plus?.[k]).map((k) => t(`plus.${k}`, { n: plus![k]! }));
+  const list = PLUS_KEYS.filter((k) => plus?.[k]).map((k) => t(`plus.${k}`, { n: plus![k]! }));
   return list.length ? t('plusLine', { list: joinItems(list) }) : '';
 }
 
@@ -69,9 +69,9 @@ export function lvTip(tune: Tune, stew: number, k: GearId, gear: Gear | null): [
 
 /** 煮物の効果。n は重ねた数。extra は追い煮 */
 export function relicAbout(id: RelicId, n = 1, extra = false): string {
-  if (id === 'core3' && n > 1) return t('relic.core3.stack', { n: n - 1 });
-  if (id === 'mix1' && extra) return t('relic.mix1.extra', { n });
-  const v = { fang2: 3 * n, fang3: n + 1, hide1: 6 * n, core1: 2 * n, core2: 4 + n }[id as string] ?? n;
+  const v = relicValue(id, n);
+  if (id === 'core3' && n > 1) return t('relic.core3.stack', { n: v });
+  if (id === 'mix1' && extra) return t('relic.mix1.extra', { n: v });
   return t(`relic.${id}.about`, { n: v });
 }
 
@@ -142,12 +142,12 @@ export function gearCard(
     return tile;
   }
   const n = statsOf(o.tune, o.style, o.stew, o.g);
-  const keys = STAT_KEYS.filter((x) => n[x]);
+  const words = shortWords(n);
   // 効果が3つ以上ある装備は、短い言葉を2つずつ並べる
   const lines = broken
     ? [t('broken')]
-    : keys.length > 2
-      ? keys.map((x) => t(`short.${x}`, { n: n[x] })).reduce<string[]>((rows, w, i) => (i % 2 ? [...rows.slice(0, -1), `${rows.at(-1)} ${w}`] : [...rows, w]), [])
+    : words.length > 2
+      ? words.reduce<string[]>((rows, w, i) => (i % 2 ? [...rows.slice(0, -1), `${rows.at(-1)} ${w}`] : [...rows, w]), [])
       : effectLines(n);
   const tall = lines.length > 2;
   tile.add([
@@ -183,9 +183,12 @@ export function matRow(scene: Phaser.Scene, x: number, y: number, mats: Mats, si
   return row;
 }
 
-export function matTokens(scene: Phaser.Scene, x: number, y: number, list: readonly MatId[], size = 60, fine: readonly MatId[] = []): Phaser.GameObjects.Container {
-  const all = [...list.map((k) => ({ k, fine: false })), ...fine.map((k) => ({ k, fine: true }))];
-  return scene.add.container(x, y, all.map((m, i) => matArt(scene, size / 2 + i * (size + 10), 0, m.k, size, m.fine)));
+const TOKEN_GAP = 10;
+/** matTokens で並べた時の幅 */
+export const tokensWidth = (count: number, size: number): number => count * (size + TOKEN_GAP) - TOKEN_GAP;
+
+export function matTokens(scene: Phaser.Scene, x: number, y: number, list: readonly MatId[], size = 60): Phaser.GameObjects.Container {
+  return scene.add.container(x, y, list.map((k, i) => matArt(scene, size / 2 + i * (size + TOKEN_GAP), 0, k, size)));
 }
 
 /** 「牙系」と星の数。星はフォントにないので図形で描く。x は左端 */

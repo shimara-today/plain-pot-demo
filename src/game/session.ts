@@ -1,19 +1,17 @@
-import { isExtra } from '../core/data/extra.ts';
 import type { RelicId } from '../core/data/relics.ts';
 import type { StyleId } from '../core/data/styles.ts';
 import { DEFAULT_TUNE, type Tune } from '../core/data/tune.ts';
 import {
-  carried,
   chooseStyle,
   courseDone,
   emptyCourse,
   emptyProgress,
   endCourse,
-  missingAfterRest,
   offerStyles,
   relicsFor,
   settle,
-  STEWS,
+  skipsPot,
+  startOf,
   stewNo,
   toggleRelic,
   type Course,
@@ -70,11 +68,7 @@ class Session {
     const { course, tune } = this;
     const stew = stewNo(course);
     this.result = null;
-    this.run = newRun(seed, relicsFor(course, stew), tune, stew, {
-      style: course.style,
-      missing: missingAfterRest(course.lost, tune),
-      carried: isExtra(stew) ? course.chest : carried(course, tune, carry),
-    });
+    this.run = newRun(seed, relicsFor(course, stew), tune, stew, startOf(course, tune, carry));
     this.save();
   }
 
@@ -102,7 +96,7 @@ class Session {
   /** 最後の煮に負けた */
   get skipsPot(): boolean {
     const run = this.run;
-    return !!run && run.phase === 'pot' && !run.win && run.stew >= STEWS;
+    return !!run && run.phase === 'pot' && skipsPot(run.stew, run.win);
   }
 
   /** 選んだ素材を煮込んで、煮を終える */

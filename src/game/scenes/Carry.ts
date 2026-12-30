@@ -1,6 +1,6 @@
 import { isExtra } from '../../core/data/extra.ts';
 import { carryCount, missingAfterRest, relicsFor } from '../../core/progress.ts';
-import { maxHp } from '../../core/style.ts';
+import { maxHp, startHp } from '../../core/style.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
@@ -35,17 +35,13 @@ export class Carry extends BaseScene {
     }
     const max = maxHp(tune, course.style, relicsFor(course, session.stew));
     const from = Math.max(0, max - course.lost);
-    const to = Math.max(1, max - missingAfterRest(course.lost, tune));
+    const to = startHp(max, missingAfterRest(course.lost, tune));
     styleBadge(this, W / 2 - 300, 400, course.style, tune);
     label(this, W / 2, 400, from === to ? t('hpOf', { hp: to, max }) : t('carryHp', { from, to }), { ox: 0.5, size: 60 });
 
-    const seen = session.progress.codex.length;
     const y = 560;
     button(this, { id: 'go', x: W / 2, y, w: 660, h: 150, text: t('nextStew', { n: session.stew }), primary: true, size: 52, onTap: () => this.start() });
-    if (seen) {
-      const text = session.owned.length ? t('relicsButton', { n: course.equipped.length }) : t('codexButton', { n: seen });
-      button(this, { id: 'relics', x: W / 2 + 600, y, w: 460, h: 150, text, onTap: () => this.scene.start('Relics', { from: 'Carry' }) });
-    }
+    if (session.progress.codex.length) this.relicsButton({ x: W / 2 + 600, y, w: 460, h: 150 });
 
     if (!n && !extra) return;
     course.chest.forEach((g, i) => {

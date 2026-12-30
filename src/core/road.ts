@@ -1,6 +1,6 @@
 /** 追い煮の、行き先を選ぶことと、小イベント */
 import { startBattle } from './battle.ts';
-import { EVENTS, type EventOption } from './data/road.ts';
+import { EVENTS, PEDDLER_COST, type EventOption } from './data/road.ts';
 import { pick } from './rng.ts';
 import { rollRoads } from './roll.ts';
 import { MAT_IDS, type GameEvent, type Run } from './types.ts';
@@ -38,7 +38,7 @@ export function canChoose(run: Run, option: EventOption): boolean {
     case 'fang':
     case 'hide':
     case 'core':
-      return run.mats[option] >= 2;
+      return run.mats[option] >= PEDDLER_COST;
     case 'hammer':
       return hp > run.tune.extra.forgeHp && run.gear.length > 0;
     case 'taste':
@@ -59,7 +59,7 @@ export function chooseEvent(run: Run, option: EventOption, gearId?: number): Gam
     case 'fang':
     case 'hide':
     case 'core':
-      run.mats[option] -= 2;
+      run.mats[option] -= PEDDLER_COST;
       run.fine[option]++;
       run.lootFine = [option];
       break;

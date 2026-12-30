@@ -1,4 +1,5 @@
-import { canExtend, STEWS } from '../../core/progress.ts';
+import { STEWS } from '../../core/data/extra.ts';
+import { canExtend } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
