@@ -263,7 +263,7 @@ flat storybook illustration with thick dark outlines, empty space in the upper t
 | `bgm/hunt.mp3` | タイトル、ふつうの戦、小釜 | `Instrumental, dark and low minimal ambient for a quiet night in the forest, sparse, one to three notes per bar over a soft low drone, long silences and decays, mellow sine-like synth and muted low strings, no drums, no arpeggios, calm and slightly warm, not scary, A minor, 60 BPM, seamless loop, no vocals.` |
 | `bgm/boss.mp3` | ドラゴン戦 | `Instrumental, dark low minimal boss theme, slow and heavy, sparse deep heartbeat-like drum every two beats, low drone and muted low strings, tension from weight and not from speed or loudness, no fast rhythm, no brass fanfare, A minor, 72 BPM, seamless loop, no vocals.` |
 
-- **暗い、低い、落ち着いている、音数が少ない** が方針（2027-01-02 に決定）。今の仮の2曲は明るく音数が多いので、作り直す
+- **暗い、低い、落ち着いている、音数が少ない** が方針（2027-01-02 に決定）。今の2曲は、この方針で作り直した物
 - 2曲は途中で切り替わるので、同じ調と音色にする。生成AIなら、hunt を参照音源にして boss を作る
 - 低すぎる音は、スマホのスピーカーで聞こえない。200〜600Hzにも音があるかを、実機で確かめる
 - 除外の欄があれば：`drums, hi-hat, arpeggio, bright melody, epic, orchestral hits, chiptune, vocals`（boss は `drums` を外す）

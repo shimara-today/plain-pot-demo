@@ -28,7 +28,8 @@
 | `kama_assets_all/promo/` | 紹介用の絵（630×500） |
 | `kama_assets_all/scripts/` | 絵と音を作った Python のコード。色は `palette.txt` の18色 |
 | `kama_icons_16px_named/` | 同じ51点の、16×16で描いた別の版。`list.csv` にファイル名、説明、キーの対応 |
-| `kama_bgm_midi/` | BGM2曲のMIDI。曲を直す時の元 |
+| `kama_bgm_m3/` | 今のBGM2曲（暗く低く、音数が少ない）と、狩りの曲の別案 `hunt_b.mp3`。作ったコードとMIDIも入っている |
+| `kama_bgm_midi/` | 前のBGM2曲のMIDI。今は使っていない |
 
 後から足した効果音11点（`brew` の作り直しを含む）は `audio_m3.py`（作者の手元にあり、Gitには入っていない）で作った。
 
