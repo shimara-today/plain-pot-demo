@@ -2,88 +2,21 @@
  * itch.io のページに載せる画像を作る。表紙、スクリーンショット、動くGIF。ゲームの本体には入れない。
  * 使い方：npm run promo（先にビルドもする）。出力は promo/
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from 'playwright';
 import { startBattle } from '../src/core/battle.ts';
-import type { GearId } from '../src/core/data/gear.ts';
-import type { RelicId } from '../src/core/data/relics.ts';
-import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
-import { emptyCourse, emptyProgress } from '../src/core/progress.ts';
-import { newRun } from '../src/core/run.ts';
-import type { Gear, Run } from '../src/core/types.ts';
-/** 紹介用の画像は、日本語と英語だけ作る */
-type Lang = 'ja' | 'en';
-const LANGS: readonly Lang[] = ['ja', 'en'];
 import { C, css } from '../src/game/theme.ts';
 import { en, ja } from '../src/i18n/texts.gen.ts';
 import { gif } from './gif.ts';
-import { closeAll, launch, seed, tileAt, waitScreen, won, type Saved } from './play.ts';
+import { closeAll, launch, type Saved } from './play.ts';
+import { battle, camp, data, endless, gear, LANGS, play, pot, scene, type Lang } from './scenes.ts';
 import { serveDist } from './serve.ts';
 
 const OUT = 'promo';
 mkdirSync(OUT, { recursive: true });
 const { url, close } = await serveDist();
 const open = (width: number, height: number): Promise<Page> => launch({ viewport: { width, height } });
-
-const gear = (...list: [GearId, number, number?, number?][]): Gear[] => list.map(([k, max, used = 0, lv = 0], i) => ({ id: i + 1, k, d: max - used, max, up: 0, lv }));
-
-/** 途中の場面を作る。遊んだことのある人の画面なので、初回の説明は出ない */
-function scene(stew: number, relics: RelicId[], f: (r: Run) => void): Saved {
-  const run = newRun(11, relics, DEFAULT_TUNE, stew);
-  run.style = 'guard';
-  f(run);
-  run.nextId = 20;
-  const counts = Object.fromEntries([...new Set(relics)].map((id) => [id, relics.filter((x) => x === id).length]));
-  return { run, progress: { ...emptyProgress(), plays: 9, wins: 6, best: stew, toldExtra: true, codex: ['fang1', 'fang2', 'fang3', 'hide1', 'hide3', 'core1', 'core3', 'mix1', 'mix3'], course: { ...emptyCourse(), style: 'guard', offer: ['guard'], stews: Array.from({ length: stew - 1 }, () => won('fang1')), owned: [...new Set(relics)], equipped: relics, counts } } };
-}
-
-const battle = scene(2, ['fang1', 'hide1'], (r) => {
-  startBattle(r, ['wolf', 'turtle']);
-  r.fight = 4;
-  r.gear = gear(['flame', 5, 1], ['shield', 5, 2], ['bone', 4], ['spike', 5, 1], ['tonic', 5, 3]);
-  r.mats = { fang: 2, hide: 1, core: 3 };
-  r.heroes[0]!.hp = 31;
-});
-const camp = scene(2, ['fang1', 'hide1'], (r) => {
-  r.phase = 'camp';
-  r.fight = 3;
-  r.battle = null;
-  r.gear = gear(['sword', 4, 3], ['shield', 5, 2], ['wand', 4, 2], ['flame', 5, 1], ['tonic', 5]);
-  r.mats = { fang: 3, hide: 2, core: 2 };
-  r.heroes[0]!.hp = 27;
-});
-const pot = scene(2, ['fang1', 'hide1'], (r) => {
-  r.phase = 'pot';
-  r.win = true;
-  r.battle = null;
-  r.mats = { fang: 2, hide: 3, core: 7 };
-});
-const endless = scene(6, ['fang1', 'fang1', 'core3', 'hide1', 'mix3'], (r) => {
-  r.phase = 'road';
-  r.fight = 2;
-  r.battle = null;
-  r.gear = gear(['blaze', 8, 2, 3], ['needle', 7, 1, 2], ['bone', 6, 2, 3], ['cinder', 6, 0, 1], ['blood', 6, 3, 2]);
-  r.mats = { fang: 4, hide: 2, core: 3 };
-  r.road = [{ foes: [{ k: 'boar', strong: true }, { k: 'slime' }, { k: 'wolf' }] }, { event: 'oddPot' }];
-});
-
-/** 保存した場面を入れて、タイトルを開く */
-async function play(page: Page, lang: Lang, s: Saved): Promise<{ press: (...ids: string[]) => Promise<void>; until: (want: string) => Promise<void> }> {
-  await seed(page, { ...s, settings: { lang, sfx: 0, bgm: 0 } });
-  await page.goto(url);
-  const until = (want: string) => waitScreen(page, want, 15000);
-  await until('Title:');
-  const size = page.viewportSize()!;
-  const press = async (...ids: string[]) => {
-    for (const id of ids) {
-      const at = await tileAt(page, id, 15000);
-      await page.mouse.click((at[0] / 1920) * size.width, (at[1] / 1080) * size.height);
-      await page.waitForTimeout(120);
-    }
-  };
-  return { press, until };
-}
 
 async function shots(lang: Lang): Promise<void> {
   const list: [name: string, s: Saved, go: (g: Awaited<ReturnType<typeof play>>) => Promise<void>][] = [
@@ -96,7 +29,7 @@ async function shots(lang: Lang): Promise<void> {
   await Promise.all(
     list.map(async ([name, s, go]) => {
       const page = await open(1920, 1080);
-      const g = await play(page, lang, s);
+      const g = await play(page, url, lang, s);
       await g.press('resume');
       await go(g);
       await page.mouse.move(5, 5);
@@ -107,8 +40,6 @@ async function shots(lang: Lang): Promise<void> {
   );
 }
 
-const data = (path: string, type: string) => `data:${type};base64,${readFileSync(join('public/assets', path)).toString('base64')}`;
-
 /** 表紙。夜の森で、狩人が大釜の前に立ち、後ろに敵がいる */
 async function cover(lang: Lang): Promise<void> {
   const page = await open(630, 500);
@@ -117,11 +48,11 @@ async function cover(lang: Lang): Promise<void> {
   const title = { ja: ja.title, en: en.title }[lang];
   const font = (part: string) => `@font-face{font-family:T${part};src:url(${data(`fonts/dela_gothic_one_${part}.woff2`, 'font/woff2')})}`;
   await page.setContent(`<style>
-    ${font('latin')}${font('japanese')}
+    ${font('latin')}${font('ja')}
     body{margin:0;width:630px;height:500px;overflow:hidden;position:relative;background:${css(C.deep)}}
     img,i,h1,b{position:absolute;image-rendering:pixelated}
     i{width:8px;height:8px;background:${css(C.line)}}
-    h1{margin:0;left:0;right:0;top:${lang === 'ja' ? 26 : 44}px;text-align:center;font:400 ${lang === 'ja' ? 128 : 66}px/1.2 Tlatin,Tjapanese;color:${css(C.ink)};white-space:nowrap;text-shadow:0 8px 0 ${css(C.deep)}}
+    h1{margin:0;left:0;right:0;top:${lang === 'ja' ? 14 : 44}px;text-align:center;font:400 ${lang === 'ja' ? 150 : 66}px/1.2 Tlatin,Tja;color:${css(C.ink)};white-space:nowrap;text-shadow:0 8px 0 ${css(C.deep)}}
     b{left:0;right:0;bottom:0;height:64px;background:${css(C.deep)}}
   </style>
   ${img('bg/forest.png', -165, -40, 960)}
@@ -177,7 +108,7 @@ async function film(lang: Lang): Promise<void> {
     r.mats = { fang: 1, hide: 0, core: 2 };
     r.battle!.enemies[0]!.hp = r.battle!.enemies[0]!.max = 21;
   });
-  const g = await play(page, lang, s);
+  const g = await play(page, url, lang, s);
   await g.press('resume');
   await g.until('Battle:');
   await page.mouse.move(2, 2);

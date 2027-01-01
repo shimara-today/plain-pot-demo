@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { EXTRA_LANGS, type ExtraLang } from '../src/i18n/langs.ts';
 
-/** 文章の種類。ファイル名でもある */
+/** 文章の種類。ファイル名でもある。絵の説明書の文章（guide.csv）は画像に描くだけなので、ここに入れない */
 export const PARTS = ['terms', 'rules', 'ui', 'story'] as const;
 export type Part = (typeof PARTS)[number];
 
@@ -15,7 +15,7 @@ export const HEADER = ['名前', '使う場面', 'ja', 'ja監修', 'en', 'en監�
 const CHECKED = '済';
 
 export interface Row {
-  part: Part;
+  part: Part | 'guide';
   key: string;
   where: string;
   ja: string;
@@ -25,7 +25,7 @@ export interface Row {
 }
 
 const OUT = 'src/i18n/texts.gen.ts';
-export const pathOf = (part: Part): string => `src/i18n/texts/${part}.csv`;
+export const pathOf = (part: Row['part']): string => `src/i18n/texts/${part}.csv`;
 
 /** 表計算ソフトが出す形（引用符、引用符の中の改行、BOM、CRLF）を読む */
 export function parseCsv(text: string): string[][] {
@@ -56,7 +56,7 @@ export function parseCsv(text: string): string[][] {
 }
 
 /** 1つのCSVを読む。形がおかしければ、ファイル名と行を付けて投げる */
-export function readRows(part: Part, text = readFileSync(pathOf(part), 'utf8')): Row[] {
+export function readRows(part: Row['part'], text = readFileSync(pathOf(part), 'utf8')): Row[] {
   const fail = (line: number, why: string): never => {
     throw new Error(`${pathOf(part)} の${line}行目：${why}`);
   };

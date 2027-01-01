@@ -281,6 +281,26 @@ async function menu(name: string, options: BrowserContextOptions, webgl: boolean
   await g.shot('1_title_help');
   await g.tap(960, 1060);
   await g.until('Settings:', true);
+  await g.press('manual');
+  const manual = g.page.locator('#manual');
+  const main = g.page.frameLocator('#manual iframe').locator(`main#${langOf(name) === 'ja' ? 'ja' : 'en'}`);
+  await main.waitFor();
+  const shown = await main.locator('img').evaluateAll(async (all) => {
+    for (const img of all as HTMLImageElement[]) {
+      img.loading = 'eager';
+      await img.decode();
+    }
+    return all.length;
+  });
+  check(shown === 7, '絵の説明書の画像が全部読める');
+  await g.page.screenshot({ path: join(out, `${name}_1_manual.png`) });
+  await manual.locator('button').click();
+  check(!(await manual.count()), '絵の説明書を閉じられる');
+  await g.press('manual');
+  await main.waitFor();
+  await g.page.keyboard.press('Escape');
+  check(!(await manual.count()), 'Escape でも閉じられる');
+  await g.until('Settings:', true);
   await g.press('chart');
   await g.until('Settings:?', true);
   await g.shot('1_chart');

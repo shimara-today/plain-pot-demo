@@ -150,7 +150,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
   private ready(): void {
     // 自動検査が、押せる物の場所を知るのに使う
-    this.game.canvas.dataset.tiles = JSON.stringify(Object.fromEntries(this.tiles().map((x) => [x.id, [x.x, x.y, x.height]])));
+    this.game.canvas.dataset.tiles = JSON.stringify(Object.fromEntries(this.tiles().map((x) => [x.id, [x.x, x.y, x.height, x.width]])));
     this.setMark(`${this.scene.key}:${this.mark()}${this.overlay ? '?' : ''}`);
   }
 

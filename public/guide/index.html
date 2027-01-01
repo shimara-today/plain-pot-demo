@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- npm run guide が作る。直接は直さない -->
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>絵の説明書 / Picture Guide</title>
+<style>
+body { margin: 0; background: #0b1620; }
+main { display: none; max-width: 1440px; margin: 0 auto; }
+main.on { display: block; }
+img { display: block; width: 100%; margin-bottom: 24px; }
+</style>
+<main id="ja" lang="ja">
+<img src="1_flow_ja.png" alt="ゲームの流れ. 戦う：敵を倒して素材を手に入れる. 小釜：素材で装備を鍛錬、作成、合成する. 大釜：残した素材を煮込む. 煮物：付けると、ずっと力になる. 次の煮会：もっと強い敵に挑む" loading="lazy">
+<img src="2_battle_ja.png" alt="戦闘. 敵が次にすること. 赤い所は、次に減る分. 押すと行動する。その後、敵も動く. 使う装備を1つ押す. 丸の数は耐久。使うと減り、0で壊れる" loading="lazy">
+<img src="3_forge_ja.png" alt="小釜：鍛錬と合成. 同じ素材を2つ入れる. 鍛錬：耐久が全部戻り、最大も増える. 装備を1つ押す. 「合」は合成できる装備。別の装備に変わる. 「鍛」は鍛錬できる装備" loading="lazy">
+<img src="4_craft_ja.png" alt="小釜：作成するか、残すか. 違う素材を2つ入れる. 作成：新しい装備ができる. 残った素材を大釜に入れると、できる煮物. 使わずに残して進んでもいい" loading="lazy">
+<img src="5_pot_ja.png" alt="大釜：素材を煮込む. 入れなかった素材は、2つごとに最大体力+1. 入れる数を決める. 一番多い素材で系統が決まり、全部で4つなら★2、7つなら★3. 押すと、煮物が1つできる" loading="lazy">
+<img src="6_relics_ja.png" alt="煮物：付け替える. 付けている数と、枠の数. 初期煮物。コースの最初に選ぶ. 押すと付け外し。明るい枠が、付けている物. まだ見つけていない煮物. 前に作ったことがある煮物。今は持っていない" loading="lazy">
+<img src="7_road_ja.png" alt="無限煮会：負けるまで続く. 行き先を、2つから1つ選ぶ. 強敵：手ごわいが、変わり種を必ず落とす. 変わり種：使った装備にも、同じ性質が付く. 出来事：戦わずに進む. Lv：鍛錬か合成で上がり、装備が強くなる" loading="lazy">
+</main>
+<main id="en" lang="en">
+<img src="1_flow_en.png" alt="How a run goes. Battle: beat enemies to get materials. Camp Pot: repair, craft or reforge your gear. Cauldron: cook the materials you saved. Dish: gives you power while it is on. Next Stew: face stronger enemies" loading="lazy">
+<img src="2_battle_en.png" alt="Battle. What the enemy will do next. Red is what you will lose next. Press to act. Then the enemies act. Press the gear to use. Uses left. At 0, the gear breaks" loading="lazy">
+<img src="3_forge_en.png" alt="Camp Pot: repair and reforge. Add two of the same material. Repair: restores all Uses and raises the maximum. Press the gear. F: this gear can be reforged into other gear. R: this gear can be repaired" loading="lazy">
+<img src="4_craft_en.png" alt="Camp Pot: craft or save. Add two different materials. Craft: makes new gear. The Dish you would get from the materials you save. You can also save everything and go on" loading="lazy">
+<img src="5_pot_en.png" alt="Cauldron: cook a Dish. Max HP +1 for every 2 you leave out. Choose how many to put in. The most used material sets the type. 4 in total: ★2, 7: ★3. Press to make one Dish" loading="lazy">
+<img src="6_relics_en.png" alt="Dishes: choose what to use. Dishes on, and slots you have. Starter Dish. You choose it at the start of a run. Press to put on or take off. A bright frame means it is on. A Dish you have not found yet. You made this in the past, but do not have it now" loading="lazy">
+<img src="7_road_en.png" alt="Endless Stew: go on until you lose. Choose one of two Paths. Elite: tough, but always drops a Rare material. Rare: gives its trait to the gear you use it on. Event: go on without a battle. Repair or Reforge raises Lv and makes gear stronger" loading="lazy">
+</main>
+<script>
+var ja = location.hash ? location.hash === '#ja' : navigator.language.slice(0, 2) === 'ja';
+document.getElementById(ja ? 'ja' : 'en').className = 'on';
+</script>
+</html>

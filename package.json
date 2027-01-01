@@ -20,6 +20,7 @@
     "e2e": "node tools/e2e.ts",
     "sounds": "node tools/sounds.ts",
     "verify": "node tools/verify.ts",
+    "guide": "vite build && node tools/guide.ts",
     "promo": "vite build && node tools/promo.ts"
   },
   "dependencies": {

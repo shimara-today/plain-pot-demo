@@ -6,6 +6,7 @@ import { audio } from '../audio.ts';
 import { Fx } from '../fx/Fx.ts';
 import { session } from '../session.ts';
 import { C, H, W, label, SIZE } from '../theme.ts';
+import { openManual } from '../../custom/manual.ts';
 import { openCustom } from '../../custom/panel.ts';
 import { art } from '../ui/art.ts';
 import { Tile } from '../ui/Tile.ts';
@@ -21,7 +22,8 @@ export class Settings extends BaseScene {
   private tapped = 0;
   /** 戻る先の画面 */
   private from = 'Title';
-  private closeCustom: (() => void) | null = null;
+  /** 重ねて出している、カスタムゲームの画面か絵の説明書を閉じる */
+  private closePanel: (() => void) | null = null;
 
   constructor() {
     super('Settings');
@@ -38,7 +40,7 @@ export class Settings extends BaseScene {
 
   override create(): void {
     this.taps = 0;
-    this.events.once('shutdown', () => this.closeCustom?.());
+    this.events.once('shutdown', () => this.closePanel?.());
     super.create();
   }
 
@@ -77,17 +79,18 @@ export class Settings extends BaseScene {
       ],
       [
         ['howto', t('howto'), () => this.openHowto()],
+        ['manual', t('manual'), () => (this.closePanel = openManual())],
         ['chart', t('chartButton'), () => this.openChart(session.tune, activeStyle(session.course))],
-        ['guide', t('extraGuide'), () => this.openExtraGuide()],
       ],
       [
+        ['guide', t('extraGuide'), () => this.openExtraGuide()],
         ['log', t('log.last'), session.log.length ? () => this.openLog() : null],
         ['records', t('records.own'), () => this.scene.start('Records', { from: 'Settings', tab: 'own' })],
-        ['credits', t('credits'), () => this.scene.start('Credits')],
       ],
+      [['credits', t('credits'), () => this.scene.start('Credits')]],
     ];
     rows.forEach((row, r) => row.forEach(([id, text, onTap], n) => button(this, { id, x: W / 2 + (n - 1) * 610, y: 470 + r * 165, w: 580, h: 140, size: SIZE.body, text, onTap })));
-    if (this.from !== 'Title') button(this, { id: 'title', x: W / 2, y: 980, w: 580, h: 140, size: SIZE.body, text: t('toTitle'), onTap: () => this.scene.start('Title') });
+    if (this.from !== 'Title') button(this, { id: 'title', x: W / 2, y: 965, w: 580, h: 140, size: SIZE.body, text: t('toTitle'), onTap: () => this.scene.start('Title') });
     const gear = new Tile(this, { id: 'custom', x: W - 90, y: H - 90, w: 130, h: 130, onTap: () => this.tapGear() });
     gear.add(art(this, 0, 0, 'icon_gear', 66));
     if (this.taps > 2) label(this, W - 180, H - 90, t('custom.left', { n: CUSTOM_TAPS - this.taps }), { color: C.mut, ox: 1 });
@@ -107,7 +110,7 @@ export class Settings extends BaseScene {
     this.tapped = now;
     if (this.taps >= CUSTOM_TAPS) {
       this.taps = 0;
-      this.closeCustom = openCustom(() => this.scene.start('Style'));
+      this.closePanel = openCustom(() => this.scene.start('Style'));
     }
     this.redraw();
   }

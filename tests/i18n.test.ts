@@ -20,9 +20,9 @@ test('用語表から、使わない言葉が読めている', () => {
   expect(banned).toContain('狩り');
 });
 
-test.each(PARTS)('%s の文章に、使わない言葉がない', (part) => {
+test.each([...PARTS, 'guide'] as const)('%s の文章に、使わない言葉がない', (part) => {
   const words = part === 'story' ? banned.filter((w) => !STORY_ONLY.includes(w)) : banned;
-  const found = all.filter((r) => r.part === part).flatMap((r) => words.filter((w) => r.ja.includes(w)).map((w) => `${r.key}：${w}`));
+  const found = [...all, ...readRows('guide')].filter((r) => r.part === part).flatMap((r) => words.filter((w) => r.ja.includes(w)).map((w) => `${r.key}：${w}`));
   expect(found).toEqual([]);
 });
 
