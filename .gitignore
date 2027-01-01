@@ -5,3 +5,4 @@ dist/
 dist-e2e/
 src/i18n/texts.gen.ts
 src/i18n/lang/
+release/

@@ -158,7 +158,7 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 | `tools/verify.ts`、`tools/sheet.ts` | 確認をまとめて行う。撮った画像を並べる |
 | `tools/translate.ts` | 7言語の訳を足す、直す。[DEVELOPMENT.md](DEVELOPMENT.md) の「ほかの言語」 |
 | `tools/guide.ts` | 絵の説明書。文は `guide.csv`、指す物と説明の置き場所は `SHEETS`。説明どうしか、指す物と重なったら失敗する |
-| `tools/promo.ts`、`tools/gif.ts` | itch.io に載せる画像。表紙は今のアイコンと背景から組み、画面の画像とGIFはゲームを動かして撮る |
+| `tools/promo.ts`、`tools/gif.ts` | itch.io に載せる画像。表紙の絵は `tools/cover.ts` がコードで描き（`node tools/promo.ts cover` で表紙だけ作り直せる）、画面の画像とGIFはゲームを動かして撮る |
 | `tools/e2e.ts` | 実ブラウザの通しプレイと撮影。名前に `_en` や `_de` が付く検査は、その言語で遊ぶ。`langs` と書くと、足した7言語の検査を全部走らせる（大きな更新の前だけ）。`npm run e2e -- [保存先] [検査の名前…]` で一部だけ走らせられる。`E2E_SHARD=1/4` で、4つに分けた1つ目だけを走らせる |
 | `tools/play.ts`、`tools/scenes.ts` | ブラウザを開く、保存を入れる、押せるまで待つ。`scenes.ts` は、紹介用の画像と絵の説明書で使う途中の場面 |
 | `.github/workflows/` | GitHub での確認（`ci.yml`）と、タグを付けた時の公開前の確認（`release.yml`）。[RELEASE.md](RELEASE.md) |

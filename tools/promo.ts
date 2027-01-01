@@ -8,6 +8,7 @@ import type { Page } from 'playwright';
 import { startBattle } from '../src/core/battle.ts';
 import { C, css } from '../src/game/theme.ts';
 import { en, ja } from '../src/i18n/texts.gen.ts';
+import { COLORS, paint } from './cover.ts';
 import { gif } from './gif.ts';
 import { closeAll, launch, type Saved } from './play.ts';
 import { battle, camp, data, endless, gear, LANGS, play, pot, scene, type Lang } from './scenes.ts';
@@ -40,32 +41,20 @@ async function shots(lang: Lang): Promise<void> {
   );
 }
 
-/** 表紙。夜の森で、狩人が大釜の前に立ち、後ろに敵がいる */
+/** 表紙。大釜に寄り、題は釜の胴に置く */
 async function cover(lang: Lang): Promise<void> {
   const page = await open(630, 500);
-  const img = (path: string, x: number, y: number, w: number, more = '') => `<img src="${data(path, 'image/png')}" style="left:${x}px;top:${y}px;width:${w}px;${more}">`;
-  const star = (x: number, y: number) => `<i style="left:${x}px;top:${y}px"></i>`;
   const title = { ja: ja.title, en: en.title }[lang];
   const font = (part: string) => `@font-face{font-family:T${part};src:url(${data(`fonts/dela_gothic_one_${part}.woff2`, 'font/woff2')})}`;
+  const [size, top] = lang === 'ja' ? [140, 228] : [56, 248];
+  const line = css(C.deep);
   await page.setContent(`<style>
     ${font('latin')}${font('ja')}
-    body{margin:0;width:630px;height:500px;overflow:hidden;position:relative;background:${css(C.deep)}}
-    img,i,h1,b{position:absolute;image-rendering:pixelated}
-    i{width:8px;height:8px;background:${css(C.line)}}
-    h1{margin:0;left:0;right:0;top:${lang === 'ja' ? 14 : 44}px;text-align:center;font:400 ${lang === 'ja' ? 150 : 66}px/1.2 Tlatin,Tja;color:${css(C.ink)};white-space:nowrap;text-shadow:0 8px 0 ${css(C.deep)}}
-    b{left:0;right:0;bottom:0;height:64px;background:${css(C.deep)}}
-  </style>
-  ${img('bg/forest.png', -165, -40, 960)}
-  ${[[40, 30], [120, 190], [300, 16], [420, 200], [60, 120], [590, 180], [500, 24]].map(([x, y]) => star(x!, y!)).join('')}
-  ${lang === 'ja' ? img('bg/moon.png', 524, 24, 90) : img('bg/moon.png', 300, 136, 90)}
-  ${img('bg/tree_near.png', -120, 110, 310)}${img('bg/tree_near.png', 450, 110, 310)}
-  ${img('icons/enemy_wolf.png', 6, 196, 160)}
-  ${img('icons/enemy_dragon.png', 412, 176, 208)}
-  <b></b>
-  ${img('icons/hero.png', 84, 296, 176)}
-  ${img('icons/pot.png', 234, 266, 216)}
-  ${[[300, 246], [356, 222], [330, 190], [388, 252]].map(([x, y]) => star(x!, y!).replace('style="', `style="background:${css(C.gold)};`)).join('')}
-  <h1>${title}</h1>`);
+    body{margin:0;width:630px;height:500px;overflow:hidden;position:relative}
+    canvas{display:block;width:630px;height:500px;image-rendering:pixelated}
+    h1{position:absolute;margin:0;left:0;right:0;top:${top}px;text-align:center;font:400 ${size}px/1.2 Tlatin,Tja;color:${css(C.ink)};white-space:nowrap;text-shadow:0 6px 0 ${line},-4px 0 0 ${line},4px 0 0 ${line},0 -4px 0 ${line}}
+  </style><canvas width="126" height="100"></canvas><h1>${title}</h1>`);
+  await page.evaluate(paint, COLORS);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(200);
   await page.screenshot({ path: join(OUT, `cover_${lang}.png`) });
@@ -184,7 +173,9 @@ async function film(lang: Lang): Promise<void> {
 }
 
 try {
-  await Promise.all(LANGS.flatMap((lang) => [cover(lang), shots(lang), film(lang)]));
+  // `node tools/promo.ts cover` なら、表紙だけ作り直す
+  const only = process.argv[2] === 'cover';
+  await Promise.all(LANGS.flatMap((lang) => [cover(lang), ...(only ? [] : [shots(lang), film(lang)])]));
   console.log(`${OUT}/ に書き出しました`);
 } finally {
   await closeAll();
