@@ -172,7 +172,7 @@ export class Camp extends BaseScene {
           },
         });
         tile.add([
-          matArt(this, -300, 0, k, 110, trait),
+          matArt(this, -310, 0, k, 100, trait),
           label(this, -220, trait ? -32 : 0, matName(k, trait), { size: SIZE.body }),
           label(this, 350, 0, t('times', { n: left(trait) }), { ox: 1, size: SIZE.lead }),
         ]);

@@ -211,8 +211,8 @@ export abstract class BaseScene extends Phaser.Scene {
           const [key, n] = traitPlus(tune, k);
           const x = 180 + (i % 3) * 580;
           const y = 680 + Math.floor(i / 3) * 120;
-          art(this, x, y, `trait_${k}`, 84);
-          rich(this, x + 64, y, `${t(`trait.${k}`)}　${tr(`plus.${key}`, { n })}`, { size: SIZE.body });
+          art(this, x, y, `trait_${k}`, 96);
+          rich(this, x + 70, y, `${t(`trait.${k}`)}　${tr(`plus.${key}`, { n })}`, { size: SIZE.body });
         });
       },
     };

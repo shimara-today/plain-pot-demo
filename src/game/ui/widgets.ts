@@ -169,7 +169,7 @@ export const CARD_Y = 1080 - 24 - CARD_H / 2;
 /** 素材の絵。変わり種は、右下に性質の印が付く */
 export function matArt(scene: Phaser.Scene, x: number, y: number, k: MatId, size: number, trait?: TraitId): Phaser.GameObjects.Container {
   const at = scene.add.container(x, y, [art(scene, 0, 0, `mat_${k}`, size)]);
-  if (trait) at.add([scene.add.circle(size * 0.34, size * 0.34, size * 0.33, C.deep), art(scene, size * 0.34, size * 0.34, `trait_${trait}`, size * 0.58)]);
+  if (trait) at.add(art(scene, size * 0.34, size * 0.34, `trait_${trait}`, size * 0.66));
   return at;
 }
 
