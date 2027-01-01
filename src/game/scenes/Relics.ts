@@ -84,8 +84,8 @@ export class Relics extends BaseScene {
   private drawStyle(): void {
     const { course } = session;
     const style = courseDone(course) ? null : course.style;
-    const on = !!activeStyle(course);
-    const free = session.canToggleStyle;
+    const on = !!style && !!activeStyle(course);
+    const free = !!style && session.canToggleStyle;
     const w = W - 2 * PAD;
     const tile = new Tile(this, { id: 'style', x: W / 2, y: 240, w, h: 140, color: on ? C.panel2 : style ? C.panel : C.deep, ring: on ? C.ink : undefined, onTap: free ? () => this.swapStyle() : null });
     if (!style) {
