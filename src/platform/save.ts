@@ -2,12 +2,12 @@ import { ENEMIES } from '../core/data/enemies.ts';
 import { STEWS } from '../core/data/extra.ts';
 import { GEAR_IDS, isJar } from '../core/data/gear.ts';
 import { EVENT_IDS, type Road } from '../core/data/road.ts';
-import { RELIC_IDS, relicSlots, type RelicId } from '../core/data/relics.ts';
+import { countOf, RELIC_IDS, relicSlots, type RelicId } from '../core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { TITLE_IDS, type TitleId } from '../core/data/titles.ts';
 import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
 import { isLogEntry, LOG_MAX, type LogEntry } from '../core/log.ts';
-import { emptyProgress, emptyCourse, RECORD_MAX, type CourseRecord, type StewRecord, type Progress, type Course } from '../core/progress.ts';
+import { emptyProgress, emptyCourse, RECORD_MAX, stackOf, type CourseRecord, type StewRecord, type Progress, type Course } from '../core/progress.ts';
 import { MAT_IDS, PLUS_KEYS, TRAIT_IDS, type Gear, type Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、煮物は残す */
@@ -74,11 +74,14 @@ function readCourse(v: unknown): Course {
     (h): StewRecord => ({ win: h?.win === true, fight: count(h?.fight), turns: count(h?.turns), relic: relicList([h?.relic])[0] ?? null }),
   );
   const counts = (o.counts ?? {}) as Partial<Record<RelicId, unknown>>;
+  const have = { counts: Object.fromEntries(owned.map((id) => [id, Math.max(1, count(counts[id]))])) };
+  // 持っている数と枠を超えて付けることはできない
+  const equipped = (Array.isArray(o.equipped) ? o.equipped : []).filter((x, i, all) => owned.includes(x) && countOf(all.slice(0, i), x) < stackOf(have, x, stews.length + 1));
   return {
     stews,
     owned,
-    equipped: relicList(o.equipped).filter((x) => owned.includes(x)).slice(0, relicSlots(stews.length + 1) - (o.style && o.styleOn !== false ? 1 : 0)),
-    counts: Object.fromEntries(owned.map((id) => [id, Math.max(1, count(counts[id]))])),
+    equipped: equipped.slice(0, relicSlots(stews.length + 1) - (o.style && o.styleOn !== false ? 1 : 0)),
+    ...have,
     ended: o.ended === true,
     style: styleList([o.style])[0] ?? null,
     // 以前のコースの初期煮物は、付けている初期煮物として読む

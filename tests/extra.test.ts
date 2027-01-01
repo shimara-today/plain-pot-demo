@@ -6,7 +6,7 @@ import { ENEMIES, type EnemyId } from '../src/core/data/enemies.ts';
 import { RELIC_IDS, type RelicId } from '../src/core/data/relics.ts';
 import type { EventId } from '../src/core/data/road.ts';
 import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
-import { canExtend, courseDone, emptyCourse, emptyProgress, endCourse, gainRelic, relicsFor, settle, stewNo } from '../src/core/progress.ts';
+import { canExtend, courseDone, emptyCourse, emptyProgress, endCourse, gainRelic, relicsFor, settle, stewNo, toggleRelic, usedSlots } from '../src/core/progress.ts';
 import { act, newRun } from '../src/core/run.ts';
 import { statsOf } from '../src/core/style.ts';
 import type { Gear, Mats, Run } from '../src/core/types.ts';
@@ -117,9 +117,48 @@ describe('煮物の重ね', () => {
     const p = emptyProgress();
     for (let i = 0; i < 3; i++) gainRelic(p, 'fang1');
     gainRelic(p, 'mix3');
+    expect(p.course.equipped).toEqual(['fang1', 'mix3']);
     expect([p.course.owned, p.course.counts]).toEqual([['fang1', 'mix3'], { fang1: 3, mix3: 1 }]);
     expect(relicsFor(p.course, 3)).toEqual(['fang1', 'mix3']);
-    expect(relicsFor(p.course, 4)).toEqual(['fang1', 'fang1', 'fang1', 'mix3']);
+    // 煮会3に勝つと、残りも付く
+    p.course.stews = Array.from({ length: 2 }, () => ({ win: true, fight: 7, turns: 1, relic: null }));
+    const run = newRun(1, relicsFor(p.course, 3), DEFAULT_TUNE, 3);
+    Object.assign(run, { phase: 'pot', win: true });
+    settle(p, run);
+    expect([...relicsFor(p.course, 4)].sort()).toEqual(['fang1', 'fang1', 'fang1', 'mix3']);
+  });
+
+  test('重ねた煮物は、数だけ枠を使う。枠が足りなければ、入る数だけ付く', () => {
+    const c = emptyCourse();
+    Object.assign(c, { style: 'guard', owned: ['fang1', 'hide1'], counts: { fang1: 3, hide1: 2 } });
+    expect(toggleRelic(c, 'hide1', 4)).toBe(true);
+    expect([usedSlots(c), c.equipped]).toEqual([3, ['hide1', 'hide1']]);
+    toggleRelic(c, 'fang1', 4);
+    expect([usedSlots(c), relicsFor(c, 4)]).toEqual([5, ['hide1', 'hide1', 'fang1', 'fang1']]);
+    // 外す時は全部外す
+    toggleRelic(c, 'hide1', 4);
+    expect(c.equipped).toEqual(['fang1', 'fang1']);
+    // 煮会3までは、重ねて付けられない
+    const d = { ...emptyCourse(), owned: ['fang1' as const], counts: { fang1: 3 } };
+    toggleRelic(d, 'fang1', 2);
+    expect(d.equipped).toEqual(['fang1']);
+  });
+
+  test('付けている煮物をもう1つ拾うと、枠があれば重なる。なければ持つだけ', () => {
+    const p = emptyProgress();
+    Object.assign(p.course, { owned: ['fang1'], counts: { fang1: 4 }, equipped: Array(4).fill('fang1') });
+    gainRelic(p, 'fang1', 4);
+    gainRelic(p, 'fang1', 4);
+    expect([p.course.equipped.length, p.course.counts.fang1]).toEqual([5, 6]);
+  });
+
+  test('重ねて付けた煮物は、読み直しても同じ。持っている数や枠を超えた分は捨てる', () => {
+    const p = emptyProgress();
+    p.course.stews = Array.from({ length: 3 }, () => ({ win: true, fight: 7, turns: 1, relic: null }));
+    Object.assign(p.course, { owned: ['fang1'], counts: { fang1: 2 }, equipped: ['fang1', 'fang1'] });
+    expect(readProgress(JSON.stringify(p)).course).toEqual(p.course);
+    p.course.equipped.push('fang1');
+    expect(readProgress(JSON.stringify(p)).course.equipped).toEqual(['fang1', 'fang1']);
   });
 
   test('12種とも、重ねた状態で煮会を始められる', () => {

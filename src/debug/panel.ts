@@ -10,6 +10,7 @@ import { GEAR_IDS, type GearId } from '../core/data/gear.ts';
 import { LEVELS } from '../core/data/levels.ts';
 import { EVENT_IDS, type EventId } from '../core/data/road.ts';
 import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
+import { isExtra } from '../core/data/extra.ts';
 import { countOf, RELIC_IDS, relicSlots, type RelicId } from '../core/data/relics.ts';
 import { STEWS } from '../core/data/extra.ts';
 import { emptyCourse, courseDone, collect } from '../core/progress.ts';
@@ -213,7 +214,7 @@ export function mountDebug(game: Phaser.Game): void {
         run.relics = on ? [...run.relics, id] : run.relics.filter((x) => x !== id);
         const { course } = session;
         if (on && !course.owned.includes(id)) course.owned.push(id);
-        course.equipped = [...new Set(run.relics)];
+        course.equipped = isExtra(run.stew) ? [...run.relics] : [...new Set(run.relics)];
       });
 
     return [
@@ -266,7 +267,7 @@ export function mountDebug(game: Phaser.Game): void {
       ...RELIC_IDS.map((id) => {
         const on = run.relics.includes(id);
         const [name, text] = [t(`relic.${id}`), plain(relicAbout(id, Math.max(1, countOf(run.relics, id))))];
-        const full = new Set(run.relics).size >= relicSlots(run.stew);
+        const full = session.course.equipped.length >= relicSlots(run.stew);
         const check = el('input', { type: 'checkbox', name: id, checked: on, disabled: !on && full, onchange: setRelic(id, !on) });
         // 重ねた数。効くのは無限煮会だけ
         const times = on
@@ -274,6 +275,7 @@ export function mountDebug(game: Phaser.Game): void {
               const count = Math.min(9, Math.max(1, Math.round(n)));
               run.relics = [...run.relics.filter((x) => x !== id), ...Array<RelicId>(count).fill(id)];
               session.course.counts[id] = count;
+              if (isExtra(run.stew)) session.course.equipped = [...run.relics];
             }))
           : '';
         return el('div', {}, el('label', {}, check, ` ${name} `, el('small', { textContent: text })), times);

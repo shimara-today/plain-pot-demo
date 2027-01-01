@@ -3,14 +3,14 @@ import { afterAll, expect, test } from 'vitest';
 import { incoming, planOf } from '../src/core/battle.ts';
 import { gainJar, haveMat, makeGear } from '../src/core/camp.ts';
 import { EVENTS } from '../src/core/data/road.ts';
-import { RELIC_IDS, relicSlots, type RelicId } from '../src/core/data/relics.ts';
+import { countOf, RELIC_IDS, relicSlots, type RelicId } from '../src/core/data/relics.ts';
 import { STYLE_IDS } from '../src/core/data/styles.ts';
 import { TITLE_IDS } from '../src/core/data/titles.ts';
 import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
 import { choicesOf, canAdd, leftOf, type Picked } from '../src/core/pick.ts';
 import { isLogEntry, logOf, type LogEntry } from '../src/core/log.ts';
 import { logBlocks } from '../src/game/ui/logText.ts';
-import { emptyProgress, play, relicsFor, startOf, syncRelics, toggleRelic, toggleStyle, usedSlots, type Progress } from '../src/core/progress.ts';
+import { emptyProgress, play, relicsFor, stackOf, startOf, syncRelics, toggleRelic, toggleStyle, usedSlots, type Progress } from '../src/core/progress.ts';
 import { canGoBack } from '../src/core/road.ts';
 import { newRun } from '../src/core/run.ts';
 import { maxDurability, maxHp, slotsOf } from '../src/core/style.ts';
@@ -140,6 +140,8 @@ function step(p: Progress, run: Run, a: Action): string[] {
   for (const g of run.gear) if (g.max > Math.max(top, maxOf.get(g.id) ?? 0)) out.push(`耐久の上限 ${g.k} ${g.max}/${top}`);
   if (a.type === 'backToCamp' && json({ ...run, phase: '', road: [] }) !== json({ ...JSON.parse(before), phase: '', road: [] })) out.push('小釜へ戻ると変わる');
   if (usedSlots(p.course) > relicSlots(run.stew)) out.push('煮物の枠');
+  if (p.course.equipped.some((id) => countOf(p.course.equipped, id) > stackOf(p.course, id, run.stew))) out.push('持っている数より多く付けた');
+  if (json(relicsFor(p.course, run.stew)) !== json(run.relics)) out.push('付けた煮物と、効く煮物が違う');
   return [...out, ...broken(run)];
 }
 
@@ -151,7 +153,7 @@ test.each([0, 1, 2, 3, 4, 5])('煮物の1個、2個、2種の組を、でたら�
     c.style = style;
     c.stews = Array.from({ length: stew - 1 }, () => ({ win: true, fight: 7, turns: 1, relic: null }));
     c.owned = [...new Set(relics)];
-    c.equipped = [...c.owned];
+    c.equipped = stew > 3 ? [...relics] : [...c.owned];
     for (const id of relics) c.counts[id] = (c.counts[id] ?? 0) + 1;
     c.bonusHp = seed % 3;
     const run = newRun(seed, relicsFor(c, stew), TUNE, stew, startOf(c, TUNE, [], TITLE_IDS[seed % 7] ?? null));

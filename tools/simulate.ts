@@ -267,8 +267,9 @@ function playCourse(seed: number, p: Policy, style: StyleId, stews: number, extr
     const prev = last;
     const rank = (g: Gear) => worth(prev!, p, g) * 100 + worth(prev!, p, g, g.max);
     const stew = i + 1;
-    // 無限煮会では、重ねた数の多い、強い煮物を選ぶ
-    if (isExtra(stew)) course.equipped = [...course.owned].sort((a, b) => LIKED[b] * course.counts[b]! - LIKED[a] * course.counts[a]!).slice(0, relicSlots(stew));
+    // 無限煮会では、強い煮物から選ぶ
+    // 重ねた数だけ枠を使い、初期煮物も1つ使う
+    if (isExtra(stew)) course.equipped = [...course.owned].sort((a, b) => LIKED[b] - LIKED[a]).flatMap((id) => Array<RelicId>(course.counts[id]!).fill(id)).slice(0, relicSlots(stew) - 1);
     const ids = prev && !isExtra(stew) ? [...course.chest].sort((a, b) => rank(b) - rank(a)).slice(0, carryCount(course, tune)).map((g) => g.id) : [];
     // 最初の3つの煮会のシードは、前の記録と比べられるように変えない
     const [run, result] = play(i < STEWS ? seed * STEWS + i : seed * CAP + i, p, relicsFor(course, stew), stew, startOf(course, tune, ids), progress);

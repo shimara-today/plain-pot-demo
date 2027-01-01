@@ -1,6 +1,6 @@
 import { potMats, relicOf, type RelicResult } from './cauldron.ts';
 import { isExtra, STEWS } from './data/extra.ts';
-import { relicSlots, type RelicId } from './data/relics.ts';
+import { countOf, relicSlots, type RelicId } from './data/relics.ts';
 import { STYLE_IDS, STYLE_OFFER, type StyleId } from './data/styles.ts';
 import type { TitleId } from './data/titles.ts';
 import { readTune, type Tune } from './data/tune.ts';
@@ -25,6 +25,7 @@ export interface StewRecord {
 export interface Course {
   stews: StewRecord[];
   owned: RelicId[];
+  /** 付けている煮物。無限煮会では、重ねた数だけ同じ物が並び、その数だけ枠を使う */
   equipped: RelicId[];
   /** 同じ煮物を作った数。無限煮会では、数だけ効果が増える */
   counts: Partial<Record<RelicId, number>>;
@@ -113,10 +114,14 @@ export function endCourse(c: Course): boolean {
   return true;
 }
 
-/** その煮会で効く、煮物の重ねの数。重ねが効くのは無限煮会だけ */
-export const stackOf = (c: Course, id: RelicId, stew: number): number => (isExtra(stew) ? (c.counts[id] ?? 1) : 1);
+/** その煮会で付けられる、同じ煮物の数。重ねて付けられるのは無限煮会だけ */
+export const stackOf = (c: Pick<Course, 'counts'>, id: RelicId, stew: number): number => (isExtra(stew) ? (c.counts[id] ?? 1) : 1);
+/** 空いた枠に入るだけ、持っている数まで付ける */
+function equipMore(c: Course, id: RelicId, stew: number): void {
+  while (countOf(c.equipped, id) < stackOf(c, id, stew) && usedSlots(c) < relicSlots(stew)) c.equipped.push(id);
+}
 /** その煮会に持っていく煮物 */
-export const relicsFor = (c: Course, stew: number): RelicId[] => c.equipped.flatMap((id) => Array<RelicId>(stackOf(c, id, stew)).fill(id));
+export const relicsFor = (c: Course, stew: number): RelicId[] => (isExtra(stew) ? [...c.equipped] : [...new Set(c.equipped)]);
 
 /** 煮会3以降に負けた煮は、大釜を通らず、煮物を作らない */
 export const skipsPot = (stew: number, win: boolean): boolean => stew >= STEWS && !win;
@@ -139,9 +144,10 @@ export function gainRelic(p: Progress, id: RelicId, stew = stewNo(p.course)): vo
   if (!p.course.custom && !p.codex.includes(id)) p.codex.push(id);
   const { counts } = p.course;
   counts[id] = (counts[id] ?? (p.course.owned.includes(id) ? 1 : 0)) + 1;
-  if (p.course.owned.includes(id)) return;
-  p.course.owned.push(id);
-  if (usedSlots(p.course) < relicSlots(stew)) p.course.equipped.push(id);
+  const again = p.course.owned.includes(id);
+  if (!again) p.course.owned.push(id);
+  // 外している煮物は、もう1つ手に入れても外したまま
+  if (!again || p.course.equipped.includes(id)) equipMore(p.course, id, stew);
 }
 
 /** 大釜に入れる素材。選ばなければ全部。持っている数より多くは入らない */
@@ -172,6 +178,8 @@ export function settle(p: Progress, run: Run, chosen?: Mats): StewResult {
     p.best = Math.max(p.best, stew);
   }
   if (relic) gainRelic(p, relic.id, stew + 1);
+  // 無限煮会からは重ねて付けられるので、付けている物の残りも付ける
+  if (stew === STEWS) for (const id of [...course.equipped]) equipMore(course, id, stew + 1);
   course.stews.push({ win: run.win, fight: run.fight, turns: run.stats.turns, relic: relic?.id ?? null });
   const hero = run.heroes[0]!;
   course.lost = Math.max(0, hero.max - hero.hp);
@@ -196,6 +204,8 @@ export function startRecord(p: Progress, i: number): boolean {
   const record = p.records[i];
   if (!record) return false;
   p.course = { ...emptyCourse(), ...structuredClone(record) };
+  // 以前の記録は、重ねた煮物が1つずつしか入っていない
+  for (const id of [...p.course.equipped]) equipMore(p.course, id, STEWS + 1);
   return true;
 }
 
@@ -227,12 +237,11 @@ export const startOf = (c: Course, tune: Tune, ids: readonly number[] = [], titl
 export const canToggleRelic = (c: Course, id: RelicId, stew = stewNo(c)): boolean =>
   c.equipped.includes(id) || (c.owned.includes(id) && usedSlots(c) < relicSlots(stew));
 
-/** 煮物を付け外しする。変えられなければ false */
+/** 煮物を付け外しする。付ける時は、空いた枠に入る数だけ、外す時は全部。変えられなければ false */
 export function toggleRelic(c: Course, id: RelicId, stew = stewNo(c)): boolean {
   if (!canToggleRelic(c, id, stew)) return false;
-  const i = c.equipped.indexOf(id);
-  if (i >= 0) c.equipped.splice(i, 1);
-  else c.equipped.push(id);
+  if (c.equipped.includes(id)) c.equipped = c.equipped.filter((x) => x !== id);
+  else equipMore(c, id, stew);
   return true;
 }
 

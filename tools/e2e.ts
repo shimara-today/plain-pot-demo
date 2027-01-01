@@ -579,7 +579,7 @@ function cleared(): Progress {
     plays: 3,
     wins: 3,
     best: 3,
-    course: { ...emptyCourse(), stews: [won('fang1'), won('hide1'), won('mix3')], owned, equipped: [...owned], counts: { fang1: 3, hide1: 2, mix3: 1 }, style: 'guard', offer: ['guard'], chest },
+    course: { ...emptyCourse(), stews: [won('fang1'), won('hide1'), won('mix3')], owned, equipped: [...owned, 'fang1'], counts: { fang1: 2, hide1: 1, mix3: 1 }, style: 'guard', offer: ['guard'], chest },
   };
 }
 
@@ -632,7 +632,7 @@ async function extra(name: string, options: BrowserContextOptions): Promise<stri
   await g.until('Road:');
   let r = (await g.run())!;
   check(r.stew === 4 && r.gear.length === 5 && r.gear.every((x) => x.d === x.max), '装備を全部持って、全回復して始まる');
-  check(r.relics.filter((x) => x === 'fang1').length === 3, '煮物は重ねた数だけ効く');
+  check(r.relics.filter((x) => x === 'fang1').length === 2, '煮物は重ねた数だけ効く');
   await roam(g, name);
   await brew(g, 'pot');
   await g.shot('result');
@@ -968,9 +968,9 @@ async function records(name: string, options: BrowserContextOptions): Promise<st
   await g.press('go');
   await g.until('Carry:', true);
   await g.press('relics');
-  await g.until('Relics:guard+fang1+hide1+mix3', true);
+  await g.until('Relics:guard+fang1+hide1+mix3+fang1', true);
   await g.press('style');
-  await g.until('Relics:fang1+hide1+mix3', true);
+  await g.until('Relics:fang1+hide1+mix3+fang1', true);
   await g.press('hide1');
   await g.shot('off');
   await g.press('hide1', 'style', 'back');

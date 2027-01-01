@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { isExtra } from '../../core/data/extra.ts';
-import { RANKS, relicSlots, SERIES, type RelicId } from '../../core/data/relics.ts';
+import { countOf, RANKS, relicSlots, SERIES, type RelicId } from '../../core/data/relics.ts';
 import { activeStyle, canToggleRelic, courseDone, stackOf, usedSlots } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
@@ -34,7 +34,7 @@ export class Relics extends BaseScene {
     const slots = relicSlots(session.stew);
     label(this, PAD, 84, relicsText(courseDone(course) ? 0 : usedSlots(course), session.stew), { display: true, size: SIZE.lead });
     label(this, PAD + 470, 88, t('codexButton', { n: progress.codex.length }), { size: SIZE.body });
-    label(this, PAD + 800, 88, t('relicsNote', { n: slots }), { color: C.mut });
+    label(this, PAD + 800, 88, t(isExtra(session.stew) ? 'relicsNoteExtra' : 'relicsNote', { n: slots }), { color: C.mut });
     this.backButton();
 
     const w = (W - 2 * PAD - 3 * 20) / 4;
@@ -65,14 +65,14 @@ export class Relics extends BaseScene {
         }
         // 無限煮会に入ったら、重ねた後の効果を出す
         const count = have ? (progress.course.counts[id] ?? 1) : 1;
-        const stack = have ? stackOf(progress.course, id, session.stew) : 1;
+        const stack = on ? countOf(equipped, id) : have ? stackOf(progress.course, id, session.stew) : 1;
         const [name, text] = [t(`relic.${id}`), relicAbout(id, stack, have && isExtra(session.stew))];
         tile.add([
           art(this, w / 2 - 50, -72, `relic_${id}`, 66),
           label(this, -w / 2 + 24, -24, name, { size: SIZE.body }),
           rich(this, -w / 2 + 24, 58, text, { wrap: w - 44, color: C.mut, tips: false }),
         ]);
-        if (count > 1) tile.add(label(this, w / 2 - 12, -50, t('times', { n: count }), { ox: 1, color: C.ok }).setStroke(css(C.deep), 10));
+        if (count > 1) tile.add(label(this, w / 2 - 12, -50, on && stack < count ? t('relicPart', { n: stack, all: count }) : t('times', { n: count }), { ox: 1, color: C.ok }).setStroke(css(C.deep), 10));
         // 図鑑だけに残っている物は、暗い地に本の印を付ける
         if (!have) tile.add(this.codexMark(w / 2 - 116, -74).setScale(0.75)).setAlpha(0.45);
         else if (!free && !on) tile.setAlpha(0.6);
