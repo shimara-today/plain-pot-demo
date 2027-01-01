@@ -11,7 +11,7 @@
 1. 画風を決める。まず `オオカミ` を何枚か作り、気に入った1枚を**見本**にする
 2. 敵6体と狩人。見本を参照画像として渡し、画風をそろえる
 3. 装備。合成した物は、元の装備の絵を参照画像にする
-4. 煮物、素材、流儀の印
+4. 煮物、素材、初期煮物の印
 5. 背景、紹介用の絵、音
 
 ## 画像の共通指定
@@ -90,7 +90,7 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 | `gear/cinder.png` | `gear_cinder` | 盾 | `The same round shield, charred dark with glowing red orange embers in its cracks.` |
 | `gear/bone.png` | `gear_bone` | 杖 | `A wand made of pale bone with a small animal skull holding the crystal.` |
 | `gear/pray.png` | `gear_pray` | 杖 | `A wand hung with leather prayer strips and wooden beads, soft warm golden glow.` |
-| `gear/needle.png` | `gear_needle` | 棘の盾 | `A large teal tower shield bristling with many long sharp spikes like a porcupine.` |
+| `gear/needle.png` | `gear_needle` | トゲの盾 | `A large teal tower shield bristling with many long sharp spikes like a porcupine.` |
 | `gear/blaze.png` | `gear_blaze` | 炎の剣 | `A huge greatsword engulfed in fierce flames, much wider than the flame sword, diagonal.` |
 | `gear/blood.png` | `gear_blood` | 癒しの壺 | ★ `The same round jar, now with fang decorations around the rim and deep red liquid brimming over.` |
 
@@ -107,6 +107,7 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 
 | ファイル | キー | 被写体 |
 |---|---|---|
+| `icons/brew.png` | `icon_brew` | `One small round wooden cup filled with glowing violet broth, one steam curl, very simple bold shape.` |
 | `icons/gear.png` | `icon_gear` | `One single bold cogwheel, pale grey green, flat and very simple shape.` |
 
 ### 素材（256×256）
@@ -159,9 +160,9 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 | `relics/mix2.png` | `relic_mix2` | 混ざり2 | ★ `An alchemist's silver spoon holding a drop of swirling lavender seasoning, small rune-like ornaments without letters.` |
 | `relics/mix3.png` | `relic_mix3` | 混ざり3 | ★ `A single faceted round medicine pill shifting between lavender, gold and red, radiant halo.` |
 
-### 流儀の印（256×256）
+### 初期煮物の印（256×256）
 
-戦闘中は約68px。装備の絵と区別できるように、丸い紋章にする。
+戦闘中は約68px。装備の絵と区別できるように、丸い紋章にする。M2.9で名前が食べ物と飲み物になった（甲羅の煮しめ、血のスープなど）。紋章のままでよいか、器に入った料理の絵に替えるかは、絵を選ぶ時に決める。
 
 | ファイル | キー | 被写体 |
 |---|---|---|

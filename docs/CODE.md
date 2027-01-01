@@ -21,7 +21,7 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | 場所 | 役割 |
 |---|---|
 | `src/core/` | ルール。Phaser、DOM、保存、`Math.random` を使わない（`tests/boundary.test.ts` が調べる） |
-| `src/core/data/` | 数値と、装備、敵、煮物、流儀、行き先の一覧 |
+| `src/core/data/` | 数値と、装備、敵、煮物、初期煮物、行き先の一覧 |
 | `src/game/` | Phaser の画面、部品、演出 |
 | `src/platform/` | 保存。公開先で変わる物はここに置く |
 | `src/i18n/` | 画面の文章（CSV） |
@@ -42,8 +42,9 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `pick.ts` | 小釜に入れた素材と選んだ装備から、できることと送る行動を決める。小釜の画面は、ここの結果に文章と位置を付けるだけ |
 | `cauldron.ts` | 大釜。素材の数から煮物を決める |
 | `roll.ts`、`road.ts` | 無限煮会の行き先の抽選と、行き先、出来事を選ぶこと |
-| `style.ts` | 流儀、Lv、補正を足した装備の数値 `statsOf()` |
-| `progress.ts` | コースの進行、引き継ぎ、煮物の重ね、最高記録 |
+| `style.ts` | 初期煮物、Lv、補正を足した装備の数値 `statsOf()`。最大体力 `maxHp()` と、最大耐久の上限 `maxDurability()` |
+| `titles.ts` | 称号の条件 `titlesFor()` と効果 |
+| `progress.ts` | コースの進行、引き継ぎ、煮物と初期煮物の付け外し、煮会3に勝った時の記録、最高記録 |
 | `rng.ts` | シード付きの乱数 |
 
 `run.phase` が、今いる場所を表す。
@@ -69,7 +70,12 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | 鍛錬、合成、作成した後の装備 | `afterRepair()`、`afterMix()`、`afterReforge()`、`crafted()`。変わり種の補正は `traitPlus()` |
 | 大釜に入れられる素材の数 | `potMats()` |
 | 次の煮会へ持っていく物 | `startOf()`、`relicsFor()` |
-| 付けられる煮物の数 | `relicSlots(stew)`（煮会の番号と同じ。3〜9） |
+| 付けられる煮物の数 | `relicSlots(stew)`（煮会の番号と同じ3〜9に、初期煮物の分の1つを足す）。使っている数は `usedSlots()` |
+| 付けている初期煮物 | `activeStyle(course)`。`course.style` は選んだ物で、外しても残る |
+| 大釜に入れなかった素材で増える最大体力 | `wasteBonus()` |
+| 上限からあふれた耐久の回復 | `repairHeal()`、`reforgeHeal()`。小釜の画面は `Choice.heal` を使う |
+| 賢者の丸薬の残りの回数 | `revivesLeft()` |
+| 行き先から小釜へ戻れるか | `canGoBack()` |
 | 無限煮会かどうか | `isExtra(stew)` |
 
 ## 画面（src/game）
@@ -77,8 +83,8 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | 場所 | 内容 |
 |---|---|
 | `session.ts` | 画面をまたぐ状態。行動のたびに保存する |
-| `scenes/` | `Boot` `Title` `Style` `Battle` `Camp` `Road`（行き先と出来事）`Pot` `Result` `Carry` `Final` `Relics` `Settings` |
-| `scenes/BaseScene.ts` | 画面の土台。描き直し、キー操作、重ねて出す説明、2回押しのボタン |
+| `scenes/` | `Boot` `Title` `Style` `Battle` `Camp` `Road`（行き先と出来事）`Pot` `Result` `Carry` `Final` `Relics` `Settings` `Titles`（称号）`Records`（記録から始める） |
+| `scenes/BaseScene.ts` | 画面の土台。描き直し、キー操作、右上の「？」と歯車 `corner()`、重ねて出す説明、2回押しのボタン |
 | `scenes/flow.ts` | `run.phase` から、開く画面を決める |
 | `ui/` | `Tile`（押せる四角）、`widgets`（札や棒）、`art`（絵か仮素材）、`rich`（数字の強調、用語の説明、♡）、`EnemyView`、`tip`（説明） |
 | `fx/EventPlayer.ts` | 起きたことを順に見せる。タップで早送り |
@@ -95,7 +101,7 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 
 | localStorage の名前 | 中身 |
 |---|---|
-| `plain-pot/progress` | 図鑑、回数、最高記録、今のコース |
+| `plain-pot/progress` | 図鑑、回数、最高記録、称号、煮会3に勝った時の記録（新しい順に5件）、今のコース |
 | `plain-pot/run` | 途中の煮会 |
 | `plain-pot/custom-tune` | カスタムゲームの数値（変えた所だけ） |
 | `plain-pot/debug-tune` | デバッグ画面で変えた数値（変えた所だけ） |
@@ -135,7 +141,8 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 |---|---|
 | 敵 | `data/enemies.ts`、出る場所（`data/levels.ts`、無限煮会は `data/road.ts`）、`terms.csv`、`manifest.ts` |
 | 装備 | `data/gear.ts`（作り方か合成元、鍛錬の素材）、`data/tune.ts`（数値）、`terms.csv`、`manifest.ts` |
-| 流儀 | `data/styles.ts`、`data/tune.ts`、`style.ts` か `battle.ts`、`widgets.ts` の `styleAbout()`、`debug/panel.ts`、CSV、`manifest.ts` |
+| 初期煮物 | `data/styles.ts`、`data/tune.ts`、`style.ts` か `battle.ts`、`widgets.ts` の `styleAbout()`、`debug/panel.ts`、CSV、`manifest.ts` |
+| 称号 | `data/titles.ts`、`titles.ts`、`data/tune.ts`、`widgets.ts` の `titleAbout()`、CSV |
 | 変わり種の性質 | `types.ts` の `TRAIT_IDS`、`data/extra.ts` の `TRAIT_PLUS`、落とす敵（`data/enemies.ts`）、`tune.ts`、`terms.csv`、`manifest.ts` |
 | 調整できる数値 | `data/tune.ts` と、欄の名前（`ui.csv` の `tune.…`。なければ型検査で分かる） |
 | 煮物の効果 | `data/relics.ts` の `relicValue()`、効く場所（`battle`、`camp`、`run`、`style`）、`rules.csv`、`PLAYTEST.md` の表 |
