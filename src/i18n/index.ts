@@ -1,20 +1,32 @@
-/** 画面の文章を取り出す。文章は texts/*.csv に書き、texts.gen.ts は自動で作る */
+/** 画面の文章を取り出す。文章は texts/*.csv に書き、texts.gen.ts と lang/*.gen.ts は自動で作る */
+import { isExtraLang, type ExtraLang, type Lang } from './langs.ts';
 import { en, ja } from './texts.gen.ts';
 
 export type Key = keyof typeof ja;
-/** 他の言語は、この形を埋める。抜けがあれば型検査で分かる */
+/** 日本語と英語は、この形を必ず埋める。抜けがあれば型検査で分かる */
 type Table = Record<Key, string>;
-const TABLES = { ja, en } satisfies Record<string, Table>;
-export type Lang = keyof typeof TABLES;
-/** 選ぶ時の名前。どちらの言語の画面でも同じに出すので、CSVには置かない */
-export const LANG_NAMES: Record<Lang, string> = { ja: '日本語', en: 'English' };
-export const LANGS = Object.keys(TABLES) as Lang[];
+/** 読み終わった言語。足した言語は、選ばれた時に loadTexts() で読む */
+const tables: Partial<Record<Lang, Table>> & { ja: Table; en: Table } = { ja, en };
+
+const LOADERS: Record<ExtraLang, () => Promise<{ texts: Partial<Table> }>> = {
+  zh_hans: () => import('./lang/zh_hans.gen.ts'),
+  zh_hant: () => import('./lang/zh_hant.gen.ts'),
+  ko: () => import('./lang/ko.gen.ts'),
+  es: () => import('./lang/es.gen.ts'),
+  pt_br: () => import('./lang/pt_br.gen.ts'),
+  fr: () => import('./lang/fr.gen.ts'),
+  de: () => import('./lang/de.gen.ts'),
+};
+/** 言語の文章を読む。訳のない文は英語のままにする */
+export async function loadTexts(lang: Lang): Promise<void> {
+  if (isExtraLang(lang)) tables[lang] ??= { ...en, ...(await LOADERS[lang]()).texts };
+}
 
 /** 今の言語の文章 */
 let table: Table = ja;
-/** 言語を替える。画面は、この後で描き直す */
+/** 言語を替える。画面は、この後で描き直す。まだ読んでいない言語なら英語にする */
 export function setLang(lang: Lang): void {
-  table = TABLES[lang];
+  table = tables[lang] ?? en;
 }
 
 /** 文章の中の {名前} */

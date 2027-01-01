@@ -14,6 +14,7 @@ export interface Work {
 export const WORKS: readonly Work[] = [
   { kind: 'font', name: 'Dela Gothic One', author: 'The Dela Gothic Project Authors', license: 'SIL Open Font License 1.1', file: 'fonts/dela_gothic_one_license.txt' },
   { kind: 'font', name: 'Zen Kaku Gothic New', author: 'The Zen Kaku Gothic Project Authors', license: 'SIL Open Font License 1.1', file: 'fonts/zen_kaku_gothic_new_license.txt' },
+  { kind: 'font', name: 'Noto Sans SC / TC / KR', author: 'Adobe', license: 'SIL Open Font License 1.1', file: 'fonts/noto_sans_sc_license.txt' },
   { kind: 'engine', name: 'Phaser', author: 'Richard Davey, Phaser Studio Inc.', license: 'MIT License', file: 'licenses/phaser.txt' },
 ];
 

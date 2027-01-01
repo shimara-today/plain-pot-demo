@@ -1,6 +1,7 @@
 /** 文字が、札、板、画面からはみ出したり、他の文字と重なったりしていないかを調べる。自動検査が使う */
 import Phaser from 'phaser';
 import { H, W } from '../theme.ts';
+import { SLACK } from './fitting.ts';
 import { hits } from './spots.ts';
 import { Tile } from './Tile.ts';
 
@@ -10,12 +11,14 @@ interface Words {
   box: Box;
   /** 乗っている札 */
   tile: Tile | null;
+  /** 縮めた倍率 */
+  scale: number;
   /** 同じまとまりの文字は、重なりを調べない */
   group: Phaser.GameObjects.GameObject;
 }
 
-/** これより小さいはみ出しは、見て分からない */
-const SLACK = 6;
+/** これより縮めた文字は、スマホで読めない。文を短くする */
+const SMALLEST = 0.7;
 
 const inside = (a: Box, b: Box): boolean => a.left >= b.left - SLACK && a.right <= b.right + SLACK && a.top >= b.top - SLACK && a.bottom <= b.bottom + SLACK;
 const meets = (a: Box, b: Box): boolean => hits(a, b, -SLACK);
@@ -23,7 +26,7 @@ const meets = (a: Box, b: Box): boolean => hits(a, b, -SLACK);
 /** 札の大きさ。中の物は含めない */
 const sizeOf = (x: Tile): Box => new Phaser.Geom.Rectangle(x.x - x.width / 2, x.y - x.height / 2, x.width, x.height);
 
-function wordsIn(o: Phaser.GameObjects.GameObject, tile: Tile | null, group: Phaser.GameObjects.GameObject): Words[] {
+function wordsIn(o: Phaser.GameObjects.GameObject, tile: Tile | null, group: Phaser.GameObjects.GameObject, scale = 1): Words[] {
   if (o instanceof Phaser.GameObjects.Text) {
     if (!o.visible || !o.text.trim()) return [];
     const box = o.getBounds();
@@ -31,11 +34,11 @@ function wordsIn(o: Phaser.GameObjects.GameObject, tile: Tile | null, group: Pha
     const cut = box.height * 0.2;
     box.y += cut;
     box.height -= 2 * cut;
-    return [{ text: o.text, box, tile, group }];
+    return [{ text: o.text, box, tile, group, scale: scale * o.scaleX }];
   }
   if (!(o instanceof Phaser.GameObjects.Container) || !o.visible) return [];
   const on = o instanceof Tile ? o : tile;
-  return o.list.flatMap((x) => wordsIn(x, on, o));
+  return o.list.flatMap((x) => wordsIn(x, on, o, scale * o.scaleX));
 }
 
 /** 演出の物（depth が8以上）は除く */
@@ -52,6 +55,8 @@ export function spills(all: readonly Phaser.GameObjects.GameObject[]): string[] 
   words.forEach((a, i) => {
     const say = (what: string) => out.push(`「${a.text.replaceAll('\n', '/')}」${what}`);
     if (!inside(a.box, screen)) say('が画面の外');
+    // 素材の数は、絵と一緒に縮めてある
+    if (a.scale < SMALLEST && !/^[+×]?\d+$/.test(a.text)) say(`が小さすぎる（${Math.round(a.scale * 100)}％）`);
     if (a.tile && !inside(a.box, sizeOf(a.tile))) say(`が札 ${a.tile.id} の外`);
     if (!a.tile) {
       const under = tiles.find((x) => meets(a.box, sizeOf(x)));

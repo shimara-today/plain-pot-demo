@@ -18,10 +18,28 @@ import { C, H, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { BackdropView, type Backdrop } from '../ui/backdrop.ts';
 import { spills } from '../ui/spill.ts';
+import { tuck } from '../ui/tuck.ts';
 import { Tile, type TileOpts } from '../ui/Tile.ts';
 import { lineCount, rich } from '../ui/rich.ts';
 import { logBlocks, logPages, type LogRow } from '../ui/logText.ts';
 import { arrow, button, gearAbout, HpBar, matArt, matRow, panel, relicAbout, relicsText, shortWords, styleBadge } from '../ui/widgets.ts';
+
+type Row = readonly [text: string, color: number];
+const WRAP = W - 430;
+/** 縦に並べる文の、字の大きさと、それぞれの上からの位置。1行に入らない文は折り返し、high に入らなければ字を小さくする。step は、全部が1行の時の間隔 */
+function flow(rows: readonly Row[], step: number, high: number): { size: number; tops: number[]; h: number } {
+  const lines = (size: number) => rows.map(([s]) => lineCount(s, { size, wrap: WRAP }));
+  if (lines(SIZE.note).every((n) => n === 1)) return { size: SIZE.note, tops: rows.map((_, i) => i * step - 24), h: rows.length * step };
+  const heights = (size: number) => lines(size).map((n) => n * size * 1.2 + 16);
+  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+  let size: number = SIZE.note;
+  while (sum(heights(size)) > high && size > 28) size -= 2;
+  const all = heights(size);
+  return { size, tops: all.map((_, i) => sum(all.slice(0, i)) - 24), h: sum(all) };
+}
+function paragraphs(scene: Phaser.Scene, x: number, y: number, rows: readonly Row[], { size, tops }: ReturnType<typeof flow>): void {
+  rows.forEach(([s, color], i) => rich(scene, x, y + tops[i]!, s, { size, color, wrap: WRAP, oy: 0 }));
+}
 
 /** コース全体の遊び方 */
 const courseHelp = (): string[] => [tr('help.title0'), tr('help.title1'), tr('help.title2'), tr('help.title3', { fights: session.tune.fights, stews: STEWS }), tr('help.title4'), tr('help.title5', { n: STEWS })];
@@ -100,6 +118,7 @@ export abstract class BaseScene extends Phaser.Scene {
     for (const c of [...this.children.list]) c.destroy();
     this.cameras.main.setBackgroundColor(C.bg);
     this.draw();
+    tuck(this.children.list);
     this.scenery?.lay(this);
     this.under = this.children.length;
     if (this.overlay) {
@@ -108,6 +127,7 @@ export abstract class BaseScene extends Phaser.Scene {
         .setInteractive()
         .on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => this.closeOverlay());
       this.overlay();
+      tuck(this.children.list.slice(this.under));
     }
     this.showFocus();
     // 作ったばかりの物は、次のフレームから押せる
@@ -156,12 +176,12 @@ export abstract class BaseScene extends Phaser.Scene {
     if (keywords) for (const k of ['block', 'weak', 'thorns'] as const) rows.push([t('keywordLine', { name: t(k), about: t(`${k}.about`) }), C.info]);
     this.openOverlay(() => {
       // 図へのボタンは、見出しの右に置く
-      const step = rows.length > 9 ? 74 : 84;
-      const h = 260 + rows.length * step;
+      const text = flow(rows, rows.length > 9 ? 74 : 84, H - 280);
+      const h = 260 + text.h;
       const top = (H - h) / 2;
       panel(this, 160, top, W - 320, h);
       label(this, W / 2, top + 76, t('howto'), { display: true, size: SIZE.lead, ox: 0.5 });
-      rows.forEach(([s, color], i) => rich(this, 230, top + 180 + i * step, s, { color }));
+      paragraphs(this, 230, top + 180, rows, text);
       label(this, W / 2, top + h - 48, t('closeHint'), { ox: 0.5, color: C.mut });
       if (chart) button(this, { id: 'chart', x: W - 380, y: top + 76, w: 340, h: 130, text: t('chartButton'), onTap: () => this.openChart(chart.tune, chart.style) });
     });
@@ -394,11 +414,11 @@ export abstract class BaseScene extends Phaser.Scene {
 
   /** 無限煮会の新しい要素の説明。go があれば、読んでから進むボタンを置く */
   protected openExtraGuide(go?: () => void): void {
-    const rows = [tr('help.extra.road'), tr('help.extra.fine'), tr('help.extra.mix'), tr('help.extra.brew'), tr('help.extra.jar'), tr('help.extra.relic'), tr('help.extra.end')];
+    const rows = [tr('help.extra.road'), tr('help.extra.fine'), tr('help.extra.mix'), tr('help.extra.brew'), tr('help.extra.jar'), tr('help.extra.relic'), tr('help.extra.end')].map((s): Row => [s, C.ink]);
     this.openOverlay(() => {
       panel(this, 160, 60, W - 320, 960);
       label(this, W / 2, 140, t('extraGuide'), { display: true, size: SIZE.lead, ox: 0.5 });
-      rows.forEach((s, i) => rich(this, 230, 250 + i * 86, s));
+      paragraphs(this, 230, 250, rows, flow(rows, 86, go ? 610 : 670));
       if (go) button(this, { id: 'extra_go', x: W / 2, y: 920, w: 660, h: 140, text: t('extraGuide.go'), primary: true, size: SIZE.lead, onTap: go });
       else label(this, W / 2, 950, t('closeHint'), { ox: 0.5, color: C.mut });
     }, true);

@@ -27,6 +27,9 @@
   },
   "devDependencies": {
     "@fontsource/dela-gothic-one": "6.0.1",
+    "@fontsource/noto-sans-kr": "6.0.2",
+    "@fontsource/noto-sans-sc": "6.0.2",
+    "@fontsource/noto-sans-tc": "6.0.2",
     "@fontsource/zen-kaku-gothic-new": "6.0.1",
     "@types/node": "24.19.5",
     "playwright": "1.66.1",

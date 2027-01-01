@@ -17,7 +17,7 @@ import { emptyCourse, courseDone, collect, usedSlots } from '../core/progress.ts
 import { clearGains } from '../core/road.ts';
 import { slotsOf } from '../core/style.ts';
 import { MAT_IDS, TRAIT_IDS, type Run } from '../core/types.ts';
-import { el, FORM_CSS, numberInput, row, shield, tuneForm, type Child } from '../custom/form.ts';
+import { el, formCss, numberInput, row, shield, tuneForm, type Child } from '../custom/form.ts';
 import { session } from '../game/session.ts';
 import { sceneFor } from '../game/scenes/flow.ts';
 import { C, css } from '../game/theme.ts';
@@ -40,7 +40,7 @@ export function mountDebug(game: Phaser.Game): void {
     render();
   };
   shield(panel, open);
-  document.head.append(el('style', { textContent: FORM_CSS + CSS }));
+  document.head.append(el('style', { textContent: formCss() + CSS }));
   document.body.append(open, panel);
 
   /** ゲームの画面を、今の状態に合わせて開き直す */

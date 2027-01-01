@@ -28,12 +28,12 @@ export class Credits extends BaseScene {
       }),
       ...WORKS.map((w): [string, string, string] => [t(`credits.${w.kind}`), w.name, joinItems([w.author, w.license])]),
     ];
-    let y = 250;
+    let y = 220;
     for (const [head, text, note] of rows) {
       label(this, PAD + 60, y, head, { color: C.mut });
       label(this, 480, y, text, { size: SIZE.body });
-      if (note) label(this, 480, y + 58, note, { color: C.mut });
-      y += note ? 150 : 110;
+      if (note) label(this, 480, y + 54, note, { color: C.mut });
+      y += note ? 138 : 104;
     }
     label(this, W / 2, 1020, t('credits.files'), { ox: 0.5, color: C.mut });
   }

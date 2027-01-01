@@ -73,7 +73,7 @@ export class Relics extends BaseScene {
         tile.add([
           art(this, w / 2 - 50, -72, `relic_${id}`, 66),
           label(this, -w / 2 + 24, -24, name, { size: SIZE.body, fit: w - (count > 1 ? 150 : 40) }),
-          rich(this, -w / 2 + 24, 58, text, { wrap: w - 44, color: C.mut, tips: false }),
+          rich(this, -w / 2 + 24, 58, text, { wrap: w - 44, high: 116, color: C.mut, tips: false }),
         ]);
         if (count > 1) tile.add(label(this, w / 2 - 12, -50, on && stack < count ? t('relicPart', { n: stack, all: count }) : t('times', { n: count }), { ox: 1, color: C.ok, edge: 10 }));
         // 図鑑だけに残っている物は、暗い地に本の印を付ける

@@ -24,7 +24,7 @@ export function button(scene: Phaser.Scene, o: TileOpts & { text: string; primar
   const on = !!o.onTap;
   const tile = new Tile(scene, { ...o, color: o.primary && on ? C.gold : (o.color ?? C.panel2) });
   const color = o.primary && on ? C.dark : C.ink;
-  tile.add(rich(scene, 0, 0, o.text, { ox: 0.5, size: o.size ?? SIZE.body, color, num: color, wrap: o.w - 20, tips: false }));
+  tile.add(rich(scene, 0, 0, o.text, { ox: 0.5, size: o.size ?? SIZE.body, color, num: color, wrap: o.w - 20, high: o.h - 10, tips: false }));
   return tile.setAlpha(on ? 1 : 0.5);
 }
 

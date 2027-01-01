@@ -8,7 +8,7 @@ import { TITLE_IDS, type TitleId } from '../core/data/titles.ts';
 import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
 import { isLogEntry, LOG_MAX, type LogEntry } from '../core/log.ts';
 import { equipRest, emptyProgress, emptyCourse, RECORD_MAX, recordOf, stackOf, usedSlots, type CourseRecord, type StewRecord, type Progress, type Course } from '../core/progress.ts';
-import { LANGS, type Lang } from '../i18n/index.ts';
+import { LANGS, type Lang } from '../i18n/langs.ts';
 import { TIP_IDS } from '../core/tips.ts';
 import { MAT_IDS, PLUS_KEYS, TRAIT_IDS, type Gear, type Run } from '../core/types.ts';
 

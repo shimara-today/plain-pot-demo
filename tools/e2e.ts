@@ -17,7 +17,7 @@ import { newRun } from '../src/core/run.ts';
 import { maxHp, slotsOf } from '../src/core/style.ts';
 import { MAT_IDS, type MatId, type Run } from '../src/core/types.ts';
 import { potMats } from '../src/core/cauldron.ts';
-import type { Lang } from '../src/i18n/index.ts';
+import { EXTRA_LANGS, LANGS, type Lang } from '../src/i18n/langs.ts';
 import { closeAll, launch, seed, tileAt, waitScreen, won, type Saved } from './play.ts';
 import { serveDist } from './serve.ts';
 
@@ -53,6 +53,9 @@ const PC: BrowserContextOptions = { viewport: { width: 1920, height: 1080 } };
 const SMALL: BrowserContextOptions = { viewport: { width: 960, height: 540 } };
 const PHONE: BrowserContextOptions = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 
+/** 検査の名前に _en や _pt_br が付けば、その言語で遊ぶ */
+const langOf = (name: string): Lang => LANGS.find((lang) => new RegExp(`_${lang}(_|$)`).test(name)) ?? 'ja';
+
 interface Start extends Omit<Saved, 'settings'> {
   /** null なら、まだ選んでいない */
   lang?: Lang | null;
@@ -60,8 +63,7 @@ interface Start extends Omit<Saved, 'settings'> {
 
 /** ページを開き、画面の座標で押す道具をまとめる */
 async function openGame(name: string, options: BrowserContextOptions, webgl: boolean, query = '', saved: Start = {}) {
-  // 名前に _en が付く検査は、英語で遊ぶ
-  const lang = saved.lang === undefined ? (name.includes('_en') ? 'en' : 'ja') : saved.lang;
+  const lang = saved.lang === undefined ? langOf(name) : saved.lang;
   const page = await launch(options, webgl);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -791,8 +793,8 @@ async function extra(name: string, options: BrowserContextOptions): Promise<stri
 }
 
 /** 無限煮会の小釜：変わり種、強化鍛錬、入れ替え、合成の図、敵3体と強敵、敗北 */
-async function extraCamp(name: string, options: BrowserContextOptions): Promise<string> {
-  const state = making(['fang1', 'fang1', 'core3', 'core3', 'mix2'], 4, (r) => {
+const campState = (): Start =>
+  making(['fang1', 'fang1', 'core3', 'core3', 'mix2'], 4, (r) => {
     r.phase = 'camp';
     r.mats = { fang: 2, hide: 3, core: 3 };
     r.fine = { fang: { sharp: 1 }, hide: { heal: 1, hard: 2 }, core: {} };
@@ -805,7 +807,8 @@ async function extraCamp(name: string, options: BrowserContextOptions): Promise<
     r.path = [['slime'], [], [], ['dragon']];
     r.battle = null;
   });
-  const g = await openGame(name, options, false, '', state);
+async function extraCamp(name: string, options: BrowserContextOptions): Promise<string> {
+  const g = await openGame(name, options, false, '', campState());
   await g.tap(670, 510);
   await g.until('Camp:1-0-0-', true);
   await g.shot('camp');
@@ -1279,13 +1282,93 @@ async function debugPanel(): Promise<string> {
   return 'デバッグ画面：成功';
 }
 
+/** 足した言語で、主な画面を回る。選んだ言語のファイルだけを読むことも確かめる */
+const TOURS = ['menu', 'camp', 'battle'] as const;
+async function tour(name: string, part: (typeof TOURS)[number], options: BrowserContextOptions): Promise<string> {
+  const lang = langOf(name);
+  const others = LANGS.filter((x) => x !== lang && x !== 'en').join('|');
+  const p = cleared();
+  p.records = [recordOf(p.course)];
+  p.titles = ['bare', 'keeper', 'deep'];
+  const steps: Record<(typeof TOURS)[number], () => Promise<void>> = {
+    menu: async () => {
+      const g = await openGame(name, options, false, '', { progress: p });
+      const read = await g.page.evaluate(() => performance.getEntriesByType('resource').map((x) => x.name));
+      const extra = read.filter((url) => new RegExp(`(new|one)_(${others})\\.woff2|/(${others})\\.gen`).test(url));
+      check(!extra.length, `ほかの言語のファイルを読まない：${extra.join()}`);
+      await g.shot('title');
+      for (const id of ['', 'howto', 'guide']) {
+        await g.press('settings', ...(id ? [id] : []));
+        await g.shot(id || 'settings');
+        if (id) await g.page.keyboard.press('Escape');
+        await g.press('back');
+      }
+      for (const id of ['titles', 'credits', 'lang', 'records']) {
+        await g.press('settings', id);
+        await g.shot(id);
+        await g.press('back', 'back');
+      }
+      await g.press('relics');
+      await g.shot('relics');
+      await g.press('back', 'resume');
+      await g.until('Final:choose', true);
+      await g.shot('final');
+      await g.press('extra');
+      await g.until('Carry:', true);
+      await g.shot('carry');
+      await g.press('go', 'extra_go');
+      await g.until('Road:');
+      await g.shot('road');
+      await g.done();
+    },
+    camp: async () => {
+      const g = await openGame(name, options, false, '', campState());
+      await g.press('resume');
+      await g.until('Camp:');
+      await g.shot('camp');
+      await g.press('mat_core', 'gear1');
+      await g.shot('choice');
+      await g.press('help');
+      await g.shot('help');
+      await g.page.keyboard.press('Escape');
+      await g.press('leave');
+      await g.until('Road:');
+      await g.press('road1');
+      await g.until('Road:event');
+      await g.shot('event');
+      await g.done();
+    },
+    battle: async () => {
+      const g = await openGame(name, options, false);
+      await g.press('start');
+      await g.until('Style:', true);
+      await g.shot('style');
+      await pickStyle(g);
+      await g.shot('battle');
+      const shield = (await g.run())!.gear.find((x) => x.k === 'shield')!;
+      await g.press(`gear${shield.id}`);
+      await g.shot('plan');
+      await g.press('act');
+      await g.until('Battle:1-1-');
+      await g.press('log');
+      await g.shot('log');
+      await g.press('logClose', 'help');
+      await g.shot('help');
+      await g.done();
+    },
+  };
+  await steps[part]();
+  return `${name}：主な画面：成功`;
+}
+
 /** 初めて開いた時だけ、言語を選ぶ。キーボードでも選べ、後から設定で変えられる */
 async function language(name: string, options: BrowserContextOptions): Promise<string> {
-  const g = await openGame(name, options, false, '', { lang: null });
+  const g = await openGame(name, { ...options, locale: 'de-DE' }, false, '', { lang: null });
   const shown = () => g.page.evaluate(() => `${document.documentElement.lang} ${document.title} ${document.getElementById('rotate')!.textContent}`);
+  check((await g.screen()) === 'Language:de', '端末の言語を勧める');
   await g.shot('choose');
   if (options.hasTouch) await g.press('lang_en');
-  else for (const k of ['ArrowDown', 'ArrowDown', 'Enter']) await g.page.keyboard.press(k);
+  else for (const k of ['ArrowDown', 'ArrowUp', 'Enter']) await g.page.keyboard.press(k);
   await g.until('Title:', true);
   check((await shown()) === 'en Plain Pot Demo Turn your device sideways', `英語になる（今は ${await shown()}）`);
   await g.shot('title');
@@ -1301,6 +1384,14 @@ async function language(name: string, options: BrowserContextOptions): Promise<s
   check((await g.progress()).tips.join() === 'choose,red', '赤い所の説明は、使ったら終わる');
   await g.load();
   await g.press('settings', 'lang');
+  await g.until('Language:en', true);
+  await g.press('lang_fr');
+  await g.until('Settings:', true);
+  check((await shown()).startsWith('fr Plain Pot Demo Tournez'), `フランス語になる（今は ${await shown()}）`);
+  await g.load();
+  check((await shown()).startsWith('fr '), '読み直しても、選んだ言語で開く');
+  await g.press('settings', 'lang', 'lang_ja');
+  await g.until('Settings:', true);
   check((await shown()) === 'ja 素釜 横向きにしてください', `日本語になる（今は ${await shown()}）`);
   await g.shot('settings');
   await g.press('credits');
@@ -1355,7 +1446,7 @@ async function portrait(): Promise<string> {
   return '縦向きの案内：成功';
 }
 
-/** 検査の名前と中身。名前は、撮った画像の名前にもなる。_en が付けば英語で遊ぶ。
+/** 検査の名前と中身。名前は、撮った画像の名前にもなる。_en などが付けば、その言語で遊ぶ。
  * 上から順に始めるので、長い物を先に置く。最後に1つだけ残って待つのを避ける
  */
 const all: Record<string, (name: string) => Promise<string>> = {
@@ -1399,10 +1490,28 @@ const all: Record<string, (name: string) => Promise<string>> = {
   phone_en_records: (n) => records(n, PHONE),
   phone_en_presets: (n) => presets(n, PHONE),
   revive_en: revive,
+  ...Object.fromEntries(EXTRA_LANGS.flatMap((lang) => TOURS.map((part) => [`tour_${lang}_${part}`, (n: string) => tour(n, part, PHONE)]))),
   pc_language: (n) => language(n, PC),
   phone_language: (n) => language(n, PHONE),
 };
-const only = process.argv.slice(3);
+/** 足した言語で、細かい画面まで回る。時間がかかるので、langs と書いた時だけ（訳した後と、公開の前） */
+const langs = Object.fromEntries(
+  EXTRA_LANGS.flatMap((lang) => [
+    [`course_${lang}`, (n: string) => wholeCourse(n, PHONE)],
+    [`extra_${lang}`, (n: string) => extra(n, PHONE)],
+    [`phone_${lang}_extracamp`, (n: string) => extraCamp(n, PHONE)],
+    [`phone_${lang}_jars`, (n: string) => jars(n, PHONE)],
+    [`phone_${lang}_menu`, (n: string) => menu(n, PHONE, false)],
+    [`phone_${lang}_chips`, (n: string) => chips(n, PHONE)],
+    [`phone_${lang}_furnace`, (n: string) => furnace(n, PHONE)],
+    [`events_${lang}`, (n: string) => events(n, PHONE)],
+    [`phone_${lang}_records`, (n: string) => records(n, PHONE)],
+    [`phone_${lang}_presets`, (n: string) => presets(n, PHONE)],
+    [`revive_${lang}`, revive],
+  ]),
+);
+const only = process.argv.slice(3).flatMap((k) => (k === 'langs' ? Object.keys(langs) : [k]));
+if (only.length) Object.assign(all, langs);
 const unknown = only.filter((k) => !all[k]);
 if (unknown.length) throw new Error(`検査の名前が違う：${unknown.join('、')}`);
 let queue = Object.entries(all).filter(([k]) => !only.length || only.includes(k));

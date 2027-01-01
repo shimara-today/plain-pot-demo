@@ -50,7 +50,7 @@ test('設定は保存でき、読めない値は初期値に戻る', () => {
   const store = createStore(() => s);
   // 言語がなかった時の設定も、そのまま読める。知らない言語は、選び直してもらう
   expect(readSettings('{"sfx":1,"bgm":0,"shake":false}')).toEqual({ sfx: 1, bgm: 0, shake: false, lang: null });
-  expect(readSettings('{"lang":"fr"}').lang).toBe(null);
+  expect(readSettings('{"lang":"xx"}').lang).toBe(null);
   store.saveSettings({ sfx: 0, bgm: 5, shake: false, lang: 'en' });
   expect(store.loadSettings(true)).toEqual({ sfx: 0, bgm: 5, shake: false, lang: 'en' });
 });

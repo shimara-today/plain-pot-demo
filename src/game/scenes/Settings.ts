@@ -1,10 +1,9 @@
 import { activeStyle } from '../../core/progress.ts';
-import { LANGS, t, type Lang } from '../../i18n/index.ts';
+import { t } from '../../i18n/index.ts';
 import type { BgmKey } from '../../assets/manifest.ts';
 import { VOLUME_MAX } from '../../platform/save.ts';
 import { audio } from '../audio.ts';
 import { Fx } from '../fx/Fx.ts';
-import { chooseLang } from '../lang.ts';
 import { session } from '../session.ts';
 import { C, H, W, label, SIZE } from '../theme.ts';
 import { openCustom } from '../../custom/panel.ts';
@@ -67,12 +66,12 @@ export class Settings extends BaseScene {
   protected draw(): void {
     label(this, W / 2, 110, t('settings'), { display: true, size: SIZE.top, ox: 0.5 });
     this.backButton();
-    const { shake, lang } = session.settings;
+    const { shake } = session.settings;
     this.volume(W / 2 - 440, 290, 'sfx');
     this.volume(W / 2 + 460, 290, 'bgm');
     const rows: [id: string, text: string, onTap: (() => void) | null][][] = [
       [
-        ['lang', t('set.lang'), () => this.setLang(LANGS[(LANGS.indexOf(lang ?? 'ja') + 1) % LANGS.length]!)],
+        ['lang', t('set.lang'), () => this.scene.start('Language', { from: 'Settings' })],
         ['shake', t('set.shake', { on: t(shake ? 'on' : 'off') }), () => this.setShake(!shake)],
         ['titles', t('titles'), () => this.scene.start('Titles')],
       ],
@@ -92,11 +91,6 @@ export class Settings extends BaseScene {
     const gear = new Tile(this, { id: 'custom', x: W - 90, y: H - 90, w: 130, h: 130, onTap: () => this.tapGear() });
     gear.add(art(this, 0, 0, 'icon_gear', 66));
     if (this.taps > 2) label(this, W - 180, H - 90, t('custom.left', { n: CUSTOM_TAPS - this.taps }), { color: C.mut, ox: 1 });
-  }
-
-  private setLang(lang: Lang): void {
-    chooseLang(lang);
-    this.redraw();
   }
 
   /** 揺れを入れた時は、どのくらい揺れるかを見せる */

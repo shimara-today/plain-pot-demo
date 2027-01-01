@@ -4,7 +4,7 @@ import { generateTexts } from './tools/textsCsv.ts';
 /** 文章のCSVから texts.gen.ts を作る。dev の間は、CSVを保存するたびに作り直す */
 const texts = (): Plugin => ({
   name: 'texts',
-  buildStart: () => generateTexts(),
+  buildStart: () => void generateTexts(),
   configureServer(server) {
     const update = (file: string) => {
       if (!file.endsWith('.csv')) return;

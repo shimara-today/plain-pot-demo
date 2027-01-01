@@ -12,7 +12,9 @@ import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
 import { emptyCourse, emptyProgress } from '../src/core/progress.ts';
 import { newRun } from '../src/core/run.ts';
 import type { Gear, Run } from '../src/core/types.ts';
-import { LANGS, type Lang } from '../src/i18n/index.ts';
+/** 紹介用の画像は、日本語と英語だけ作る */
+type Lang = 'ja' | 'en';
+const LANGS: readonly Lang[] = ['ja', 'en'];
 import { C, css } from '../src/game/theme.ts';
 import { en, ja } from '../src/i18n/texts.gen.ts';
 import { gif } from './gif.ts';

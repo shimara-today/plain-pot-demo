@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { ASSETS, PLACEHOLDER } from '../src/assets/manifest.ts';
-import { usedChars } from '../tools/chars.ts';
+import { charLines, usedChars } from '../tools/chars.ts';
 
 test('登録した絵は、ファイルがあり、作者とライセンスが書かれている', () => {
   for (const a of ASSETS) {
@@ -17,6 +17,5 @@ test('仮素材は1文字', () => {
 });
 
 test('使う文字がすべてフォントに入っている（なければ npm run fonts）', () => {
-  const have = new Set(readFileSync('tools/font_chars.txt', 'utf8'));
-  expect([...usedChars()].filter((c) => !have.has(c))).toEqual([]);
+  expect(readFileSync('tools/font_chars.txt', 'utf8')).toBe(charLines(usedChars()));
 });

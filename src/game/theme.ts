@@ -59,8 +59,13 @@ export const css = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 
 export const FONT = { display: 'Dela Gothic One', body: 'Zen Kaku Gothic New' } as const;
 
-/** 英数字のフォントを先に探し、なければ日本語のフォントを使う */
-export const family = (name: string): string => `"${name} latin", "${name} japanese", sans-serif`;
+/** 今の言語の字を入れたフォント（lang.ts が読む）。英数字とアクセント付きの字は、どの言語でも latin にある */
+let local = 'ja';
+export const setLocalFont = (lang: string): void => void (local = lang);
+/** 言語の名前と、繁体の記号だけを入れたフォント。言語を選ぶ画面で、ほかの言語の字も出す */
+export const NAMES = ['names_cjk', 'names_ko'] as const;
+/** 英数字のフォントを先に探し、なければ今の言語のフォントを使う */
+export const family = (name: string): string => `${[`${name} latin`, `${name} ${local}`, ...NAMES].map((x) => `"${x}"`).join()}, sans-serif`;
 
 export interface LabelOpts {
   size?: number;

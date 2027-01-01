@@ -9,7 +9,8 @@ const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
 const SCALARS = keys(DEFAULT_TUNE).filter((k): k is Plain => typeof DEFAULT_TUNE[k] === 'number');
 const GEAR_COLUMNS: readonly (keyof GearNumbers)[] = ['atk', 'all', 'block', 'heal', 'thorns', 'd'];
 
-export const FORM_CSS = `
+/** 言語で字の種類が替わるので、開くたびに作る */
+export const formCss = (): string => `
 .tune-panel { position: fixed; z-index: 11; box-sizing: border-box; overflow: auto; padding: 12px 16px 40px; background: ${css(C.deep)}f2; color: ${css(C.ink)}; font: 14px/1.5 ${family(FONT.body)}; }
 .tune-panel[hidden] { display: none; }
 .tune-panel h2 { margin: 18px 0 6px; font-size: 16px; color: ${css(C.gold)}; }

@@ -2,9 +2,12 @@
 import { END, NUM, TERM } from '../../i18n/index.ts';
 
 /** 行の頭に来ない文字 */
-const TAIL = /^[、。）」！？ー]/;
-/** 間で切らない文字。英単語と、数や記号の並び */
-const SOLID = /[!-~×♡]/;
+const TAIL = /^(?:[、。）」！？ー，：；、》』…]| [!?:;])/;
+/** 行の終わりに来ない文字 */
+const HEAD = /[「（『《¿¡]$/;
+/** 間で切らない文字。英単語（アクセント付きも）、ハングル、数や記号の並び。中国語と日本語は、1文字ごとに切れる */
+const WORD = '!-~×\\u00a1-\\u024f\\u2010-\\u2026가-힣';
+const SOLID = new RegExp(`[${WORD}♡]`);
 /** 項目の間の空き（join.items） */
 const GAP = '　';
 
@@ -22,7 +25,7 @@ export interface Line {
   w: number;
 }
 
-const MARKED = new RegExp(`${NUM}([^${END}]*)${END}|${TERM}([\\w.]+):([^${END}]*)${END}|[!-~×]+|[^]`, 'gu');
+const MARKED = new RegExp(`${NUM}([^${END}]*)${END}|${TERM}([\\w.]+):([^${END}]*)${END}|(?:[${WORD}]| (?=[!?:;]))+|[^]`, 'gu');
 
 const atomsOf = (text: string, width: (s: string) => number): Atom[] =>
   [...text.matchAll(MARKED)].map(([all, n, term, word]) => {
@@ -32,7 +35,7 @@ const atomsOf = (text: string, width: (s: string) => number): Atom[] =>
 
 const widthOf = (atoms: readonly Atom[]): number => atoms.reduce((n, a) => n + a.w, 0);
 /** a と b の間で切れるか */
-const canBreak = (a: Atom, b: Atom): boolean => !(SOLID.test(a.s.at(-1)!) && SOLID.test(b.s[0]!)) && !TAIL.test(b.s);
+const canBreak = (a: Atom, b: Atom): boolean => !(SOLID.test(a.s.at(-1)!) && SOLID.test(b.s[0]!)) && !TAIL.test(b.s) && !HEAD.test(a.s);
 
 /** 折り返した行に分ける。width は、文字の並びの幅を返す */
 export function linesOf(text: string, wrap: number, width: (s: string) => number): Line[] {

@@ -118,7 +118,7 @@ export class Camp extends BaseScene {
     else {
       if (this.note) rich(this, X, 210, this.note, { size: SIZE.body, color: C.ok, oy: 0, wrap: WIDE });
       const empty = label(this, X, 400, t('campEmpty'), { size: SIZE.body });
-      if (tipFor(session.progress, run)) guideBar(this, X + empty.width + 24, 400, 'camp', 'left', 660);
+      if (tipFor(session.progress, run)) guideBar(this, X + empty.width + 24, 400, 'camp', 'left', Math.min(660, X + WIDE - empty.x - empty.width - 110));
     }
     this.drawMats();
     this.drawForecast();
@@ -151,7 +151,7 @@ export class Camp extends BaseScene {
       const tap = fine ? () => this.openMats(k) : () => this.pick({ mat: k });
       const tile = new Tile(this, { id: `mat_${k}`, x: PAD + 265 + i * 480, y: 604, w: 460, h: 156, onTap: on ? tap : null });
       tile.add([matArt(this, -145, 0, k, 124), label(this, -60, 0, t('times', { n: left }), { size: SIZE.lead })]);
-      if (fine) tile.add(rich(this, 212, 44, `${t('fine')}${fine}`, { ox: 1, color: C.gold, tips: false }));
+      if (fine) tile.add(rich(this, 212, 44, t('fineCount', { n: fine }), { ox: 1, color: C.gold, tips: false }));
       tile.setAlpha(on ? 1 : 0.45);
     });
   }
@@ -275,7 +275,12 @@ export class Camp extends BaseScene {
         const tile = new Tile(this, { id: `plan_${p.mats.join('+')}`, x: X + w / 2 + i * (w + 14), y: low ? 448 : 308, w, h: 130, onTap: ok ? () => this.follow(p) : null });
         p.picked.forEach((m, n) => tile.add(matArt(this, -132 + n * 62, -28, m.mat, 58, m.trait)));
         const at = -132 + p.picked.length * 62;
-        tile.add([arrow(this, at - 12, -28, TONE[p.id]), art(this, at + 42, -28, `gear_${p.next.k}`, 66), label(this, w / 2 - 14, -28, kind[p.id], { ox: 1, color: TONE[p.id] })]);
+        const name = label(this, w / 2 - 14, -28, kind[p.id], { ox: 1, color: TONE[p.id] });
+        const room = name.x - (at + 80);
+        // 言葉が長くて絵と重なる時は、装備が変わらない物なら絵を省き、変わる物なら言葉を縮める
+        const drop = name.width > room && p.id !== 'reforge';
+        if (!drop) tile.add([arrow(this, at - 12, -28, TONE[p.id]), art(this, at + 42, -28, `gear_${p.next.k}`, 66)]);
+        tile.add(name.setScale(Math.min(1, (drop ? name.x - at + 24 : room) / name.width)));
         const gain = p.mats.length > 1 ? mixPlus(run.tune, p.mats[0]!, p.mats[1]!) : null;
         const about = !ok
           ? joinItems(p.short.map((x) => t('matShort', { mat: t(`mat.${x.mat}`), have: x.have, need: x.need })))

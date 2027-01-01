@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { aboutOf } from '../../i18n/index.ts';
-import { C, FONT, family, label, type LabelOpts } from '../theme.ts';
+import { C, FONT, family, label, SIZE, type LabelOpts } from '../theme.ts';
 import { linesOf, type Line } from './lines.ts';
 import { bindTip } from './tip.ts';
 
@@ -13,6 +13,8 @@ export interface RichOpts extends LabelOpts {
   tips?: boolean;
   /** 行の間隔。文字の大きさの何倍か */
   gap?: number;
+  /** この高さに入らなければ、字を小さくして折り返し直す */
+  high?: number;
 }
 
 let ruler: CanvasRenderingContext2D | null = null;
@@ -46,21 +48,40 @@ function layout(text: string, o: RichOpts): Line[] {
   return linesOf(text, o.wrap ?? Infinity, (s) => (s === '♡' ? size * 0.95 : widthOf(s, font)));
 }
 
+/** wrap と high に収まる大きさ。収まっていれば、そのまま */
+function sizeFor(text: string, o: RichOpts): number {
+  const first = o.size ?? SIZE.note;
+  if (!o.high) return first;
+  const fits = (size: number) => {
+    const lines = layout(text, { ...o, size });
+    return lines.length * size * (o.gap ?? 1.2) <= o.high! && lines.every((l) => l.w <= (o.wrap ?? Infinity) + 1);
+  };
+  let size = first;
+  while (size > first * 0.7 && !fits(size)) size -= 2;
+  return size;
+}
+
 /** 描かずに、行の数だけを調べる */
 export const lineCount = (text: string, o: RichOpts = {}): number => layout(text, o).length;
 
 /** 高さと幅が分かる、印付きの文 */
 export class Rich extends Phaser.GameObjects.Container {
+  /** 基準の点が、文のどこにあるか */
+  readonly ox: number;
+  readonly oy: number;
+
   constructor(scene: Phaser.Scene, x: number, y: number, text: string, o: RichOpts = {}) {
     super(scene, x, y);
-    const size = o.size ?? 40;
-    const lines = layout(text, o);
+    this.ox = o.ox ?? 0;
+    this.oy = o.oy ?? 0.5;
+    const size = sizeFor(text, o);
+    const lines = layout(text, { ...o, size });
     const tips = o.tips ?? true;
     const high = size * (o.gap ?? 1.2);
     const w = Math.max(...lines.map((l) => l.w));
     const h = high * lines.length;
-    const left = -w * (o.ox ?? 0);
-    const top = -h * (o.oy ?? 0.5);
+    const left = -w * this.ox;
+    const top = -h * this.oy;
     const inner = o.align === 'center' || (!o.align && o.ox === 0.5) ? 0.5 : o.align === 'right' || o.ox === 1 ? 1 : 0;
     lines.forEach((line, i) => {
       let at = left + (w - line.w) * inner;
