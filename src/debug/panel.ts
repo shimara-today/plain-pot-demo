@@ -12,7 +12,8 @@ import { EVENT_IDS, type EventId } from '../core/data/road.ts';
 import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { countOf, RELIC_IDS, relicSlots, type RelicId } from '../core/data/relics.ts';
 import { STEWS } from '../core/data/extra.ts';
-import { emptyCourse, courseDone } from '../core/progress.ts';
+import { emptyCourse, courseDone, collect } from '../core/progress.ts';
+import { clearGains } from '../core/road.ts';
 import { slotsOf } from '../core/style.ts';
 import { MAT_IDS, TRAIT_IDS, type Run } from '../core/types.ts';
 import { el, FORM_CSS, numberInput, row, shield, tuneForm, type Child } from '../custom/form.ts';
@@ -157,7 +158,7 @@ export function mountDebug(game: Phaser.Game): void {
       .filter(([v], i, all) => all.findIndex(([w]) => w === v) === i);
     const goTo = (n: number) => {
       run.fight = n - 1;
-      run.loot = [];
+      clearGains(run);
       run.road = [];
       run.event = null;
       startBattle(run, run.path[n - 1]!);
@@ -202,6 +203,7 @@ export function mountDebug(game: Phaser.Game): void {
     const finish = (win: boolean) => () =>
       change(() => {
         endBattle(run, win);
+        if (win) collect(session.progress, run);
         // 最後の煮会に負けた時は、大釜を通らない
         if (session.skipsPot) session.finish();
       });

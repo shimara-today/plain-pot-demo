@@ -1,4 +1,4 @@
-import { afterMix, afterReforge, afterRepair, brewPlus, canDrink, canMix, canRepair, canStuff, crafted, gearFull, haveMat, reforgeOf, releaseHeal, repairBonus, repairCost, traitPlus } from '../../core/camp.ts';
+import { afterMix, afterReforge, afterRepair, brewPlus, canDrink, canMix, canRepair, canStuff, crafted, gearFull, haveMat, reforgeOf, pay, releaseHeal, repairBonus, repairCost, traitPlus } from '../../core/camp.ts';
 import { fineCount, potMats, relicOf } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import { recipeOf } from '../../core/data/gear.ts';
@@ -10,7 +10,7 @@ import { C, PAD, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { HpBar, brewAbout, button, gearAbout, gearCard, joinItems, matArt, matName, matTokens, panel, plusLine, relicAbout, relicKind, styleBadge } from '../ui/widgets.ts';
+import { HpBar, brewAbout, button, gearTitle, gearAbout, gearCard, joinItems, matArt, matName, matTokens, panel, plusLine, relicAbout, relicKind, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -120,13 +120,28 @@ export class Camp extends BaseScene {
 
   /** 装備の札に付ける、今の素材でできることの印 */
   private tagsOf(g: Gear): [string, number][] {
-    const { run, enough: ready } = this;
-    const [a, b] = this.picked;
+    const can = this.optionsFor(g);
     const out: [string, number][] = [];
-    if (ready && canRepair(run, a!.mat, g)) out.push([t('tagRepair'), C.ok]);
-    if (ready && reforgeOf(run, a!.mat, g)) out.push([t('tagReforge'), C.block]);
-    if (a && b && canMix(run, a.mat, b.mat, g)) out.push([t('tagMix'), C.fine]);
+    if (can.repair) out.push([t('tagRepair'), C.ok]);
+    if (can.reforge) out.push([t('tagReforge'), C.block]);
+    if (can.mix) out.push([t('tagMix'), C.fine]);
     return out;
+  }
+
+  /** 今の素材で、この装備にできること */
+  private optionsFor(g: Gear) {
+    const { run, enough } = this;
+    const [a, b] = this.picked;
+    return {
+      repair: enough && canRepair(run, a!.mat, g),
+      reforge: enough ? reforgeOf(run, a!.mat, g) : null,
+      mix: !!a && !!b && canMix(run, a.mat, b.mat, g),
+    };
+  }
+
+  /** あと何を入れると、何ができるか */
+  private needMore(): string[] {
+    return [...(this.enough ? [] : [tr('canSame')]), tr(isExtra(this.run.stew) ? 'canDiffExtra' : 'canDiff')];
   }
 
   /** 素材の札。変わり種を持っていれば、押すと選ぶ画面を出す */
@@ -196,32 +211,28 @@ export class Camp extends BaseScene {
     const lines: string[] = [];
     const any = (f: (g: Gear) => unknown) => run.gear.some(f);
     if (ready) {
-      const fix = any((g) => canRepair(run, a.mat, g));
-      const forge = any((g) => reforgeOf(run, a.mat, g));
+      const fix = any((g) => this.optionsFor(g).repair);
+      const forge = any((g) => this.optionsFor(g).reforge);
       if (fix) lines.push(tr('canRepair'));
       if (forge) lines.push(tr('canReforge'));
       if (!fix && !forge) lines.push(tr('canNothing'));
     }
-    if (!b) {
-      if (!ready) lines.push(tr('canSame'));
-      lines.push(tr(extra ? 'canDiffExtra' : 'canDiff'));
-    }
-    if (made && any((g) => canMix(run, a.mat, b.mat, g))) lines.push(tr('canMix'));
+    if (!b) lines.push(...this.needMore());
+    if (made && any((g) => this.optionsFor(g).mix)) lines.push(tr('canMix'));
     if (made && full) lines.push(tr('canSwap'));
     label(this, X, 214, t('campCan'), { color: C.mut });
     rich(this, X, 244, lines.join('\n'), { size: 42, oy: 0, wrap: WIDE, gap: 1.35 });
 
     const buttons: Choice[] = [];
-    if (made && !full) buttons.push({ id: 'make', text: t('campMake', { name: t(`gear.${made}`) }), about: '', action: this.craftWith() });
+    if (made && !full) {
+      const g = crafted(run, made, [a.trait, b.trait]);
+      buttons.push({ id: 'make', text: t('campMake', { name: t(`gear.${made}`) }), about: this.about(g, t('durabilityMax', { max: g.max })), action: this.craftWith() });
+    }
     if (b && extra) {
       const about = run.brew ? tr('drunk', { list: brewAbout(run.brew) }) : tr('drinkAbout', { list: brewAbout(brewPlus(run, a.mat, b.mat, [a.trait, b.trait])) });
       buttons.push({ id: 'drink', text: t('drinkButton'), about, action: canDrink(run) ? { type: 'drink', a: a.mat, b: b.mat, traitA: a.trait, traitB: b.trait } : undefined });
     }
-    if (made && !full) {
-      const g = crafted(run, made, [a.trait, b.trait]);
-      buttons[0]!.about = this.about(g, t('durabilityMax', { max: g.max }));
-    }
-    this.drawRows(buttons, buttons.length > 1 ? 1 : 0);
+    this.drawRows(buttons, buttons.length > 1);
   }
 
   private craftWith(replaceId?: number): Action {
@@ -230,11 +241,11 @@ export class Camp extends BaseScene {
   }
 
   /** ボタンと、その説明を、下から積んで並べる */
-  private drawRows(rows: Choice[], lift = 0): void {
+  private drawRows(rows: Choice[], tight = false): void {
     rows.forEach((c, i) => {
-      const y = 452 - (rows.length - 1 - i) * (lift ? 116 : 136);
+      const y = 452 - (rows.length - 1 - i) * (tight ? 116 : 136);
       const wide = 280;
-      button(this, { id: c.id, x: X + wide / 2, y, w: wide, h: lift ? 108 : 124, text: c.text, primary: !!c.action, size: 36, onTap: c.action ? () => this.use(c.action!) : null });
+      button(this, { id: c.id, x: X + wide / 2, y, w: wide, h: tight ? 108 : 124, text: c.text, primary: !!c.action, size: 36, onTap: c.action ? () => this.use(c.action!) : null });
       rich(this, X + wide + 24, y, c.about, { size: 34, wrap: WIDE - wide - 30, gap: 1.1, color: c.action ? C.ink : C.mut });
     });
   }
@@ -244,7 +255,6 @@ export class Camp extends BaseScene {
     const { run, enough: ready } = this;
     const [a, b] = this.picked as [Picked, Picked?];
     const gearId = g.id;
-    const name = t(`gear.${g.k}`);
     const rows: Choice[] = [];
     /** 鍛錬で変わる所。壺には段がない */
     const change = (next: Gear) => {
@@ -255,8 +265,9 @@ export class Camp extends BaseScene {
     const traits = this.traits();
     if (ready) {
       const { mat } = a;
-      if (canRepair(run, mat, g)) rows.push({ id: 'repair', text: t('repairButton'), about: change(afterRepair(run, g, traits)), action: { type: 'repair', mat, gearId, traits } });
-      const to = reforgeOf(run, mat, g);
+      const can = this.optionsFor(g);
+      if (can.repair) rows.push({ id: 'repair', text: t('repairButton'), about: change(afterRepair(run, g, traits)), action: { type: 'repair', mat, gearId, traits } });
+      const to = can.reforge;
       if (to) {
         const next = afterReforge(run, g, to, traits);
         const about = [tr('rowReforge', { name: t(`gear.${to}`) }), to === 'keepJar' ? t('rowJar') : this.about(next, t('durabilityMax', { max: next.max }))].join('\n');
@@ -266,7 +277,7 @@ export class Camp extends BaseScene {
     const made = b && recipeOf(a.mat, b.mat);
     if (made) {
       const [traitA, traitB] = [a.trait, b.trait];
-      if (canMix(run, a.mat, b.mat, g)) rows.push({ id: 'mix', text: t('mixButton'), about: change(afterMix(run, g, a.mat, b.mat, [traitA, traitB])), action: { type: 'mix', a: a.mat, b: b.mat, traitA, traitB, gearId } });
+      if (this.optionsFor(g).mix) rows.push({ id: 'mix', text: t('mixButton'), about: change(afterMix(run, g, a.mat, b.mat, [traitA, traitB])), action: { type: 'mix', a: a.mat, b: b.mat, traitA, traitB, gearId } });
       else if (isExtra(run.stew) && !g.inside) rows.push({ id: 'mix', text: t('mixButton'), about: t('rowFull') });
       const next = crafted(run, made, [traitA, traitB]);
       const full = gearFull(run);
@@ -275,10 +286,12 @@ export class Camp extends BaseScene {
       const about = [heal ? joinItems([first, tr('plus.heal', { n: heal })]) : first, this.about(next, t('durabilityMax', { max: next.max }))];
       rows.push({ id: 'swap', text: full ? t('swapButton') : t('craftButton'), about: about.join('\n'), action: this.craftWith(full ? gearId : undefined) });
     }
-    label(this, X, 218, g.lv ? t('lvName', { name, n: g.lv + 1 }) : name, { size: 50 });
+    label(this, X, 218, gearTitle(g), { size: 50 });
     if (rows.length) this.drawRows(rows);
-    else label(this, X, 360, t(b || ready ? 'rowNone' : 'campCan'), { size: 44, color: C.mut });
-    if (!rows.length && !b && !ready) rich(this, X, 400, [tr('canSame'), tr(isExtra(run.stew) ? 'canDiffExtra' : 'canDiff')].join('\n'), { oy: 0, wrap: WIDE, gap: 1.35 });
+    else {
+      label(this, X, 360, t(b || ready ? 'rowNone' : 'campCan'), { size: 44, color: C.mut });
+      if (!b && !ready) rich(this, X, 400, this.needMore().join('\n'), { oy: 0, wrap: WIDE, gap: 1.35 });
+    }
   }
 
   private helpLines(): string[] {
@@ -299,8 +312,7 @@ export class Camp extends BaseScene {
   private drawEditor(g: Gear): void {
     const { run } = this;
     const i = run.gear.indexOf(g);
-    const name = t(`gear.${g.k}`);
-    label(this, X, 218, g.lv ? t('lvName', { name, n: g.lv + 1 }) : name, { size: 50 });
+    label(this, X, 218, gearTitle(g), { size: 50 });
     const heal = releaseHeal(run, g);
     const left = g.d <= 0 ? t('broken') : g.d === g.max ? t('durabilityMax', { max: g.max }) : t('durabilityOf', { d: g.d, max: g.max });
     if (g.inside) {
@@ -354,13 +366,9 @@ export class Camp extends BaseScene {
     panel(this, rx, 170, rw, 330, C.deep);
     label(this, rx + 36, 216, t(picked.length ? 'forecastAfter' : 'forecast'), { color: C.mut });
     // 小釜に入れた分を引いた残りを、勝った時の大釜で数える
-    const mats = { ...run.mats };
-    const fine = structuredClone(run.fine);
-    for (const p of picked) {
-      if (p.trait) fine[p.mat][p.trait]!--;
-      else mats[p.mat]--;
-    }
-    const f = relicOf(potMats({ ...run, mats, fine, win: true }), run.tune);
+    const rest = structuredClone({ mats: run.mats, fine: run.fine });
+    for (const p of picked) pay(rest, p.mat, 1, [p.trait]);
+    const f = relicOf(potMats({ ...run, ...rest, win: true }), run.tune);
     if (f) {
       art(this, rx + 90, 308, `relic_${f.id}`, 110);
       relicKind(this, rx + 170, 276, f.series, f.rank, C.hot);

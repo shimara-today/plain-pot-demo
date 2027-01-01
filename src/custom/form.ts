@@ -1,7 +1,7 @@
 /** 数値を変える欄。カスタムゲームの画面とデバッグ画面で使い回す。Phaser は使わず、HTML の入力欄で作る */
 import { GEAR_IDS } from '../core/data/gear.ts';
 import { DEFAULT_TUNE, changedOnly, readTune, type GearNumbers, type Tune } from '../core/data/tune.ts';
-import { FONT, family } from '../game/theme.ts';
+import { C, css, FONT, family } from '../game/theme.ts';
 import { t } from '../i18n/index.ts';
 
 type Plain = Exclude<keyof Tune, 'stews' | 'gear' | 'carry' | 'style' | 'extra'>;
@@ -10,20 +10,20 @@ const SCALARS = keys(DEFAULT_TUNE).filter((k): k is Plain => typeof DEFAULT_TUNE
 const GEAR_COLUMNS: readonly (keyof GearNumbers)[] = ['atk', 'all', 'block', 'heal', 'thorns', 'd'];
 
 export const FORM_CSS = `
-.tune-panel { position: fixed; z-index: 11; box-sizing: border-box; overflow: auto; padding: 12px 16px 40px; background: #10211ff2; color: #f6f0e1; font: 14px/1.5 ${family(FONT.body)}; }
+.tune-panel { position: fixed; z-index: 11; box-sizing: border-box; overflow: auto; padding: 12px 16px 40px; background: #10211ff2; color: ${css(C.ink)}; font: 14px/1.5 ${family(FONT.body)}; }
 .tune-panel[hidden] { display: none; }
-.tune-panel h2 { margin: 18px 0 6px; font-size: 16px; color: #ff8258; }
+.tune-panel h2 { margin: 18px 0 6px; font-size: 16px; color: ${css(C.hot)}; }
 .tune-panel table { border-collapse: collapse; }
 .tune-panel td { padding: 3px 8px 3px 0; text-align: left; font-weight: 400; white-space: nowrap; }
-.tune-panel small { color: #b3cbc4; }
+.tune-panel small { color: ${css(C.mut)}; }
 .tune-panel input[type=number] { width: 54px; }
-.tune-panel input, .tune-panel select, .tune-panel button, .tune-panel textarea { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid #3b6c66; background: #1e4340; color: inherit; }
-.tune-panel input.changed { border-color: #ff8258; background: #7a2b1b; }
+.tune-panel input, .tune-panel select, .tune-panel button, .tune-panel textarea { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid ${css(C.line)}; background: ${css(C.panel)}; color: inherit; }
+.tune-panel input.changed { border-color: ${css(C.hot)}; background: ${css(C.danger)}; }
 .tune-panel button { cursor: pointer; margin: 2px 4px 2px 0; }
 .tune-panel button:disabled { opacity: .4; }
 .tune-panel textarea { width: 100%; height: 72px; box-sizing: border-box; }
 .tune-panel label { display: inline-block; margin-right: 12px; }
-.tune-panel .close { position: sticky; top: 0; float: right; background: #ff8258; color: #2a0f07; }
+.tune-panel .close { position: sticky; top: 0; float: right; background: ${css(C.hot)}; color: ${css(C.dark)}; }
 `;
 
 export type Child = Node | string;

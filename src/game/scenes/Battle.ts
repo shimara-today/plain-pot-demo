@@ -12,7 +12,7 @@ import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { brewAbout, button, effectLines, gearAbout, gearCard, HpBar, joinItems, matRow, panel, stewName, styleBadge } from '../ui/widgets.ts';
+import { brewAbout, button, effectLines, gearAbout, gearCard, HpBar, joinItems, joinSlash, matRow, panel, stewName, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -126,7 +126,7 @@ export class Battle extends BaseScene {
     const { run, chosen } = this;
     const jar = run.gear.find((g) => g.id === chosen && g.inside);
     const names = jar ? this.inside.map((id) => jar.inside!.find((g) => g.id === id)!.k) : [run.gear.find((g) => g.id === chosen)?.k ?? 'fist'];
-    const lines = [tr('planUse', { name: names.map((k) => t(`gear.${k}`)).reduce((a, b) => t('join.slash', { a, b })) })];
+    const lines = [tr('planUse', { name: joinSlash(names.map((k) => t(`gear.${k}`))) })];
     after.battle!.enemies.forEach((e, i) => {
       const was = run.battle!.enemies[i]!.hp;
       if (!was || was === e.hp) return;

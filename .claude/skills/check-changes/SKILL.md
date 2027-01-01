@@ -1,0 +1,35 @@
+---
+name: check-changes
+description: 素の釜で改修をした後の確認手順。コード、数値、文章、素材を変えた後、コミットや報告の前に使う。
+---
+
+# 改修の後の確認
+
+## 1. 変えた物に応じた準備
+
+| 変えた物 | 先に行うこと |
+|---|---|
+| `src/i18n/texts/*.csv` | `npm run texts` |
+| 仮素材の文字（`src/assets/manifest.ts`） | `npm run fonts` |
+| 特殊な煮物 | `docs/PLAYTEST.md` の表を見直す |
+
+## 2. まとめて確認
+
+```sh
+npm run verify                      # 型検査、テスト、ビルド、通しプレイ全部、一覧画像
+npm run verify -- pc_jars custom    # 通しプレイを一部だけ
+```
+
+- 通しプレイの名前は `tools/e2e.ts` の末尾の `all`
+- 画面を変えたら、`dist-e2e/sheets/*.png` を Read で開いて目で見る。文字切れ、重なり、押せる物の区別
+- 特定の画面だけ見直すなら `node tools/sheet.ts dist-e2e 名前の一部`
+- ブラウザの起動に失敗してライブラリが足りないと出たら、README の「動かす」を見る
+
+## 3. ルールか数値を変えた時
+
+`npm run simulate` を回し、結果を `docs/BALANCE.md` の一番上に残す。手順は `docs/TUNING.md`。
+最初の3つの煮会（`quick`）と無限煮会（`extra`）は、互いに依存しないので同時に回せる。
+
+## 4. 報告に書くこと
+
+失敗した物、飛ばした確認、目で見ていない画面。

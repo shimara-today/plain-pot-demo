@@ -9,7 +9,7 @@ import { C, PAD, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { HpBar, button, gearCard, matRow, matTokens, stewName, styleBadge, tokensWidth } from '../ui/widgets.ts';
+import { joinSlash, HpBar, button, gearCard, matRow, matTokens, stewName, styleBadge, tokensWidth } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -86,8 +86,8 @@ export class Road extends BaseScene {
       matTokens(this, -tokensWidth(drops.length, size) / 2, 148, drops, size),
     ]);
     // 強敵が必ず落とす変わり種の性質
-    const traits = [...new Set(road.foes.flatMap((f) => (f.strong && ENEMIES[f.k].trait) || []))].map((k) => t(`trait.${k}`)).reduce((a, b) => (a ? t('join.slash', { a, b }) : b), '');
-    if (strong) tile.add(label(this, 0, 202, t('roadFine', { traits }), { ox: 0.5, color: C.hot }));
+    const traits = [...new Set(road.foes.flatMap((f) => (f.strong && ENEMIES[f.k].trait) || []))].map((k) => t(`trait.${k}`));
+    if (strong) tile.add(label(this, 0, 202, t('roadFine', { traits: joinSlash(traits) }), { ox: 0.5, color: C.hot }));
   }
 
   private drawEvent(): void {

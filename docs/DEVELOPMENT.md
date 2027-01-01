@@ -92,6 +92,8 @@ M3で一番手をかけるのは、「装備が壊れる」「小釜で作る」
 
 ### 変えた後の検査
 
+`npm run verify` が、型検査、テスト、ビルド、通しプレイ、撮った画像の一覧までをまとめて行う。手順は [check-changes](../.claude/skills/check-changes/SKILL.md)。
+
 | 変えた物 | 行うこと |
 |---|---|
 | 何でも | `npm run check`（型検査、テスト、ビルド） |

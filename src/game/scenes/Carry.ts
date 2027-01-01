@@ -1,6 +1,5 @@
 import { isExtra } from '../../core/data/extra.ts';
-import { carryCount, missingAfterRest, relicsFor } from '../../core/progress.ts';
-import { maxHp, startHp } from '../../core/style.ts';
+import { carryCount } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
@@ -33,9 +32,9 @@ export class Carry extends BaseScene {
       label(this, W / 2, 216, t('carryCount', { k: this.picked.length, n }), { ox: 0.5, size: 54, color: C.ok });
       label(this, W / 2, 290, t('carry.note'), { ox: 0.5, color: C.mut });
     }
-    const max = maxHp(tune, course.style, relicsFor(course, session.stew));
+    const next = session.preview();
+    const { hp: to, max } = next.heroes[0]!;
     const from = Math.max(0, max - course.lost);
-    const to = startHp(max, missingAfterRest(course.lost, tune));
     styleBadge(this, W / 2 - 300, 400, course.style, tune);
     label(this, W / 2, 400, from === to ? t('hpOf', { hp: to, max }) : t('carryHp', { from, to }), { ox: 0.5, size: 60 });
 
@@ -45,7 +44,7 @@ export class Carry extends BaseScene {
 
     if (!n && !extra) return;
     // 無限煮会は、始まった時の装備（全回復、補充、ごった煮の分を含む）を見せる
-    const gear = extra ? session.preview().gear : course.chest;
+    const gear = extra ? next.gear : course.chest;
     gear.forEach((g, i) => {
       const on = this.picked.includes(g.id);
       const full = !on && this.picked.length >= n;

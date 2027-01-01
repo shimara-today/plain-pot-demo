@@ -121,6 +121,7 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 | `tests/run.test.ts` の固定の値 | 煮会300回の結果をまとめた値。**最初の3つの煮会のルールが、知らないうちに変わっていないか**を見張る。わざとルールを変えた時だけ更新する |
 | `tests/helpers.ts` の `PLAIN` | テスト用の数値。調整でテストが壊れないよう、初期値とは別に決めてある |
 | `tools/simulate.ts` | 自動プレイ。[TUNING.md](TUNING.md) |
+| `tools/verify.ts`、`tools/sheet.ts` | 確認をまとめて行う。撮った画像を並べる |
 | `tools/e2e.ts` | 実ブラウザの通しプレイと撮影。`npm run e2e -- [保存先] [検査の名前…]` で一部だけ走らせられる |
 
 ## 足す時に触る場所

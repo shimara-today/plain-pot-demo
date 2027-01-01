@@ -2,9 +2,8 @@
  * dist を相対パスのまま配信し、実ブラウザで遊ぶ。煮会1回、コースの通し、無限煮会、壺、カスタムゲーム、デバッグ画面を確かめる。
  * 使い方：npm run build && npm run e2e -- [画像の保存先] [検査の名前…]
  */
-import { existsSync, globSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { homedir } from 'node:os';
 import { extname, join } from 'node:path';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
 import { startBattle } from '../src/core/battle.ts';
@@ -17,6 +16,7 @@ import { slotsOf } from '../src/core/style.ts';
 import { MAT_IDS, type MatId, type Run } from '../src/core/types.ts';
 import { potMats } from '../src/core/cauldron.ts';
 import { RUN_VERSION } from '../src/platform/save.ts';
+import { headlessShell } from './browser.ts';
 
 const out = process.argv[2] ?? 'dist-e2e';
 mkdirSync(out, { recursive: true });
@@ -35,13 +35,12 @@ const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/htm
 const check = (ok: unknown, what: string) => {
   if (!ok) throw new Error(`失敗：${what}`);
 };
-const cached = globSync(join(homedir(), '.cache/ms-playwright/chromium_headless_shell-*/*/chrome-headless-shell')).at(-1);
 // 1つのブラウザで同時に描くと遅いので、検査ごとに分ける
 const browsers: Browser[] = [];
 /** webgl が false なら、WebGLのない端末と同じく Canvas で描かれる */
 const open = async (options: BrowserContextOptions, webgl = false): Promise<Page> => {
   const args = webgl ? [] : ['--disable-gpu', '--disable-software-rasterizer'];
-  const browser = await chromium.launch({ args, ...(cached ? { executablePath: cached } : {}) });
+  const browser = await chromium.launch({ args, ...headlessShell() });
   browsers.push(browser);
   return (await browser.newContext(options)).newPage();
 };

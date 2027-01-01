@@ -5,7 +5,7 @@ import { changedOnly, DEFAULT_TUNE, type Tune } from '../core/data/tune.ts';
 import {
   canSwapRelics,
   chooseStyle,
-  collect,
+  play,
   courseDone,
   customTune,
   emptyCourse,
@@ -23,7 +23,7 @@ import {
   type Progress,
   type StewResult,
 } from '../core/progress.ts';
-import { act, newRun } from '../core/run.ts';
+import { newRun } from '../core/run.ts';
 import type { Action, GameEvent, Mats, Run } from '../core/types.ts';
 import { createStore } from '../platform/save.ts';
 
@@ -102,12 +102,9 @@ class Session {
   }
 
   act(a: Action): GameEvent[] | null {
-    const events = this.run && act(this.run, a);
+    const events = this.run && play(this.progress, this.run, a);
     if (!events) return null;
-    if (events.some((e) => e.type === 'win' && e.relics)) {
-      collect(this.progress, this.run!);
-      store.saveProgress(this.progress);
-    }
+    if (events.some((e) => e.type === 'win' && e.relics)) store.saveProgress(this.progress);
     // 最後の煮会に負けた時は、大釜を通らないので、ここで記録する
     if (this.skipsPot) this.finish();
     else store.saveRun(this.run);

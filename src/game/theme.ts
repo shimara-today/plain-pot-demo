@@ -19,6 +19,8 @@ export const C = {
   ok: 0xa8e6a1,
   /** 変わり種 */
   fine: 0xffd75e,
+  /** ♡ */
+  heart: 0xff8fa3,
 } as const;
 
 export const css = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;

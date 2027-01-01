@@ -23,6 +23,13 @@ export function chooseRoad(run: Run, i: number): GameEvent[] | null {
   return [{ type: 'eventStart', event: road.event }];
 }
 
+/** 直前に手に入れた物の表示を消す */
+export function clearGains(run: Run): void {
+  run.loot = [];
+  run.lootFine = [];
+  run.foundRelics = [];
+}
+
 /** 怪しい鍋で失う体力 */
 export const oddPotCost = (run: Run): number => Math.round((run.heroes[0]!.max * run.tune.extra.oddPotHp) / 100);
 
@@ -57,9 +64,7 @@ export function chooseEvent(run: Run, option: EventOption, gearId?: number): Gam
   if (!canChoose(run, option) || (option === 'hammer' && (!gear || isJar(gear.k)))) return null;
   const event = run.event!;
   const hero = run.heroes[0]!;
-  run.loot = [];
-  run.lootFine = [];
-  run.foundRelics = [];
+  clearGains(run);
   switch (option) {
     case 'fang':
     case 'hide':

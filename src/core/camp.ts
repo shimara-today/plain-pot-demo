@@ -32,12 +32,12 @@ export const haveMat = (run: Run, mat: MatId): number => run.mats[mat] + fineCou
 type Traits = readonly (TraitId | undefined)[];
 
 /** n個のうち traits の分を変わり種にして払えるか */
-function canPay(run: Run, mat: MatId, n: number, traits: Traits): boolean {
+function canPay(run: Pick<Run, 'mats' | 'fine'>, mat: MatId, n: number, traits: Traits): boolean {
   const used = traits.filter((x) => x !== undefined);
   return used.length <= n && run.mats[mat] >= n - used.length && used.every((t) => (run.fine[mat][t] ?? 0) >= used.filter((x) => x === t).length);
 }
 
-function pay(run: Run, mat: MatId, n: number, traits: Traits): void {
+export function pay(run: Pick<Run, 'mats' | 'fine'>, mat: MatId, n: number, traits: Traits): void {
   for (const t of traits) {
     if (!t) continue;
     n--;
@@ -46,6 +46,14 @@ function pay(run: Run, mat: MatId, n: number, traits: Traits): void {
     else delete run.fine[mat][t];
   }
   run.mats[mat] -= n;
+}
+
+/** 2つの素材を1つずつ。同じ素材なら合わせて2つ払う */
+const canPayPair = (run: Run, a: MatId, b: MatId, ta?: TraitId, tb?: TraitId): boolean =>
+  a === b ? canPay(run, a, 2, [ta, tb]) : canPay(run, a, 1, [ta]) && canPay(run, b, 1, [tb]);
+function payPair(run: Run, a: MatId, b: MatId, ta?: TraitId, tb?: TraitId): void {
+  pay(run, a, 1, [ta]);
+  pay(run, b, 1, [tb]);
 }
 
 export function gainFine(run: Run, mat: MatId, trait: TraitId): void {
@@ -124,14 +132,11 @@ export function afterMix(run: Run, gear: Gear, a: MatId, b: MatId, traits: Trait
   return next;
 }
 
-const one = (t?: TraitId): Traits => (t ? [t] : []);
-
 export function mix(run: Run, a: MatId, b: MatId, gearId: number, traitA?: TraitId, traitB?: TraitId): GameEvent[] | null {
   const g = run.gear.find((x) => x.id === gearId);
-  if (!g || !canMix(run, a, b, g) || !canPay(run, a, 1, one(traitA)) || !canPay(run, b, 1, one(traitB))) return null;
+  if (!g || !canMix(run, a, b, g) || !canPayPair(run, a, b, traitA, traitB)) return null;
   const next = afterMix(run, g, a, b, [traitA, traitB]);
-  pay(run, a, 1, one(traitA));
-  pay(run, b, 1, one(traitB));
+  payPair(run, a, b, traitA, traitB);
   return [{ type: 'mixed', gearId, ...temper(run, g, next) }];
 }
 
@@ -193,13 +198,12 @@ export function crafted(run: Run, k: GearId, traits: Traits = []): Gear {
 
 export function craft(run: Run, a: MatId, b: MatId, replaceId?: number, traitA?: TraitId, traitB?: TraitId): GameEvent[] | null {
   const k = recipeOf(a, b);
-  if (!k || !canPay(run, a, 1, one(traitA)) || !canPay(run, b, 1, one(traitB))) return null;
+  if (!k || !canPayPair(run, a, b, traitA, traitB)) return null;
   const slot = gearFull(run) ? run.gear.findIndex((g) => g.id === replaceId) : run.gear.length;
   if (slot < 0) return null;
   const g = crafted(run, k, [traitA, traitB]);
   g.id = ++run.nextId;
-  pay(run, a, 1, one(traitA));
-  pay(run, b, 1, one(traitB));
+  payPair(run, a, b, traitA, traitB);
   const old = run.gear[slot];
   run.gear[slot] = g;
   run.stats.craft++;
@@ -240,15 +244,9 @@ export function brewPlus({ tune, stew }: Pick<Run, 'tune' | 'stew'>, a: MatId, b
 export const canDrink = (run: Run): boolean => isExtra(run.stew) && !run.brew;
 
 export function drink(run: Run, a: MatId, b: MatId, traitA?: TraitId, traitB?: TraitId): GameEvent[] | null {
-  const traits = [traitA, traitB];
-  const ok = a === b ? canPay(run, a, 2, traits) : canPay(run, a, 1, one(traitA)) && canPay(run, b, 1, one(traitB));
-  if (!canDrink(run) || !ok) return null;
-  if (a === b) pay(run, a, 2, traits);
-  else {
-    pay(run, a, 1, one(traitA));
-    pay(run, b, 1, one(traitB));
-  }
-  run.brew = brewPlus(run, a, b, traits);
+  if (!canDrink(run) || !canPayPair(run, a, b, traitA, traitB)) return null;
+  payPair(run, a, b, traitA, traitB);
+  run.brew = brewPlus(run, a, b, [traitA, traitB]);
   return [{ type: 'drunk', plus: run.brew }];
 }
 

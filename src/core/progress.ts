@@ -7,6 +7,8 @@ import { rnd } from './rng.ts';
 import type { Start } from './run.ts';
 import { maxHp, slotsOf, startGear } from './style.ts';
 import { MAT_IDS, type Gear, type Mats, type Run, type Stats } from './types.ts';
+import { act } from './run.ts';
+import type { Action, GameEvent } from './types.ts';
 
 /** 終わった煮1回分の記録 */
 export interface StewRecord {
@@ -183,6 +185,13 @@ export function syncRelics(c: Course, run: Run): void {
   const h = run.heroes[0]!;
   h.max = maxHp(run.tune, run.style, run.relics);
   h.hp = Math.min(h.hp, h.max);
+}
+
+/** 行動して、戦で拾った煮物を受け取る。画面と自動プレイはこれを使う */
+export function play(p: Progress, run: Run, a: Action): GameEvent[] | null {
+  const events = act(run, a);
+  if (events?.some((e) => e.type === 'win')) collect(p, run);
+  return events;
 }
 
 /** 戦で拾った煮物を受け取る。枠が空いていれば、すぐ効く */

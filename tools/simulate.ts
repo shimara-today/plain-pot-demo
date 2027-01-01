@@ -16,7 +16,7 @@ import { GEAR_IDS, isJar, recipeOf, REFORGE, type GearId } from '../src/core/dat
 import { relicSlots, type RelicId } from '../src/core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../src/core/data/styles.ts';
 import { readTune } from '../src/core/data/tune.ts';
-import { carryCount, collect, emptyProgress, relicsFor, settle, startOf, type Progress } from '../src/core/progress.ts';
+import { carryCount, play as playAction, emptyProgress, relicsFor, settle, startOf, type Progress } from '../src/core/progress.ts';
 import { canChoose } from '../src/core/road.ts';
 import { act, newRun, type Start } from '../src/core/run.ts';
 import { statsOf } from '../src/core/style.ts';
@@ -232,9 +232,8 @@ function play(seed: number, p: Policy, relics: readonly RelicId[], stew: number,
           : r.phase === 'event'
             ? eventMove(r, p)
             : (campMove(r, p) ?? { type: 'leaveCamp' });
-    const events = act(r, a);
+    const events = playAction(progress, r, a);
     if (!events) throw new Error(`できない行動：${JSON.stringify(a)}`);
-    if (events.some((e) => e.type === 'win')) collect(progress, r);
     for (const e of events) if (e.type === 'crafted' || e.type === 'reforged') made.push(e.k);
   }
   const { turns, repair, reforge, craft, broke } = r.stats;

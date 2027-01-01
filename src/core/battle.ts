@@ -1,3 +1,4 @@
+import type { GearId } from './data/gear.ts';
 import { ENEMIES, type EnemyId, type EnemyMove } from './data/enemies.ts';
 import { isExtra, STEWS } from './data/extra.ts';
 import { gainFine, gainJar } from './camp.ts';
@@ -88,7 +89,15 @@ function heal(run: Run, amount: number, out: GameEvent[]): void {
 }
 
 /** 壺から1ターンに使える装備の数。壺の耐久は、中身を1つ使うたびに1減る */
-export const jarPicks = (run: Run, jar: Gear): number => Math.min(jar.d, jar.inside?.length ?? 0, jar.k === 'keepJar' ? run.tune.extra.jarPick : 1);
+export const jarPicks = (run: Run, jar: Gear): number => Math.min(jar.d, jar.inside?.length ?? 0, jarLimit(run.tune, jar.k));
+export const jarLimit = (tune: Tune, k: GearId): number => (k === 'keepJar' ? tune.extra.jarPick : 1);
+
+/** 使って耐久がなくなった装備を数える */
+function checkBroke(run: Run, gear: Gear | null, out: GameEvent[]): void {
+  if (gear?.d !== 0) return;
+  run.stats.broke++;
+  out.push({ type: 'gearBroke', gearId: gear.id });
+}
 
 /** 装備を1つ（壺なら中の装備を選んだ順に）使い、続けて敵が行動する。使えないなら null */
 export function useGear(run: Run, gearId: number, targetId: number, inside: readonly number[] = []): GameEvent[] | null {
@@ -117,10 +126,7 @@ function heroPart(run: Run, gearId: number, targetId: number, inside: readonly n
   const out: GameEvent[] = [];
   if (!gear || !isJar(gear.k)) {
     swing(run, b, gear, gearId, targetId, out);
-    if (gear?.d === 0) {
-      run.stats.broke++;
-      out.push({ type: 'gearBroke', gearId });
-    }
+    checkBroke(run, gear, out);
     return out;
   }
   const items = inside.map((id) => gear.inside?.find((g) => g.id === id));
@@ -134,10 +140,7 @@ function heroPart(run: Run, gearId: number, targetId: number, inside: readonly n
     gear.inside = gear.inside!.filter((g) => g !== item);
     out.push({ type: 'usedUp', jarId: gearId, k: item.k });
   }
-  if (gear.d === 0) {
-    run.stats.broke++;
-    out.push({ type: 'gearBroke', gearId });
-  }
+  checkBroke(run, gear, out);
   return out;
 }
 

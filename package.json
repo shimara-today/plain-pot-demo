@@ -17,7 +17,8 @@
     "fonts": "node tools/fonts.ts",
     "texts": "node tools/texts.ts && node tools/fonts.ts",
     "prepare": "node tools/texts.ts",
-    "e2e": "node tools/e2e.ts"
+    "e2e": "node tools/e2e.ts",
+    "verify": "node tools/verify.ts"
   },
   "dependencies": {
     "phaser": "4.3.0"

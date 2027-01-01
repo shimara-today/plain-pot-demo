@@ -8,7 +8,7 @@ import { WEAK_FOES } from './data/road.ts';
 import type { StyleId } from './data/styles.ts';
 import { DEFAULT_TUNE, type Tune } from './data/tune.ts';
 import { pick } from './rng.ts';
-import { chooseEvent, chooseRoad } from './road.ts';
+import { chooseEvent, chooseRoad, clearGains } from './road.ts';
 import { rollRoads } from './roll.ts';
 import { maxHp, slotsOf, startGear, startHp } from './style.ts';
 import type { Action, GameEvent, Gear, Run } from './types.ts';
@@ -128,9 +128,7 @@ export function act(run: Run, action: Action): GameEvent[] | null {
     case 'moveGear':
       return moveGear(run, action.gearId, action.by);
     case 'leaveCamp':
-      run.loot = [];
-      run.lootFine = [];
-      run.foundRelics = [];
+      clearGains(run);
       run.found = false;
       // 無限煮会は、ボス戦でなければ行き先を選ぶ
       if (run.road.length) {

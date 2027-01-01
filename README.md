@@ -14,6 +14,7 @@ npm run simulate   # 自動プレイで勝率を測る（打ち方ごと、流�
 npm run texts      # 文章のCSVを直した後に。調べて、フォントも作り直す
 npm run fonts      # 仮素材の文字が変わったら、フォントを作り直す
 npm run build && npm run e2e   # 実ブラウザで最初から最後まで遊ぶ検査
+npm run verify     # check と e2e をまとめて行い、撮った画像を数枚に並べる
 ```
 
 `npm run e2e` を初めて使うときは、ブラウザ本体（`npx playwright install chromium-headless-shell`）と、その動作に必要なライブラリ（`sudo npx playwright install-deps chromium-headless-shell`）を入れる。

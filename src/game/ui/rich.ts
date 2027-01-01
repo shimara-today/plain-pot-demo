@@ -5,7 +5,6 @@ import { bindTip } from './tip.ts';
 
 /** 変わる数字の色 */
 const NUM_COLOR = C.fine;
-const HEART_COLOR = 0xff8fa3;
 /** 行の頭に来ない文字 */
 const TAIL = /^[、。）」！？ー]/;
 
@@ -49,7 +48,7 @@ const HEART = Array.from({ length: 24 }, (_, i) => {
   return [(16 * Math.sin(a) ** 3) / 32, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 32 - 0.08];
 });
 function heart(scene: Phaser.Scene, x: number, y: number, size: number): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics({ x, y }).fillStyle(HEART_COLOR);
+  const g = scene.add.graphics({ x, y }).fillStyle(C.heart);
   return g.fillPoints(HEART.map(([px, py]) => new Phaser.Math.Vector2(px! * size, py! * size)), true);
 }
 

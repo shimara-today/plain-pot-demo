@@ -1,3 +1,4 @@
+import { jarLimit } from '../../core/battle.ts';
 import Phaser from 'phaser';
 import { isExtra } from '../../core/data/extra.ts';
 import { isJar, type GearId } from '../../core/data/gear.ts';
@@ -45,6 +46,12 @@ export const stewName = (n: number): string => t(isExtra(n) ? 'stewExtra' : 'ste
 /** 「癒しの牙」 */
 export const matName = (mat: MatId, trait?: TraitId): string => (trait ? t('matName', { trait: t(`trait.${trait}`), mat: t(`mat.${mat}`) }) : t(`mat.${mat}`));
 
+/** 「剣か盾」のように、どれかを並べる */
+export const joinSlash = (list: readonly string[]): string => (list.length ? list.reduce((a, b) => t('join.slash', { a, b })) : '');
+
+/** 装備の名前。Lvがあれば付ける */
+export const gearTitle = (g: Gear): string => (g.lv ? t('lvName', { name: t(`gear.${g.k}`), n: g.lv + 1 }) : t(`gear.${g.k}`));
+
 /** 効果。以下の文は印付きなので、rich() で描く */
 export const effectLines = (n: GearNumbers): string[] => PLUS_KEYS.filter((k) => n[k]).map((k) => tr(`eff.${k}`, { n: n[k] }));
 /** 効果を短い言葉で */
@@ -75,7 +82,7 @@ export function lvTip(tune: Tune, stew: number, k: GearId, gear: Gear | null): [
 }
 
 /** 壺の使い方 */
-export const jarAbout = (k: 'keepJar' | 'oddJar', { extra }: Tune): string => `${tr(`jar.${k}`, { size: extra.jarSize, pick: k === 'keepJar' ? extra.jarPick : 1 })}\n${t('jar.about')}`;
+export const jarAbout = (k: 'keepJar' | 'oddJar', tune: Tune): string => `${tr(`jar.${k}`, { size: tune.extra.jarSize, pick: jarLimit(tune, k) })}\n${t('jar.about')}`;
 
 /** 煮汁の効果 */
 export const brewAbout = (plus: Plus): string => joinItems(PLUS_KEYS.filter((k) => plus[k]).map((k) => tr(`brew.${k}`, { n: plus[k]! })));

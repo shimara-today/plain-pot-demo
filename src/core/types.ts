@@ -125,8 +125,7 @@ export interface Run {
 }
 
 export type Action =
-  /** gearId が 0 なら素手 */
-  /** inside は、gearId が壺の時に使う中身の番号 */
+  /** gearId が 0 なら素手。inside は、gearId が壺の時に使う中身の番号 */
   | { type: 'useGear'; gearId: number; targetId: number; inside?: readonly number[] }
   /** traits は、使う素材のうち変わり種の性質 */
   | { type: 'repair'; mat: MatId; gearId: number; traits?: readonly TraitId[] }
