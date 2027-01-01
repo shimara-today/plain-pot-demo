@@ -11,7 +11,8 @@ import type { GameEvent, Gear, MatId, Plus, PlusKey, Run, TraitId } from './type
 export function newDurability(run: Run, k: GearId, crafted: boolean): number {
   const d = run.tune.gear[k].d;
   const core2 = countOf(run.relics, 'core2');
-  return Math.min(maxDurability(run.tune, run.style), crafted && core2 ? Math.max(d, relicValue('core2', core2)) : d);
+  // カスタムゲームで、元の耐久を上限より大きくした時は、元の耐久のまま
+  return crafted && core2 ? capped(run, d, Math.max(d, relicValue('core2', core2))).max : d;
 }
 
 /** 最大耐久を want にしたい時の、実際の値と、上限からあふれた分。すでに上限を超えている装備は、減らさない */

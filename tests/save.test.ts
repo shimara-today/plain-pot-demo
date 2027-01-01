@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
 import { emptyProgress, emptyCourse, type Progress } from '../src/core/progress.ts';
 import { act, newRun } from '../src/core/run.ts';
-import { createStore, type KeyValue } from '../src/platform/save.ts';
+import { createStore, readProgress, type KeyValue } from '../src/platform/save.ts';
 
 const fake = (): KeyValue & { map: Map<string, string> } => {
   const map = new Map<string, string>();
@@ -60,6 +60,15 @@ test('持っていない煮物や知らない煮物は装備から外す', () =>
     codex: ['fang1'],
     course: { ...emptyCourse(), owned: ['fang1'], equipped: ['fang1'], counts: { fang1: 1 } },
   });
+});
+
+test('重ねた数だけ枠を使う前の途中のコースは、付けていた煮物の残りも付ける', () => {
+  const stews = Array.from({ length: 3 }, () => ({ win: true, fight: 7, turns: 1, relic: 'fang1' }));
+  const course = { stews, owned: ['fang1', 'mix1'], equipped: ['fang1'], counts: { fang1: 3, mix1: 1 }, style: 'guard' };
+  const read = (c: object) => readProgress(JSON.stringify({ course: c })).course.equipped;
+  expect(read(course)).toEqual(['fang1', 'fang1', 'fang1']);
+  // 今の形では、自分で一部だけ付けた物を変えない
+  expect(read({ ...course, styleOn: true })).toEqual(['fang1']);
 });
 
 test('以前の形の記録は、煮物を図鑑に移す', () => {

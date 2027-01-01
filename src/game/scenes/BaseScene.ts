@@ -223,9 +223,9 @@ export abstract class BaseScene extends Phaser.Scene {
     this.openHelp(courseHelp(), true);
   }
 
-  /** 設定へ。戻ると、今の画面になる */
-  protected openSettings(): void {
-    this.scene.start('Settings', { from: this.scene.key });
+  /** 設定へ。戻ると from の画面になる */
+  protected openSettings(from: string = this.scene.key): void {
+    this.scene.start('Settings', { from });
   }
 
   /** この煮会で効いている煮物の絵。押すと効果を出す。x は左端。onTap があれば、そちらを行う */

@@ -264,7 +264,8 @@ export class Battle extends BaseScene {
   protected override openSettings(): void {
     this.player = null;
     if (this.run.phase === 'pot') this.leave();
-    else super.openSettings();
+    // 勝った直後なら、戻る先は次の画面
+    else super.openSettings(sceneFor(this.run));
   }
 
   protected override back(): void {

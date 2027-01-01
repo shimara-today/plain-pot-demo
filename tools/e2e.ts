@@ -444,6 +444,23 @@ async function revive(): Promise<string> {
   return '賢者の石と、煮会3の負け：成功';
 }
 
+/** とどめの演出の途中で設定を開いて戻ると、終わった戦闘ではなく、次の画面になる */
+async function settingsAfterWin(): Promise<string> {
+  const g = await openGame('settings', PC, false, '', making([], 1, (r) => {
+    startBattle(r, ['slime']);
+    r.fight = 1;
+    r.battle!.enemies[0]!.hp = 1;
+  }));
+  await g.tap(670, 510);
+  await g.until('Battle:1-0-');
+  await g.press('fist', 'act', 'settings');
+  await g.until('Settings:');
+  await g.press('back');
+  await g.until('Camp:');
+  await g.done();
+  return '勝った直後の設定：成功';
+}
+
 /** 心臓炉：素材1つで鍛錬、合成。同じ素材の2つ目も入るが、使うのは1つ。装備の編集と回復も見る */
 async function furnace(name: string, options: BrowserContextOptions): Promise<string> {
   const g = await openGame(name, options, false, '', making(['core3', 'core2', 'hide1'], 2, (r) => {
@@ -1155,6 +1172,7 @@ const all: Record<string, () => Promise<string>> = {
   course: () => wholeCourse('course', PHONE),
   debug: debugPanel,
   revive,
+  settings: settingsAfterWin,
   pc_furnace: () => furnace('pc_furnace', PC),
   phone_furnace: () => furnace('phone_furnace', PHONE),
   pc_chips: () => chips('pc_chips', PC),

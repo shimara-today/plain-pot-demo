@@ -7,7 +7,7 @@ import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { TITLE_IDS, type TitleId } from '../core/data/titles.ts';
 import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
 import { isLogEntry, LOG_MAX, type LogEntry } from '../core/log.ts';
-import { emptyProgress, emptyCourse, RECORD_MAX, stackOf, type CourseRecord, type StewRecord, type Progress, type Course } from '../core/progress.ts';
+import { equipRest, emptyProgress, emptyCourse, RECORD_MAX, stackOf, type CourseRecord, type StewRecord, type Progress, type Course } from '../core/progress.ts';
 import { MAT_IDS, PLUS_KEYS, TRAIT_IDS, type Gear, type Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、煮物は残す */
@@ -77,7 +77,7 @@ function readCourse(v: unknown): Course {
   const have = { counts: Object.fromEntries(owned.map((id) => [id, Math.max(1, count(counts[id]))])) };
   // 持っている数と枠を超えて付けることはできない
   const equipped = (Array.isArray(o.equipped) ? o.equipped : []).filter((x, i, all) => owned.includes(x) && countOf(all.slice(0, i), x) < stackOf(have, x, stews.length + 1));
-  return {
+  const course: Course = {
     stews,
     owned,
     equipped: equipped.slice(0, relicSlots(stews.length + 1) - (o.style && o.styleOn !== false ? 1 : 0)),
@@ -94,6 +94,9 @@ function readCourse(v: unknown): Course {
     chest: (Array.isArray(o.chest) ? (o.chest as Gear[]) : []).map((g) => g && { ...g, lv: g.lv ?? 0 }).filter(goodGear),
     custom: o.custom && typeof o.custom === 'object' ? changedOnly(readTune(o.custom)) : null,
   };
+  // M2.8までのコースは、重ねた煮物を1つずつしか書いていない。styleOn がないことで見分ける
+  if (o.styleOn === undefined) equipRest(course, stews.length + 1);
+  return course;
 }
 
 function readRecords(v: unknown): CourseRecord[] {

@@ -62,6 +62,11 @@ describe('初期煮物', () => {
 });
 
 describe('耐久の上限', () => {
+  test('カスタムゲームで、装備の耐久を上限より大きくしたら、その耐久で始まる', () => {
+    const tune = { ...PLAIN, gear: { ...PLAIN.gear, sword: { ...PLAIN.gear.sword, d: 20 } } };
+    expect(newRun(1, [], tune).gear.find((g) => g.k === 'sword')).toMatchObject({ d: 20, max: 20 });
+  });
+
   const near = (max: number, style: Run['style'] = null) => {
     const r = camp({ fang: 4, hide: 2 }, [], PLAIN, 4);
     r.style = style;

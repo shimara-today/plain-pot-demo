@@ -139,6 +139,11 @@ export function chooseStyle(c: Course, style: StyleId): boolean {
   return true;
 }
 
+/** 付けている煮物の残りを、枠に入るだけ付ける */
+export function equipRest(c: Course, stew: number): void {
+  for (const id of [...c.equipped]) equipMore(c, id, stew);
+}
+
 /** 煮物を手に入れる。stew は、次に付ける煮会の番号。カスタムゲームでは図鑑に残さない */
 export function gainRelic(p: Progress, id: RelicId, stew = stewNo(p.course)): void {
   if (!p.course.custom && !p.codex.includes(id)) p.codex.push(id);
@@ -179,7 +184,7 @@ export function settle(p: Progress, run: Run, chosen?: Mats): StewResult {
   }
   if (relic) gainRelic(p, relic.id, stew + 1);
   // 無限煮会からは重ねて付けられるので、付けている物の残りも付ける
-  if (stew === STEWS) for (const id of [...course.equipped]) equipMore(course, id, stew + 1);
+  if (stew === STEWS) equipRest(course, stew + 1);
   course.stews.push({ win: run.win, fight: run.fight, turns: run.stats.turns, relic: relic?.id ?? null });
   const hero = run.heroes[0]!;
   course.lost = Math.max(0, hero.max - hero.hp);
@@ -205,7 +210,7 @@ export function startRecord(p: Progress, i: number): boolean {
   if (!record) return false;
   p.course = { ...emptyCourse(), ...structuredClone(record) };
   // 以前の記録は、重ねた煮物が1つずつしか入っていない
-  for (const id of [...p.course.equipped]) equipMore(p.course, id, STEWS + 1);
+  equipRest(p.course, STEWS + 1);
   return true;
 }
 
