@@ -15,11 +15,15 @@ export class Boot extends Phaser.Scene {
       this.load.font(`${FONT.body} ${part}`, `fonts/zen_kaku_gothic_new_${part}.woff2`, 'woff2', { weight: '700' });
     }
     for (const a of ASSETS) this.load.image(a.key, a.path);
-    for (const a of SOUNDS) this.load.audio(a.key, a.path);
+    for (const a of SOUNDS) if (!a.key.startsWith('bgm_')) this.load.audio(a.key, a.path);
   }
 
   create(): void {
     audio.start(this.game);
-    this.scene.start('Title');
+    this.scene.launch('Title');
+    // 曲は大きいので、タイトルを出してから読む。届くまで audio は待つ
+    for (const a of SOUNDS) if (a.key.startsWith('bgm_')) this.load.audio(a.key, a.path);
+    this.load.once(Phaser.Loader.Events.COMPLETE, () => this.scene.stop());
+    this.load.start();
   }
 }

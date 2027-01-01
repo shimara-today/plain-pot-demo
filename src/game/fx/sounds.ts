@@ -4,7 +4,7 @@ import type { EventOption } from '../../core/data/road.ts';
 import type { GameEvent } from '../../core/types.ts';
 
 /** 装備で敵に当てた時の音 */
-export const HIT: Record<GearId, SfxKey> = {
+const HIT: Record<GearId, SfxKey> = {
   fist: 'sfx_punch',
   sword: 'sfx_slash', leather: 'sfx_slash', tusk: 'sfx_slash', spike: 'sfx_slash', needle: 'sfx_slash', shield: 'sfx_slash',
   flame: 'sfx_fire', flint: 'sfx_fire', blaze: 'sfx_fire', cinder: 'sfx_fire',

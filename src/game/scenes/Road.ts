@@ -153,8 +153,7 @@ export class Road extends BaseScene {
 
   private pickOption(option: EventOption): void {
     for (const e of session.act({ type: 'chooseEvent', option, gearId: this.chosen || undefined }) ?? []) {
-      const key = soundOf(e);
-      if (key) audio.play(key);
+      audio.play(soundOf(e));
     }
     this.scene.start(sceneFor(this.run));
   }

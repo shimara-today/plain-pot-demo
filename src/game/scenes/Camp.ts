@@ -1,14 +1,16 @@
-import { brewPlus, canStuff, gearFull, mixPlus, pay, releaseHeal, repairBonus, repairCost, traitPlus, spentTraits } from '../../core/camp.ts';
+import { brewPlus, canStuff, gearFull, mixPlus, pay, releaseHeal, repairBonus, repairCost, traitPlus } from '../../core/camp.ts';
 import { potMats, relicOf, type RelicResult } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import type { EnemyId } from '../../core/data/enemies.ts';
 import type { EventId } from '../../core/data/road.ts';
 import { recipeOf, type GearId } from '../../core/data/gear.ts';
+import { moreMats } from '../../core/log.ts';
 import { canAdd, choicesOf, enough, leftAll, leftOf, plansFor, type Choice, type Picked, type Plan } from '../../core/pick.ts';
 import { slotsOf, statsOf } from '../../core/style.ts';
 import { MAT_IDS, TRAIT_IDS, type Action, type GameEvent, type Gear, type MatId, type Run, type TraitId } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
 import { Fx } from '../fx/Fx.ts';
+import { audio } from '../audio.ts';
 import { soundOf } from '../fx/sounds.ts';
 import { session } from '../session.ts';
 import { C, H, PAD, W, label, SIZE } from '../theme.ts';
@@ -544,10 +546,7 @@ export class Camp extends BaseScene {
     panel(this, x - POT_W / 2, 170, POT_W, 530);
     const pot = art(this, x, y, 'icon_pot', 256);
     mats.forEach((p, i) => {
-      const o = matArt(this, PAD + 105, 262 + i * 164, p.mat, 112, p.trait);
-      const delay = i * 60;
-      fx.move(o, { x, delay }, 220, 'Linear');
-      fx.move(o, { y: y - 88, scale: o.scale * 0.3, angle: 200, delay, onComplete: () => o.destroy() }, 220, 'Back.easeIn');
+      fx.toss(matArt(this, PAD + 105, 262 + i * 164, p.mat, 112, p.trait), x, y - 88, i * 60, 220);
     });
     await fx.wait(260);
     fx.move(pot, { angle: { from: -4, to: 4 }, yoyo: true, repeat: 2 }, 40, 'Sine.easeInOut');
@@ -563,22 +562,22 @@ export class Camp extends BaseScene {
   }
 
   /** 描き直した画面の上に重ねる、軽い演出。操作は止めない */
-  private showLight(events: readonly GameEvent[], was: readonly Gear[]): void {
+  private showLight(a: Action, events: readonly GameEvent[], was: readonly Gear[]): void {
     const fx = new Fx(this);
     const at = (id: number) => cardX(this.run.gear.findIndex((g) => g.id === id));
     for (const e of events) {
       if (e.type === 'repaired' || e.type === 'mixed') {
         const strong = e.type === 'mixed' || !!e.great;
         const x = at(e.gearId);
-        fx.flash(x, CARD_Y, CARD_W, CARD_H, C.ink, strong ? 300 : 180);
+        fx.flash(x, CARD_Y, CARD_W, CARD_H, strong ? 300 : 180);
         fx.burst(x, CARD_Y + 124, [C.gold, C.ink], strong ? 16 : 8, { bit: strong ? 30 : 22, far: strong ? 240 : 170, fall: 120, ms: strong ? 520 : 360 });
         const up = this.run.gear.find((g) => g.id === e.gearId)!.d - (was.find((g) => g.id === e.gearId)?.d ?? 0);
         if (up > 0) fx.pop(x, CARD_Y + 60, `+${up}`, C.gold, SIZE.head);
-      } else if (e.type === 'reforged' || e.type === 'crafted') fx.flash(at(e.gearId), CARD_Y, CARD_W, CARD_H, C.ink, 260);
+      } else if (e.type === 'reforged' || e.type === 'crafted') fx.flash(at(e.gearId), CARD_Y, CARD_W, CARD_H, 260);
       else if (e.type === 'drunk') fx.steam(BREW.x, BREW.y, 90, 7, 10, C.change);
-      else if (e.type === 'stuffed') {
-        const from = was.findIndex((g) => this.run.gear.every((x) => x.id !== g.id));
-        const o = art(this, cardX(Math.max(0, from)), CARD_Y - 96, `gear_${e.k}`, 104).setDepth(20);
+      else if (e.type === 'stuffed' && a.type === 'stuff') {
+        const from = was.findIndex((g) => g.id === a.gearId);
+        const o = art(this, cardX(from), CARD_Y - 96, `gear_${e.k}`, 104).setDepth(20);
         fx.move(o, { x: at(e.jarId), scale: o.scale * 0.4, onComplete: () => o.destroy() }, 260, 'Quad.easeIn');
       }
     }
@@ -602,14 +601,13 @@ export class Camp extends BaseScene {
     this.disarm();
     const finish = () => {
       this.redraw();
-      this.showLight(events, was);
+      this.showLight(a, events, was);
     };
-    const fx = new Fx(this);
-    for (const e of events) fx.sound(soundOf(e));
+    for (const e of events) audio.play(soundOf(e));
     const made = events.find((e) => e.type === 'reforged' || e.type === 'crafted');
     if (!made) return finish();
     // 鍛え直しは、入れた数より多く減ることがあるので、減った分を数える
-    const mats: Picked[] = a.type === 'craft' ? [{ mat: a.a, trait: a.traitA }, { mat: a.b, trait: a.traitB }] : a.type === 'reforge' ? spentTraits(held, this.run, a.mat, a.traits ?? []).map((trait) => ({ mat: a.mat, trait })) : [];
+    const mats: Picked[] = moreMats(this.run, held).flatMap(({ mat, trait, n }) => Array.from({ length: n }, () => ({ mat, trait })));
     void this.animate((f) => this.showCook(f, mats, made.k, this.run.gear.findIndex((g) => g.id === made.gearId))).then(finish);
   }
 

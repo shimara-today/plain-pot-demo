@@ -266,9 +266,9 @@ export abstract class BaseScene extends Phaser.Scene {
     }
     const end = 890 + this.relicStrip(890, 84, run, o.onRelics);
     if (o.mats === false) return;
-    // 煮物が多い時は、素材を右へ寄せて縮める。maxW は、後ろの余白を含んだ幅
+    // 煮物が多い時は、素材を右へ寄せて縮める
     const x = Math.max(1110, end + 16);
-    matRow(this, x, 84, run.mats, 44, run.fine, (o.right ?? 1600) + 36 - x);
+    matRow(this, x, 84, run.mats, 44, run.fine, (o.right ?? 1600) - x);
   }
 
   /** この煮会で効いている煮物の絵。押すと効果を出す。x は左端。onTap があれば、そちらを行う。置いた幅を返す */

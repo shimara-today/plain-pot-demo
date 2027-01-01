@@ -94,8 +94,7 @@ export class Pot extends BaseScene {
     all.forEach((m, i) => {
       const delay = (i / all.length) * 220;
       const o = art(this, m.x, 300 + (i % 2) * 50, `mat_${m.k}`, 110);
-      fx.move(o, { x, delay }, 260, 'Linear');
-      fx.move(o, { y: y - 150, scale: o.scale * 0.3, angle: 200, delay, onComplete: () => o.destroy() }, 260, 'Back.easeIn');
+      fx.toss(o, x, y - 150, delay, 260);
     });
     await fx.wait(all.length ? 320 : 60);
     fx.move(pot, { angle: { from: -3, to: 3 }, yoyo: true, repeat: -1 }, 60, 'Sine.easeInOut');

@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { SFX_KEYS, SOUNDS } from '../src/assets/manifest.ts';
 import type { MatId } from '../src/core/types.ts';
+import { memory } from './helpers.ts';
 import { isEcho, soundOf } from '../src/game/fx/sounds.ts';
 import { createStore, readSettings } from '../src/platform/save.ts';
 
@@ -45,8 +46,8 @@ test('設定は保存でき、読めない値は初期値に戻る', () => {
   expect(readSettings(null, false).shake).toBe(false);
   expect(readSettings('{"shake":true}', false).shake).toBe(true);
 
-  const box = new Map<string, string>();
-  const store = createStore(() => ({ getItem: (k) => box.get(k) ?? null, setItem: (k, v) => void box.set(k, v), removeItem: (k) => void box.delete(k) }));
+  const s = memory();
+  const store = createStore(() => s);
   store.saveSettings({ sfx: 0, bgm: 5, shake: false });
   expect(store.loadSettings(true)).toEqual({ sfx: 0, bgm: 5, shake: false });
 });

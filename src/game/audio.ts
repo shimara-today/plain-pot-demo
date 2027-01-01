@@ -36,7 +36,8 @@ class GameAudio {
     return !!this.game?.cache.audio.exists(key);
   }
 
-  play(key: SfxKey, volume = 1): void {
+  play(key: SfxKey | null, volume = 1): void {
+    if (!key) return;
     const { game } = this;
     // 最初に画面を押すまでは鳴らせない。ためておくと、後で一度に鳴る
     if (!game || !this.has(key) || game.sound.locked) return;

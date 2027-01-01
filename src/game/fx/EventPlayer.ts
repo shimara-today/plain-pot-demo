@@ -93,7 +93,7 @@ export class EventPlayer extends Fx {
           return this.wait(300);
         }
         // 一瞬止めて光らせてから、割る。一番強い演出
-        this.flash(card.x, card.y, CARD_W, CARD_H, C.ink, 260);
+        this.flash(card.x, card.y, CARD_W, CARD_H, 260);
         this.move(card.setDepth(5), { scale: 1.08 }, 80);
         await this.wait(100);
         this.sound(soundOf(e));

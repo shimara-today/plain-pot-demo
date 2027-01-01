@@ -82,8 +82,8 @@ export function placeEntry(run: Run): LogEntry {
 /** 煮会の始め。無限煮会は、行き先を選ぶまで戦がない */
 export const startEntries = (run: Run): LogEntry[] => [stewEntry(run), ...(run.fight ? [placeEntry(run)] : [])];
 
-/** a から b で増えた素材 */
-function moreMats(a: Run, b: Run): LogMat[] {
+/** a から b で増えた素材。前後を入れ替えると、減った素材になる */
+export function moreMats(a: Pick<Run, 'mats' | 'fine'>, b: Pick<Run, 'mats' | 'fine'>): LogMat[] {
   const out: LogMat[] = [];
   for (const mat of MAT_IDS) {
     const n = b.mats[mat] - a.mats[mat];

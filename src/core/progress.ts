@@ -144,15 +144,26 @@ export function equipRest(c: Course, stew: number): void {
   for (const id of [...c.equipped]) equipMore(c, id, stew);
 }
 
-/** 煮物を手に入れる。stew は、次に付ける煮会の番号。カスタムゲームでは図鑑に残さない */
-export function gainRelic(p: Progress, id: RelicId, stew = stewNo(p.course)): void {
-  if (!p.course.custom && !p.codex.includes(id)) p.codex.push(id);
+/** カスタムゲームは、図鑑、回数、最高記録、称号、記録の一覧に残さない */
+const isRecorded = (c: Course): boolean => !c.custom;
+
+/** 図鑑に載せる。初めて載ったら true */
+function addCodex(p: Progress, id: RelicId): boolean {
+  if (!isRecorded(p.course) || p.codex.includes(id)) return false;
+  p.codex.push(id);
+  return true;
+}
+
+/** 煮物を手に入れる。stew は、次に付ける煮会の番号。図鑑に初めて載ったら true */
+export function gainRelic(p: Progress, id: RelicId, stew = stewNo(p.course)): boolean {
+  const first = addCodex(p, id);
   const { counts } = p.course;
   counts[id] = (counts[id] ?? (p.course.owned.includes(id) ? 1 : 0)) + 1;
   const again = p.course.owned.includes(id);
   if (!again) p.course.owned.push(id);
   // 外している煮物は、もう1つ手に入れても外したまま
   if (!again || p.course.equipped.includes(id)) equipMore(p.course, id, stew);
+  return first;
 }
 
 /** 大釜に入れる素材。選ばなければ全部。持っている数より多くは入らない */
@@ -176,13 +187,13 @@ export function settle(p: Progress, run: Run, chosen?: Mats): StewResult {
   const mats = chosenMats(run, chosen);
   const relic = skipsPot(stew, run.win) ? null : relicOf(mats, run.tune);
   const isNew = !!relic && !course.owned.includes(relic.id);
-  const firstSeen = !!relic && !course.custom && !p.codex.includes(relic.id);
-  if (!course.custom) p.plays++;
-  if (run.win && !course.custom) {
+  const recorded = isRecorded(course);
+  if (recorded) p.plays++;
+  if (recorded && run.win) {
     p.wins++;
     p.best = Math.max(p.best, stew);
   }
-  if (relic) gainRelic(p, relic.id, stew + 1);
+  const firstSeen = !!relic && gainRelic(p, relic.id, stew + 1);
   // 無限煮会からは重ねて付けられるので、付けている物の残りも付ける
   if (stew === STEWS) equipRest(course, stew + 1);
   course.stews.push({ win: run.win, fight: run.fight, turns: run.stats.turns, relic: relic?.id ?? null });
@@ -195,7 +206,7 @@ export function settle(p: Progress, run: Run, chosen?: Mats): StewResult {
   course.bonusHp += bonusHp;
   const titles = course.titled;
   course.titled = [];
-  if (stew === STEWS && run.win && !course.custom) p.records = [recordOf(course), ...p.records].slice(0, RECORD_MAX);
+  if (stew === STEWS && run.win && recorded) p.records = [recordOf(course), ...p.records].slice(0, RECORD_MAX);
   const count = relic ? (course.counts[relic.id] ?? 1) : 0;
   return { win: run.win, stew, last, mats, relic, isNew, count, firstSeen, stats: { ...run.stats }, bonusHp, titles };
 }
@@ -211,7 +222,7 @@ export function startRecord(p: Progress, record: CourseRecord): void {
   // 以前の記録は、重ねた煮物が1つずつしか入っていない
   equipRest(p.course, STEWS + 1);
   // デフォルト記録の煮物も、図鑑に載る
-  for (const id of p.course.owned) if (!p.codex.includes(id)) p.codex.push(id);
+  for (const id of p.course.owned) addCodex(p, id);
 }
 
 /** 休んだ後に、まだ減っている体力 */
@@ -275,7 +286,7 @@ export function syncRelics(c: Course, run: Run): void {
 /** 行動して、戦で拾った煮物を受け取る。画面と自動プレイはこれを使う */
 export function play(p: Progress, run: Run, a: Action): GameEvent[] | null {
   const events = act(run, a);
-  if (events && !p.course.custom)
+  if (events && isRecorded(p.course))
     for (const id of titlesFor(run, a, events)) {
       if (p.titles.includes(id)) continue;
       p.titles.push(id);

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { GEAR_IDS, GEAR_MATS, REFORGE } from '../src/core/data/gear.ts';
 import { STYLE_GEAR, STYLE_IDS, type StyleId } from '../src/core/data/styles.ts';
 import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
-import { spentTraits } from '../src/core/camp.ts';
+import { moreMats } from '../src/core/log.ts';
 import { act, newRun } from '../src/core/run.ts';
 import { gearNumbers, slotsOf } from '../src/core/style.ts';
 import type { MatId } from '../src/core/types.ts';
@@ -165,5 +165,5 @@ test('鍛え直しの演出には、減った素材を全部出す。変わり�
   r.fine.core = { sharp: 1 };
   const before = structuredClone({ mats: r.mats, fine: r.fine });
   act(r, { type: 'reforge', mat: 'core', gearId: r.gear[0]!.id, traits: ['sharp'] });
-  expect(spentTraits(before, r, 'core', ['sharp'])).toEqual(['sharp', undefined]);
+  expect(moreMats(r, before)).toEqual([{ mat: 'core', n: 1 }, { mat: 'core', trait: 'sharp', n: 1 }]);
 });

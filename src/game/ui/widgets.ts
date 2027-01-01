@@ -234,13 +234,16 @@ export function matRow(scene: Phaser.Scene, x: number, y: number, mats: Mats, si
   const more = (k: MatId) => (fine ? fineCount(fine, k) : 0);
   const extra = MAT_IDS.some(more);
   let left = 0;
+  let right = 0;
   MAT_IDS.forEach((k) => {
     const count = label(scene, left + size + 12, 0, `${mats[k]}`, { size: SIZE.body });
     row.add([art(scene, left + size / 2, 0, `mat_${k}`, size), count]);
-    if (more(k)) row.add(label(scene, count.x + count.width, 0, `+${more(k)}`, { size: SIZE.body, color: C.gold }));
+    const plus = more(k) ? label(scene, count.x + count.width, 0, `+${more(k)}`, { size: SIZE.body, color: C.gold }) : null;
+    if (plus) row.add(plus);
+    right = count.x + count.width + (plus?.width ?? 0);
     left += extra ? size + 36 + count.width + (more(k) ? 46 : 0) : size + 74;
   });
-  return row.setScale(Math.min(1, maxW / left));
+  return row.setScale(Math.min(1, maxW / right));
 }
 
 const TOKEN_GAP = 10;

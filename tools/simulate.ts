@@ -353,6 +353,8 @@ async function main(): Promise<void> {
     ['火力だけ、鍛錬、合成も', { guard: false, repair: true, reforge: true }],
     ['守りも、鍛錬も', { guard: true, repair: true, reforge: false }],
   ];
+  /** 「無限煮会5、6、7、10に挑めた割合、中央の煮会、一番先」の列。sorted は、挑んだ煮会の番号の小さい順 */
+  const reachCols = (sorted: number[]) => [...[5, 6, 7, 10].map((n) => pct(avg(sorted, (x) => Number(x >= n)))), sorted[Math.floor(sorted.length / 2)] ?? '-', sorted.at(-1) ?? '-'];
   if (process.argv[4] === 'presets') {
     const all = await Promise.all(PRESET_IDS.map((id) => run({ guard: true, repair: true, reforge: true }, PRESETS[id].style!, N, true, id)));
     console.log(`デフォルト記録（1つあたり${N}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);
@@ -361,8 +363,7 @@ async function main(): Promise<void> {
     PRESET_IDS.forEach((id, i) => {
       // 1つ目が煮会4。挑んだ煮会の番号にする
       const last = all[i]!.map((c) => c.length + STEWS).sort((a, b) => a - b);
-      const reach = (n: number) => pct(avg(last, (x) => Number(x >= n)));
-      console.log(`| ${id} | ${[reach(5), reach(6), reach(7), reach(10), last[Math.floor(last.length / 2)], last.at(-1)].join(' | ')} |`);
+      console.log(`| ${id} | ${reachCols(last).join(' | ')} |`);
     });
     return;
   }
@@ -374,9 +375,8 @@ async function main(): Promise<void> {
     console.log('|---|---|---|---|---|---|---|---|');
     const line = (name: string, courses: Stew[][]) => {
       const entered = courses.filter((c) => c.length > STEWS);
-      const reach = (n: number) => pct(avg(entered, (c) => Number(c.length >= n)));
       const sorted = entered.map((c) => c.length).sort((a, b) => a - b);
-      const cols = [pct(entered.length / courses.length), reach(5), reach(6), reach(7), reach(10), sorted[Math.floor(sorted.length / 2)] ?? '-', sorted.at(-1) ?? '-'];
+      const cols = [pct(entered.length / courses.length), ...reachCols(sorted)];
       console.log(`| ${name} | ${cols.join(' | ')} |`);
     };
     STYLE_IDS.forEach((style, i) => line(style, all[i]!));

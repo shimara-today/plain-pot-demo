@@ -45,8 +45,9 @@ export function mountDebug(game: Phaser.Game): void {
 
   /** ゲームの画面を、今の状態に合わせて開き直す */
   const show = (key?: string) => {
-    const now = game.scene.getScenes(true)[0];
-    if (!now || now.scene.key === 'Boot') return;
+    // Boot は、曲を読む間だけ残っている
+    const now = game.scene.getScenes(true).find((s) => s.scene.key !== 'Boot');
+    if (!now) return;
     const { run } = session;
     const playing = ['Battle', 'Camp', 'Road', 'Pot'].includes(now.scene.key);
     if (key) now.scene.start(key);

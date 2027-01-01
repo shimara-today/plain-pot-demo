@@ -489,6 +489,15 @@ async function film(g: Game, what: string, n: number): Promise<void> {
   }
 }
 
+/** 画面が残した、鳴らしている曲と、鳴らした音 */
+const sounded = (g: Game, k: 'bgm' | 'sfx') => g.page.evaluate((x) => document.querySelector('canvas')!.dataset[x] ?? '', k);
+const heard = async (g: Game, key: string) => (await sounded(g, 'sfx')).split(' ').filter((x) => x === key).length;
+const waitBgm = async (g: Game, name: string, want: string): Promise<void> => {
+  await g.page.waitForFunction((w) => (document.querySelector('canvas')!.dataset.bgm ?? '') === w, want, { timeout: 8000 }).catch(async () => {
+    throw new Error(`失敗：${name} の曲が「${want}」にならない（今は「${await sounded(g, 'bgm')}」）`);
+  });
+};
+
 /** 音量と揺れの設定、曲の切り替え、壊れる、小釜、大釜の演出。連打しても、行動は1回だけ */
 async function feel(name: string, options: BrowserContextOptions): Promise<string> {
   const g = await openGame(name, options, false, '', making(['fang1'], 2, (r) => {
@@ -497,14 +506,10 @@ async function feel(name: string, options: BrowserContextOptions): Promise<strin
     r.gear[0]!.d = 1;
     r.gear.pop();
   }));
-  const data = (k: 'bgm' | 'sfx') => g.page.evaluate((x) => document.querySelector('canvas')!.dataset[x] ?? '', k);
-  const count = async (key: string) => (await data('sfx')).split(' ').filter((x) => x === key).length;
-  const bgm = (want: string) =>
-    g.page.waitForFunction((w) => (document.querySelector('canvas')!.dataset.bgm ?? '') === w, want, { timeout: 8000 }).catch(async () => {
-      throw new Error(`失敗：${name} の曲が「${want}」にならない（今は「${await data('bgm')}」）`);
-    });
+  const count = (key: string) => heard(g, key);
+  const bgm = (want: string) => waitBgm(g, name, want);
   const saved = () => g.page.evaluate(() => localStorage.getItem('plain-pot/settings'));
-  check(!(await data('bgm')), '画面を押すまで、曲は始まらない');
+  check(!(await sounded(g, 'bgm')), '画面を押すまで、曲は始まらない');
   await g.press('settings');
   await bgm('bgm_hunt');
   await g.press('sfx_up', 'bgm_down', 'bgm_down', 'bgm_down', 'shake');
@@ -544,7 +549,7 @@ async function feel(name: string, options: BrowserContextOptions): Promise<strin
     run.gear[0]!.d = 1;
     run.heroes[0]!.hp = run.heroes[0]!.max;
   }));
-  const song = async (want: string) => void (await b.page.waitForFunction((w) => (document.querySelector('canvas')!.dataset.bgm ?? '') === w, want, { timeout: 8000 }));
+  const song = (want: string) => waitBgm(b, name, want);
   const start = (await b.run())!;
   await b.press('resume');
   await song('bgm_boss');
@@ -565,9 +570,8 @@ async function feel(name: string, options: BrowserContextOptions): Promise<strin
   await film(b, 'brew', 26);
   await b.until('Result:');
   check((await b.progress()).course.stews.length === 2, '煮会が1回だけ記録される');
-  const heard = (await b.page.evaluate(() => document.querySelector('canvas')!.dataset.sfx))!.split(' ');
-  for (const k of ['sfx_win', 'sfx_brew', 'sfx_relic']) check(heard.filter((x) => x === k).length === 1, `${k} が1回だけ鳴る（${heard.join(' ')}）`);
-  const sung = async () => (await b.page.evaluate(() => document.querySelector('canvas')!.dataset.sfx))!.split(' ').filter((x) => x === 'sfx_title').length;
+  for (const k of ['sfx_win', 'sfx_brew', 'sfx_relic']) check((await heard(b, k)) === 1, `${k} が1回だけ鳴る（${await sounded(b, 'sfx')}）`);
+  const sung = () => heard(b, 'sfx_title');
   await song('bgm_hunt');
   check((await sung()) === 1, '称号の音が1回だけ鳴る');
   await b.press('settings', 'back');

@@ -42,12 +42,18 @@ export class Fx {
   }
 
   /** 早送りでは続けて鳴るので、小さくする */
-  sound(key: SfxKey | null, volume = 1): void {
-    if (key) audio.play(key, this.fast ? volume / 2 : volume);
+  sound(key: SfxKey | null): void {
+    audio.play(key, this.fast ? 0.5 : 1);
   }
 
   move(targets: object, to: Record<string, unknown>, duration: number, ease = 'Quad.easeOut'): Phaser.Tweens.Tween {
     return this.scene.tweens.add({ targets, duration, ease, ...to });
+  }
+
+  /** 素材が回りながら、釜の (x, y) へ飛び込んで消える */
+  toss(o: Phaser.GameObjects.Container | Phaser.GameObjects.Image, x: number, y: number, delay: number, ms: number): void {
+    this.move(o, { x, delay }, ms, 'Linear');
+    this.move(o, { y, scale: o.scale * 0.3, angle: 200, delay, onComplete: () => o.destroy() }, ms, 'Back.easeIn');
   }
 
   /** 浮かんで消える文字 */
@@ -68,16 +74,16 @@ export class Fx {
   }
 
   /** 板の大きさの明るい面が、一瞬出て消える */
-  flash(x: number, y: number, w: number, h: number, color: number = C.ink, ms = 180): void {
-    const o = this.scene.add.rectangle(x, y, w, h, color).setDepth(9);
+  flash(x: number, y: number, w: number, h: number, ms = 180): void {
+    const o = this.scene.add.rectangle(x, y, w, h, C.ink).setDepth(9);
     this.move(o, { alpha: { from: 0.9, to: 0 }, onComplete: () => o.destroy() }, ms);
   }
 
-  /** 絵の形のまま、一瞬だけ1色に光る。色を変えられるのは WebGL の絵だけなので、ほかは四角で光らせる */
-  shine(o: Phaser.GameObjects.Container | Phaser.GameObjects.Image, x: number, y: number, size: number, color: number = C.ink, ms = 100): void {
-    if (!(o instanceof Phaser.GameObjects.Image) || this.scene.renderer.type !== Phaser.WEBGL) return this.flash(x, y, size, size, color, ms);
-    o.setTint(color).setTintMode(Phaser.TintModes.FILL);
-    this.scene.time.delayedCall(ms, () => o.active && o.clearTint());
+  /** 絵の形のまま、一瞬だけ白く光る。色を変えられるのは WebGL の絵だけなので、ほかは四角で光らせる */
+  shine(o: Phaser.GameObjects.Container | Phaser.GameObjects.Image, x: number, y: number, size: number): void {
+    if (!(o instanceof Phaser.GameObjects.Image) || this.scene.renderer.type !== Phaser.WEBGL) return this.flash(x, y, size, size, 100);
+    o.setTint(C.ink).setTintMode(Phaser.TintModes.FILL);
+    this.scene.time.delayedCall(100, () => o.active && o.clearTint());
   }
 
   /** かけらが飛び散って落ちる。w と h は、元の物の大きさ */
@@ -96,7 +102,7 @@ export class Fx {
   }
 
   /** 湯気が上がって消える。bit は粒の大きさで、釜の絵の1ドットに合わせる */
-  steam(x: number, y: number, w: number, n: number, bit = 18, color: number = C.mut): void {
+  steam(x: number, y: number, w: number, n: number, bit: number, color: number = C.mut): void {
     for (let i = 0; i < n; i++) {
       const o = this.scene.add.rectangle(x + ((i + 0.5) / n - 0.5) * w, y, bit, bit, color, 0.8).setDepth(8);
       this.move(o, { y: y - 130 - (i % 4) * 35, scale: { from: 0.6, to: 1.4 }, alpha: 0, delay: (i % 5) * 50, onComplete: () => o.destroy() }, 480);
