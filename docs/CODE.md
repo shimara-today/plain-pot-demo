@@ -21,7 +21,7 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | 場所 | 役割 |
 |---|---|
 | `src/core/` | ルール。Phaser、DOM、保存、`Math.random` を使わない（`tests/boundary.test.ts` が調べる） |
-| `src/core/data/` | 数値と、装備、敵、煮物、初期煮物、行き先の一覧 |
+| `src/core/data/` | 数値と、装備、敵、煮物、初期煮物、行き先、デフォルト記録の一覧 |
 | `src/game/` | Phaser の画面、部品、演出 |
 | `src/platform/` | 保存。公開先で変わる物はここに置く |
 | `src/i18n/` | 画面の文章（CSV） |
@@ -29,7 +29,7 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `src/custom/` | 数値を変える欄（`form.ts`）と、カスタムゲームの画面（`panel.ts`）。HTML の入力欄で作る |
 | `src/debug/` | デバッグ画面。欄は `src/custom/form.ts` を使い回す。開発中か `?debug=1` の時だけ読み込む |
 | `tests/` | ルール、保存、文章、素材のテスト |
-| `tools/` | 自動プレイ、通しプレイ、文章とフォントの生成 |
+| `tools/` | 自動プレイ、通しプレイ、文章とフォントの生成。`tools/assets/` は素材を作ったコード |
 
 ## ルール（src/core）
 
@@ -41,11 +41,12 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `camp.ts` | 小釜。鍛錬、合成、作成、強化鍛錬、煮汁、壺、捨てる、並べ替え |
 | `pick.ts` | 小釜に入れた素材と選んだ装備から、できることと送る行動を決める（`choicesOf()`）。逆に、装備からできることは `plansFor()`。小釜の画面は、ここの結果に文章と位置を付けるだけ |
 | `cauldron.ts` | 大釜。素材の数から煮物を決める |
-| `roll.ts`、`road.ts` | 無限煮会の行き先の抽選と、行き先、出来事を選ぶこと |
+| `roll.ts`、`road.ts` | 無限煮会の行き先の抽選と、行き先、出来事を選ぶこと。選んでも何も増えないかは `isIdle()` |
 | `style.ts` | 初期煮物、Lv、補正を足した装備の数値 `statsOf()`。最大体力 `maxHp()` と、最大耐久の上限 `maxDurability()` |
 | `log.ts` | コースのログ。行動の前後と `GameEvent` から `logOf()` で作る。文章は持たない |
 | `titles.ts` | 称号の条件 `titlesFor()` と効果 |
-| `progress.ts` | コースの進行、引き継ぎ、煮物と初期煮物の付け外し、煮会3に勝った時の記録、最高記録 |
+| `progress.ts` | コースの進行、引き継ぎ、煮物と初期煮物の付け外し、煮会3に勝った時の記録、記録から始める `startRecord()`、最高記録 |
+| `data/presets.ts` | 無限煮会入口のデフォルト記録。自分の記録と同じ形 |
 | `rng.ts` | シード付きの乱数 |
 
 `run.phase` が、今いる場所を表す。
@@ -84,12 +85,12 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | 場所 | 内容 |
 |---|---|
 | `session.ts` | 画面をまたぐ状態。行動のたびに保存する |
-| `scenes/` | `Boot` `Title` `Style` `Battle` `Camp` `Road`（行き先と出来事）`Pot` `Result` `Carry` `Final` `Relics` `Settings` `Titles`（称号）`Records`（記録から始める） |
-| `scenes/BaseScene.ts` | 画面の土台。描き直し、キー操作、右上の「？」と歯車 `corner()`、重ねて出す説明、ログ `openLog()`、2回押しのボタン |
+| `scenes/` | `Boot` `Title` `Style` `Battle` `Camp` `Road`（行き先と出来事）`Pot` `Result` `Carry` `Final` `Relics` `Settings` `Titles`（称号）`Records`（無限煮会入口）。`Boot` はBGMを読み終わるまで、`Title` の後ろに残る |
+| `scenes/BaseScene.ts` | 画面の土台。描き直し、キー操作、上の帯 `topBar()`（場所、体力、煮物、素材）、右上の「？」と歯車 `corner()`、重ねて出す説明、ログ `openLog()`、2回押しのボタン |
 | `scenes/flow.ts` | `run.phase` から、開く画面を決める |
 | `ui/` | `Tile`（押せる四角）、`widgets`（札や棒）、`art`（絵か仮素材）、`rich`（数字の強調、用語の説明、♡）、`EnemyView`、`tip`（説明）、`words`（名前や並べた文。Phaser を使わない）、`logText`（ログを行とページにする） |
 | `audio.ts` | 効果音と曲。**鳴らす所はすべてここを通す。** 曲は1つだけで、画面が変わっても続く。画面ごとの曲は `BaseScene.music()` |
-| `fx/Fx.ts` | 演出の部品：待つ、早送り、浮かぶ文字、揺れ、かけら、湯気。画面全体の揺れ `quake()` は設定で切れる |
+| `fx/Fx.ts` | 演出の部品：待つ、早送り、浮かぶ文字、釜へ飛び込む素材、光、揺れ、かけら、湯気。画面全体の揺れ `quake()` は設定で切れる |
 | `fx/EventPlayer.ts` | 戦闘で起きたことを順に見せる。タップで早送り |
 | `fx/sounds.ts` | `GameEvent` から鳴らす音を決める。Phaser を使わない |
 | `theme.ts` | 色の役割 `C`（共通の18色だけ）、文字の段 `SIZE`、角を段に欠いた板 `box()` |
@@ -118,7 +119,7 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 - `Run` の形を変えたら `RUN_VERSION` を上げる。古い途中経過は捨て、図鑑とコースは残す
 - ログの形（`src/core/log.ts` の `LogEntry`）を変えたら `LOG_VERSION` を上げる。古いログだけを捨てる。行動や `GameEvent` を足したら、`logOf()` と、文章にする `src/game/ui/logText.ts` にも足す（抜けは `tests/combos.test.ts` が見つける）
 - `Progress` の形を変えたら、古い記録も読めるように `readProgress()` で補い、`tests/save.test.ts` に例を足す
-- カスタムゲームの数値は、コース（`Course.custom`）にも写す。これがあるコースは、図鑑、回数、最高記録に入れない
+- カスタムゲームの数値は、コース（`Course.custom`）にも写す。これがあるコースは、図鑑、回数、最高記録、称号、記録に入れない（判断は `progress.ts` の `isRecorded()`）
 - 保存できない環境では、閉じるまでの間だけ覚えておく
 
 ## 文章（src/i18n）
@@ -161,7 +162,7 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 | 敵の行動の種類 | `data/enemies.ts`、`battle.ts`、`types.ts` の `GameEvent`、`EventPlayer.ts`、`sounds.ts`、`EnemyView.ts` |
 | 画面 | `scenes/`、`game/index.ts` の一覧、途中で開き直せるなら `flow.ts` |
 
-足した後は、`docs/ASSETS.md` と `docs/TERMS.md` も合わせる。
+足した後は、`docs/ASSET_PROMPTS.md` の一覧と `docs/TERMS.md` も合わせる。
 
 ## 将来の広げ方
 

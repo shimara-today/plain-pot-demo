@@ -40,6 +40,7 @@
 | 小釜の行動 | `choicesOf()` に足し、`pick.test.ts` の `legal()` にも足す |
 | それ以外の行動、出来事 | `combos.test.ts` の `nextAction()` と、最後の回数の確認 |
 | 装備、素材の種類 | `pick.test.ts` の持ち物。壺のように特別な物は必ず |
+| デフォルト記録 | `presets.test.ts`（枠、耐久の上限、壺の決まり、記録に残る物） |
 | 数の上限 | `combos.test.ts` の `broken()` |
 | `GameEvent` | `fx/sounds.ts` の `soundOf()`（書き忘れは型検査で落ちる） |
 | 音 | `manifest.ts` の `SFX_KEYS` と `SOUNDS`。登録し忘れは `tests/sound.test.ts` で落ちる |

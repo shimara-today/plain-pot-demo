@@ -33,6 +33,7 @@ npm run verify -- pc_jars custom    # 通しプレイを一部だけ
 
 `npm run simulate` を回し、結果を `docs/BALANCE.md` の一番上に残す。手順は `docs/TUNING.md`。
 最初の3つの煮会（`quick`）と無限煮会（`extra`）は、互いに依存しないので同時に回せる。
+デフォルト記録（`src/core/data/presets.ts`）を変えた時は `presets`。
 
 ## 4. 報告に書くこと
 
