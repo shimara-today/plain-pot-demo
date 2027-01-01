@@ -68,7 +68,7 @@ export class EventPlayer extends Fx {
         const v = stage.enemy(e.enemyId);
         this.struck = true;
         // 当たった瞬間に、少しだけ止める
-        if (e.dmg) this.flash(v.tile.x, v.tile.y - 62, 170, 170, C.ink, 120);
+        if (e.dmg) this.shine(v.body, v.tile.x, v.tile.y - 62, 170);
         await this.wait(again ? 20 : 60);
         v.setHp(e.hp);
         v.setGuard(e.guard);

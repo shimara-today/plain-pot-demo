@@ -73,6 +73,13 @@ export class Fx {
     this.move(o, { alpha: { from: 0.9, to: 0 }, onComplete: () => o.destroy() }, ms);
   }
 
+  /** 絵の形のまま、一瞬だけ1色に光る。色を変えられるのは WebGL の絵だけなので、ほかは四角で光らせる */
+  shine(o: Phaser.GameObjects.Container | Phaser.GameObjects.Image, x: number, y: number, size: number, color: number = C.ink, ms = 100): void {
+    if (!(o instanceof Phaser.GameObjects.Image) || this.scene.renderer.type !== Phaser.WEBGL) return this.flash(x, y, size, size, color, ms);
+    o.setTint(color).setTintMode(Phaser.TintModes.FILL);
+    this.scene.time.delayedCall(ms, () => o.active && o.clearTint());
+  }
+
   /** かけらが飛び散って落ちる。w と h は、元の物の大きさ */
   burst(x: number, y: number, colors: readonly number[], n: number, opt: { w?: number; h?: number; bit?: number; far?: number; fall?: number; ms?: number } = {}): void {
     const { w = 0, h = 0, bit = 26, far = 220, fall = 260, ms = 550 } = opt;

@@ -550,7 +550,7 @@ export class Camp extends BaseScene {
       const o = matArt(this, PAD + 105, 262 + i * 164, p.mat, 112, p.trait);
       const delay = i * 60;
       fx.move(o, { x, delay }, 220, 'Linear');
-      fx.move(o, { y: y - 88, scale: 0.3, angle: 200, delay, onComplete: () => o.destroy() }, 220, 'Back.easeIn');
+      fx.move(o, { y: y - 88, scale: o.scale * 0.3, angle: 200, delay, onComplete: () => o.destroy() }, 220, 'Back.easeIn');
     });
     await fx.wait(260);
     fx.move(pot, { angle: { from: -4, to: 4 }, yoyo: true, repeat: 2 }, 40, 'Sine.easeInOut');
