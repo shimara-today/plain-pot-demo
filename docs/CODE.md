@@ -156,7 +156,7 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 | `tools/promo.ts`、`tools/gif.ts` | itch.io に載せる画像。表紙は今のアイコンと背景から組み、画面の画像とGIFはゲームを動かして撮る |
 | `tools/e2e.ts` | 実ブラウザの通しプレイと撮影。名前に `_en` が付く検査は、英語で遊ぶ。`npm run e2e -- [保存先] [検査の名前…]` で一部だけ走らせられる。`E2E_SHARD=1/4` で、4つに分けた1つ目だけを走らせる |
 | `tools/play.ts` | ブラウザを開く、保存を入れる、押せるまで待つ。通しプレイと紹介用の画像が使う |
-| `.github/workflows/` | GitHub での確認（`ci.yml`）と、itch.io への送信（`release.yml`）。[RELEASE.md](RELEASE.md) |
+| `.github/workflows/` | GitHub での確認（`ci.yml`）と、タグを付けた時の公開前の確認（`release.yml`）。[RELEASE.md](RELEASE.md) |
 
 ## 足す時に触る場所
 
