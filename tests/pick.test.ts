@@ -27,6 +27,9 @@ function state(core3: number, brewed: boolean, stew: number, full: boolean, stoc
   r.gear[0]!.plus = { thorns: 1 };
   r.gear[1]!.d = 0;
   r.gear[4]!.d = 1;
+  // 上限の近くと、上限を超えた装備
+  r.gear[0]!.max = r.tune.maxD - 1;
+  r.gear[4]!.max = r.tune.maxD + 3;
   return r;
 }
 
@@ -100,7 +103,9 @@ describe.each(states)('小釜：%s', (_, make) => {
           const key = keyOf(c.action);
           offered.add(key);
           const after = structuredClone(r);
-          expect(act(after, c.action), key).not.toBeNull();
+          const events = act(after, c.action);
+          expect(events, key).not.toBeNull();
+          expect((events ?? []).reduce((n, e) => n + (e.type === 'heal' ? e.amount : 0), 0), `${key} の回復`).toBe(Math.min(c.heal ?? 0, r.heroes[0]!.max - r.heroes[0]!.hp));
           // 使う物は、入れた物の中から選ばれている
           const rest = [...picked];
           for (const u of c.used) rest.splice(rest.findIndex((p) => p === u), 1);

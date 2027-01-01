@@ -3,6 +3,7 @@ import type { EventId, EventOption, Road } from './data/road.ts';
 import type { GearId } from './data/gear.ts';
 import type { RelicId } from './data/relics.ts';
 import type { StyleId } from './data/styles.ts';
+import type { TitleId } from './data/titles.ts';
 import type { Tune } from './data/tune.ts';
 
 export type MatId = 'fang' | 'hide' | 'core';
@@ -74,6 +75,8 @@ export interface Battle {
   turn: number;
   /** この戦闘でまだ攻撃していない */
   fresh: boolean;
+  /** この戦闘で体力が減った */
+  hurt?: true;
 }
 
 export interface Stats {
@@ -94,7 +97,11 @@ export interface Run {
   r: number;
   nextId: number;
   relics: RelicId[];
+  /** 付けている初期煮物。外していれば null */
   style: StyleId | null;
+  title: TitleId | null;
+  /** 大釜に入れなかった素材と称号で増えた、最大体力 */
+  bonusHp: number;
   mats: Mats;
   /** 変わり種の素材。無限煮会でだけ手に入る */
   fine: FineMats;
@@ -144,6 +151,8 @@ export type Action =
   /** 拾った不思議な壺を、装備と入れ替えて持つ。replaceId がなければ置いていく */
   | { type: 'takeJar'; replaceId?: number }
   | { type: 'chooseRoad'; i: number }
+  /** 行き先を決める前に、小釜へ戻る */
+  | { type: 'backToCamp' }
   /** gearId は、古い鍛冶場で打つ装備 */
   | { type: 'chooseEvent'; option: EventOption; gearId?: number }
   /** 装備を捨てる。素材には戻らない */

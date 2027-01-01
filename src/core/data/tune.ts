@@ -33,6 +33,13 @@ export interface Tune {
   rank3: number;
   /** 1なら、装備を捨てた時と入れ替えた時に「残りの耐久+1」だけ回復する */
   discardHeal: number;
+  /** 最大耐久の上限。鍛冶の初期煮物を付けていれば smithMaxD */
+  maxD: number;
+  smithMaxD: number;
+  /** 上限を超えた耐久1につき回復する体力 */
+  overHeal: number;
+  /** 大釜に入れなかった素材が、いくつで最大体力+1になるか */
+  wasteHp: number;
   /** 次の煮会の前に戻る体力（減った分の％） */
   stewHeal: number;
   /** 煮会1、煮会2の後に引き継ぐ装備の数 */
@@ -90,6 +97,8 @@ export interface Tune {
     jarDrop: number;
     relicDrop: number;
   };
+  /** 称号の効果 */
+  title: { bareAtk: number; unhurtBlock: number; keeperHp: number; plainMats: number; deepHp: number };
   gear: Record<GearId, GearNumbers>;
 }
 
@@ -110,6 +119,10 @@ export const DEFAULT_TUNE: Tune = {
   rank2: 4,
   rank3: 7,
   discardHeal: 1,
+  maxD: 15,
+  smithMaxD: 20,
+  overHeal: 1,
+  wasteHp: 2,
   stewHeal: 80,
   carry: [1, 2],
   style: {
@@ -123,6 +136,7 @@ export const DEFAULT_TUNE: Tune = {
     fistSlots: 5,
     lastMult: 2,
   },
+  title: { bareAtk: 1, unhurtBlock: 2, keeperHp: 3, plainMats: 1, deepHp: 5 },
   extra: {
     fights: 5,
     hpGrow: 145,
@@ -186,6 +200,9 @@ const LIMITS: Record<string, [min: number, max: number]> = {
   rank2: [2, 99],
   rank3: [3, 99],
   discardHeal: [0, 1],
+  maxD: [1, 99],
+  smithMaxD: [1, 99],
+  wasteHp: [1, 99],
   stewHeal: [0, 100],
   fistSlots: [3, 6],
   lastMult: [1, 9],

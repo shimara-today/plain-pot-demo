@@ -1,14 +1,16 @@
 import { ENEMIES } from '../core/data/enemies.ts';
+import { STEWS } from '../core/data/extra.ts';
 import { GEAR_IDS, isJar } from '../core/data/gear.ts';
 import { EVENT_IDS, type Road } from '../core/data/road.ts';
 import { RELIC_IDS, relicSlots, type RelicId } from '../core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
+import { TITLE_IDS, type TitleId } from '../core/data/titles.ts';
 import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
-import { emptyProgress, emptyCourse, type StewRecord, type Progress, type Course } from '../core/progress.ts';
+import { emptyProgress, emptyCourse, RECORD_MAX, type CourseRecord, type StewRecord, type Progress, type Course } from '../core/progress.ts';
 import { MAT_IDS, PLUS_KEYS, TRAIT_IDS, type Gear, type Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、煮物は残す */
-export const RUN_VERSION = 5;
+export const RUN_VERSION = 6;
 const PROGRESS_KEY = 'plain-pot/progress';
 const RUN_KEY = 'plain-pot/run';
 const TUNE_KEY = 'plain-pot/debug-tune';
@@ -37,6 +39,7 @@ const count = (v: unknown): number => (Number.isInteger(v) && (v as number) >= 0
 const idList = <T extends string>(ids: readonly T[], v: unknown): T[] =>
   Array.isArray(v) ? [...new Set(v)].filter((x): x is T => ids.includes(x)) : [];
 const relicList = (v: unknown): RelicId[] => idList(RELIC_IDS, v);
+const titleList = (v: unknown): TitleId[] => idList(TITLE_IDS, v);
 const styleList = (v: unknown): StyleId[] => idList(STYLE_IDS, v);
 
 const goodGear = (g: Gear): boolean =>
@@ -67,16 +70,27 @@ function readCourse(v: unknown): Course {
   return {
     stews,
     owned,
-    equipped: relicList(o.equipped).filter((x) => owned.includes(x)).slice(0, relicSlots(stews.length + 1)),
+    equipped: relicList(o.equipped).filter((x) => owned.includes(x)).slice(0, relicSlots(stews.length + 1) - (o.style && o.styleOn !== false ? 1 : 0)),
     counts: Object.fromEntries(owned.map((id) => [id, Math.max(1, count(counts[id]))])),
     ended: o.ended === true,
     style: styleList([o.style])[0] ?? null,
+    // 以前のコースの流儀は、付けている初期煮物として読む
+    styleOn: o.styleOn !== false,
+    bonusHp: count(o.bonusHp),
+    titled: titleList(o.titled),
     offer: styleList(o.offer),
     lost: count(o.lost),
     // 以前の装備には、段がない
     chest: (Array.isArray(o.chest) ? (o.chest as Gear[]) : []).map((g) => g && { ...g, lv: g.lv ?? 0 }).filter(goodGear),
     custom: o.custom && typeof o.custom === 'object' ? changedOnly(readTune(o.custom)) : null,
   };
+}
+
+function readRecords(v: unknown): CourseRecord[] {
+  return (Array.isArray(v) ? v : []).slice(0, RECORD_MAX).map((r) => {
+    const { stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest } = readCourse(r);
+    return { stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest };
+  }).filter((r) => r.stews.length === STEWS && r.style);
 }
 
 export function readProgress(text: string | null): Progress {
@@ -86,7 +100,9 @@ export function readProgress(text: string | null): Progress {
     const course = readCourse(o.course);
     // 以前の記録は、煮物の置き場が違う。どれも図鑑に移す（stew は、以前のコースの名前）
     const codex = relicList([...relicList(o.codex), ...relicList(o.owned), ...relicList(o.stew?.owned), ...course.owned]);
-    return { codex, plays: count(o.plays), wins: count(o.wins), best: count(o.best), course };
+    const titles = titleList(o.titles);
+    const title = titles.find((x) => x === o.title) ?? null;
+    return { codex, plays: count(o.plays), wins: count(o.wins), best: count(o.best), titles, title, records: readRecords(o.records), toldExtra: o.toldExtra === true, course };
   } catch {
     return emptyProgress();
   }
@@ -110,6 +126,8 @@ export function readRun(text: string | null): Run | null {
       (r.battle?.enemies ?? []).every((e) => e.k in ENEMIES && Number.isFinite(e.hp) && Number.isFinite(e.weak) && typeof e.half === 'boolean') &&
       r.gear.every(goodGear) &&
       (r.style === null || STYLE_IDS.includes(r.style)) &&
+      (r.title === null || TITLE_IDS.includes(r.title)) &&
+      Number.isInteger(r.bonusHp) &&
       [r.heroes[0]!.thorns, r.heroes[0]!.weak, r.stats.reforge].every(Number.isInteger) &&
       r.path.length >= r.fight &&
       Number.isInteger(r.stew) &&

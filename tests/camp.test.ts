@@ -71,10 +71,11 @@ describe('大釜', () => {
     expect(relicOf(camp({}).mats, DEFAULT_TUNE)).toBeNull();
   });
 
-  test('新しい煮物は枠が空いていれば装備する。4つ目は装備できない', () => {
+  test('新しい煮物は枠が空いていれば装備する。枠が埋まっていれば装備できない', () => {
     const p = emptyProgress();
-    for (const id of ['fang1', 'hide1', 'core1', 'core2'] as const) gainRelic(p, id);
     const s = p.course;
+    s.style = 'guard';
+    for (const id of ['fang1', 'hide1', 'core1', 'core2'] as const) gainRelic(p, id);
     expect(s.owned).toEqual(['fang1', 'hide1', 'core1', 'core2']);
     expect(s.equipped).toEqual(['fang1', 'hide1', 'core1']);
     expect(toggleRelic(s, 'core2')).toBe(false);

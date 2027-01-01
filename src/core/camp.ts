@@ -4,15 +4,34 @@ import { GEAR_MATS, isJar, KEEP_JAR_FROM, recipeOf, REFORGE, type ForgedGearId, 
 import { countOf, relicValue } from './data/relics.ts';
 import type { Tune } from './data/tune.ts';
 import { rnd } from './rng.ts';
-import { forgeBonus, slotsOf } from './style.ts';
+import { forgeBonus, maxDurability, slotsOf } from './style.ts';
 import type { GameEvent, Gear, MatId, Plus, PlusKey, Run, TraitId } from './types.ts';
 
 /** 新しい装備の耐久 */
 export function newDurability(run: Run, k: GearId, crafted: boolean): number {
   const d = run.tune.gear[k].d;
   const core2 = countOf(run.relics, 'core2');
-  return crafted && core2 ? Math.max(d, relicValue('core2', core2)) : d;
+  return Math.min(maxDurability(run.tune, run.style), crafted && core2 ? Math.max(d, relicValue('core2', core2)) : d);
 }
+
+/** 最大耐久を want にしたい時の、実際の値と、上限からあふれた分。すでに上限を超えている装備は、減らさない */
+export function capped(run: Run, now: number, want: number): { max: number; over: number } {
+  const max = Math.min(want, Math.max(now, maxDurability(run.tune, run.style)));
+  return { max, over: want - max };
+}
+
+/** あふれた耐久の分だけ、体力を回復する */
+export function healOver(run: Run, over: number, out: GameEvent[]): void {
+  const amount = overHeal(run, over);
+  if (!amount) return;
+  const h = run.heroes[0]!;
+  h.hp += amount;
+  out.push({ type: 'heal', amount, hp: h.hp });
+}
+const overHeal = (run: Run, over: number): number => {
+  const h = run.heroes[0]!;
+  return Math.min(over * run.tune.overHeal, h.max - h.hp);
+};
 
 export function makeGear(run: Run, k: GearId, crafted: boolean): Gear {
   const max = newDurability(run, k, crafted);
@@ -95,14 +114,17 @@ export function canRepair(run: Run, mat: MatId, gear: Gear): boolean {
 
 /** 鍛錬した後の装備。上出来は含まない。画面の見本と自動プレイも使う */
 export function afterRepair(run: Run, gear: Gear, traits: Traits = []): Gear {
-  const bonus = repairBonus(run);
-  const next = { ...gear, max: gear.max + bonus, d: gear.max + bonus, up: gear.up + bonus };
+  const { max } = capped(run, gear.max, gear.max + repairBonus(run));
+  const next = { ...gear, max, d: max, up: gear.up + max - gear.max };
   // 壺には、段も補正も付かない
   if (isJar(gear.k)) return next;
   next.lv++;
   addTraits(run, next, traits);
   return next;
 }
+
+/** 鍛錬で、上限からあふれる耐久の分の回復 */
+export const repairHeal = (run: Run, gear: Gear): number => overHeal(run, capped(run, gear.max, gear.max + repairBonus(run)).over);
 
 /** 無限煮会の鍛錬は、まれに段が2上がる。普通の盾は上がりやすい */
 function great(run: Run, gear: Gear): boolean {
@@ -112,7 +134,9 @@ function great(run: Run, gear: Gear): boolean {
 }
 
 /** 鍛錬した後の装備に置き換え、上出来なら段をもう1つ上げる */
-function temper(run: Run, gear: Gear, next: Gear): { great?: true } {
+function temper(run: Run, gear: Gear, next: Gear, out: GameEvent[]): { great?: true } {
+  const { over } = capped(run, gear.max, gear.max + repairBonus(run));
+  healOver(run, over, out);
   const lucky = great(run, gear);
   Object.assign(gear, next);
   if (lucky) gear.lv++;
@@ -126,7 +150,8 @@ export function repair(run: Run, mat: MatId, gearId: number, traits: Traits = []
   const n = matsFor(run, g, traits);
   if (!canPay(run, mat, n, traits)) return null;
   pay(run, mat, n, traits);
-  return [{ type: 'repaired', gearId, ...temper(run, g, afterRepair(run, g, traits)) }];
+  const heal: GameEvent[] = [];
+  return [{ type: 'repaired', gearId, ...temper(run, g, afterRepair(run, g, traits), heal) }, ...heal];
 }
 
 /** 無限煮会では、違う素材2つでどの装備も鍛錬できる */
@@ -145,7 +170,8 @@ export function mix(run: Run, a: MatId, b: MatId, gearId: number, traitA?: Trait
   if (!g || !canMix(run, a, b, g) || !canPayPair(run, a, b, traitA, traitB)) return null;
   const next = afterMix(run, g, a, b, [traitA, traitB]);
   payPair(run, a, b, traitA, traitB);
-  return [{ type: 'mixed', gearId, ...temper(run, g, next) }];
+  const heal: GameEvent[] = [];
+  return [{ type: 'mixed', gearId, ...temper(run, g, next, heal) }, ...heal];
 }
 
 /** この素材で合成するとできる装備。できなければ null */
@@ -156,10 +182,14 @@ export function reforgeOf(run: Run, mat: MatId, gear: Gear): ForgedGearId | 'kee
   return REFORGE[gear.k]?.[mat] ?? null;
 }
 
+const reforgeMax = (run: Run, gear: Gear, k: GearId) => capped(run, gear.max, newDurability(run, k, true) + gear.up + forgeBonus(run.tune, run.style));
+/** 合成で、上限からあふれる耐久の分の回復 */
+export const reforgeHeal = (run: Run, gear: Gear, k: GearId): number => overHeal(run, reforgeMax(run, gear, k).over);
+
 /** 合成した後の装備。耐久は全回復し、鍛錬で増やした分と段は残る */
 export function afterReforge(run: Run, gear: Gear, k: GearId, traits: Traits = []): Gear {
-  const up = gear.up + forgeBonus(run.tune, run.style);
-  const max = newDurability(run, k, true) + up;
+  const { max } = reforgeMax(run, gear, k);
+  const up = Math.max(0, max - newDurability(run, k, true));
   if (isJar(k)) return { id: gear.id, k, up, max, d: max, lv: 0, inside: [] };
   const next = { ...gear, k, up, max, d: max, lv: gear.lv + 1 };
   addTraits(run, next, traits);
@@ -173,12 +203,14 @@ export function reforge(run: Run, mat: MatId, gearId: number, traits: Traits = [
   const n = matsFor(run, g, traits, k);
   if (!canPay(run, mat, n, traits)) return null;
   const next = afterReforge(run, g, k, traits);
+  const out: GameEvent[] = [{ type: 'reforged', gearId, k }];
+  healOver(run, reforgeMax(run, g, k).over, out);
   pay(run, mat, n, traits);
   // 壺になると、補正はなくなる
   delete g.plus;
   Object.assign(g, next);
   run.stats.reforge++;
-  return [{ type: 'reforged', gearId, k }];
+  return out;
 }
 
 export const gearFull = (run: Run): boolean => run.gear.length >= slotsOf(run.tune, run.style);

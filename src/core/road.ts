@@ -10,6 +10,9 @@ import { MAT_IDS, TRAIT_IDS, type GameEvent, type Run } from './types.ts';
 export function chooseRoad(run: Run, i: number): GameEvent[] | null {
   const road = run.phase === 'road' ? run.road[i] : undefined;
   if (!road) return null;
+  // 拾った壺は、行き先を決めるまで、小釜へ戻って持てる
+  clearGains(run);
+  run.found = false;
   run.road = [];
   if ('foes' in road) {
     run.path[run.fight] = road.foes.map((f) => f.k);
@@ -21,6 +24,15 @@ export function chooseRoad(run: Run, i: number): GameEvent[] | null {
   run.phase = 'event';
   run.event = road.event;
   return [{ type: 'eventStart', event: road.event }];
+}
+
+/** 行き先を決める前なら、小釜へ戻れる。煮会の最初は、まだ小釜を通っていない */
+export const canGoBack = (run: Run): boolean => run.phase === 'road' && run.fight > 0;
+
+export function backToCamp(run: Run): GameEvent[] | null {
+  if (!canGoBack(run)) return null;
+  run.phase = 'camp';
+  return [];
 }
 
 /** 直前に手に入れた物の表示を消す */

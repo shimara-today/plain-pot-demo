@@ -3,13 +3,15 @@ import { afterAll, expect, test } from 'vitest';
 import { incoming, planOf } from '../src/core/battle.ts';
 import { gainJar, haveMat, makeGear } from '../src/core/camp.ts';
 import { EVENTS } from '../src/core/data/road.ts';
-import { RELIC_IDS, type RelicId } from '../src/core/data/relics.ts';
+import { RELIC_IDS, relicSlots, type RelicId } from '../src/core/data/relics.ts';
 import { STYLE_IDS } from '../src/core/data/styles.ts';
+import { TITLE_IDS } from '../src/core/data/titles.ts';
 import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
 import { choicesOf, canAdd, leftOf, type Picked } from '../src/core/pick.ts';
-import { emptyProgress, play, relicsFor, syncRelics, toggleRelic, type Progress } from '../src/core/progress.ts';
+import { emptyProgress, play, relicsFor, startOf, syncRelics, toggleRelic, toggleStyle, usedSlots, type Progress } from '../src/core/progress.ts';
+import { canGoBack } from '../src/core/road.ts';
 import { newRun } from '../src/core/run.ts';
-import { maxHp, slotsOf } from '../src/core/style.ts';
+import { maxDurability, maxHp, slotsOf } from '../src/core/style.ts';
 import { MAT_IDS, TRAIT_IDS, type Action, type Gear, type Run } from '../src/core/types.ts';
 
 /** 落とし物と出来事を多くして、短い間にいろいろな状況を起こす */
@@ -53,6 +55,7 @@ function nextAction(run: Run, d: Dice): Action {
     const start = Math.floor(rnd() * 3);
     return { type: 'useGear', gearId: g?.id ?? 0, targetId: pick(run.battle!.enemies).id, inside: g?.inside?.slice(start, start + 1 + Math.floor(rnd() * 2)).map((x) => x.id) };
   }
+  if (run.phase === 'road' && canGoBack(run) && rnd() < 0.3) return { type: 'backToCamp' };
   if (run.phase === 'road') return { type: 'chooseRoad', i: Math.floor(rnd() * 2) };
   if (run.phase === 'event') return { type: 'chooseEvent', option: pick(EVENTS[run.event!]), gearId: any() };
   const jar = run.gear.find((g) => g.inside);
@@ -80,7 +83,7 @@ function broken(run: Run): string[] {
   const h = run.heroes[0]!;
   const gear = run.gear.flatMap((g) => [g, ...(g.inside ?? [])]);
   no(!count(h.hp) || h.hp > h.max, `体力 ${h.hp}/${h.max}`);
-  no(h.max !== maxHp(run.tune, run.style, run.relics), '最大体力');
+  no(h.max !== maxHp(run.tune, run.style, run.relics, run.bonusHp), '最大体力');
   no(!h.hp && run.phase !== 'pot', '体力0で続いている');
   no(MAT_IDS.some((k) => !count(run.mats[k]) || Object.values(run.fine[k]).some((n) => !count(n) || !n)), '素材の数');
   no(run.gear.length > slotsOf(run.tune, run.style), '装備の枠');
@@ -98,6 +101,7 @@ function broken(run: Run): string[] {
 function step(p: Progress, run: Run, a: Action): string[] {
   const before = json(run);
   const mats = MAT_IDS.reduce((n, k) => n + haveMat(run, k), 0);
+  const maxOf = new Map(run.gear.map((g) => [g.id, g.max]));
   const plan = a.type === 'useGear' ? planOf(run, a.gearId, a.targetId, a.inside) : null;
   const hurt = plan && incoming(plan.run);
   const out = json(run) === before ? [] : ['見込みが元の戦いを変えた'];
@@ -110,6 +114,11 @@ function step(p: Progress, run: Run, a: Action): string[] {
   }
   const used = mats - MAT_IDS.reduce((n, k) => n + haveMat(run, k), 0);
   if (['craft', 'mix', 'drink'].includes(a.type) ? used !== 2 : ['stuff', 'takeJar', 'discard', 'moveGear', 'leaveCamp'].includes(a.type) && used) out.push(`素材が${used}減った`);
+  // 上限を超えた装備は、初期煮物を外した後だけ。その時も、増えはしない
+  const top = maxDurability(run.tune, run.style);
+  for (const g of run.gear) if (g.max > Math.max(top, maxOf.get(g.id) ?? 0)) out.push(`耐久の上限 ${g.k} ${g.max}/${top}`);
+  if (a.type === 'backToCamp' && json({ ...run, phase: '', road: [] }) !== json({ ...JSON.parse(before), phase: '', road: [] })) out.push('小釜へ戻ると変わる');
+  if (usedSlots(p.course) > relicSlots(run.stew)) out.push('煮物の枠');
   return [...out, ...broken(run)];
 }
 
@@ -123,7 +132,10 @@ test.each([0, 1, 2, 3, 4, 5])('煮物の1個、2個、2種の組を、でたら�
     c.owned = [...new Set(relics)];
     c.equipped = [...c.owned];
     for (const id of relics) c.counts[id] = (c.counts[id] ?? 0) + 1;
-    const run = newRun(seed, relicsFor(c, stew), TUNE, stew, { style });
+    c.bonusHp = seed % 3;
+    const run = newRun(seed, relicsFor(c, stew), TUNE, stew, startOf(c, TUNE, [], TITLE_IDS[seed % 7] ?? null));
+    // 上限の近くで起きることも試す
+    if (seed % 2) for (const g of run.gear) g.max += 9;
     if (stew > 3) run.gear.push(makeGear(run, 'oddJar', false));
     // 枠が満杯の時だけ起きることも試す
     while (stew > 4 && run.gear.length < slotsOf(TUNE, style)) run.gear.push(makeGear(run, 'spike', false));
@@ -138,6 +150,10 @@ test.each([0, 1, 2, 3, 4, 5])('煮物の1個、2個、2種の組を、でたら�
         syncRelics(c, run);
         seen.toggle = (seen.toggle ?? 0) + 1;
       }
+      if (stew > 3 && (run.phase === 'camp' || run.phase === 'road') && d.rnd() < 0.05 && toggleStyle(c, TUNE, run.gear.length, stew)) {
+        syncRelics(c, run);
+        seen.style = (seen.style ?? 0) + 1;
+      }
       const a = nextAction(run, d);
       const bad = step(p, run, a);
       if (bad.length) expect.fail(`${bad.join('、')}：シード${seed} 煮会${stew} ${style} 煮物 ${run.relics.join('+')} 行動${i} ${json(a)}`);
@@ -147,5 +163,5 @@ test.each([0, 1, 2, 3, 4, 5])('煮物の1個、2個、2種の組を、でたら�
 
 afterAll(() => process.env.SEEN && console.log(seen));
 test('どの行動も、十分な回数を試している', () => {
-  for (const type of ['useGear', 'repair', 'reforge', 'craft', 'mix', 'drink', 'stuff', 'takeJar', 'discard', 'moveGear', 'chooseRoad', 'chooseEvent', 'leaveCamp', 'toggle']) expect(seen[type] ?? 0, type).toBeGreaterThan(30);
+  for (const type of ['useGear', 'repair', 'reforge', 'craft', 'mix', 'drink', 'stuff', 'takeJar', 'discard', 'moveGear', 'chooseRoad', 'chooseEvent', 'leaveCamp', 'backToCamp', 'toggle', 'style']) expect(seen[type] ?? 0, type).toBeGreaterThan(30);
 });

@@ -8,6 +8,7 @@ import type { Foe } from './data/road.ts';
 import type { Tune } from './data/tune.ts';
 import { pick, rnd } from './rng.ts';
 import { rollRoads } from './roll.ts';
+import { titleBlock } from './titles.ts';
 import { startThorns, statsOf } from './style.ts';
 import { MAT_IDS, TRAIT_IDS, type Battle, type Enemy, type Gear, type GameEvent, type Run } from './types.ts';
 
@@ -38,7 +39,7 @@ export function startBattle(run: Run, group: readonly (EnemyId | Foe)[]): GameEv
   run.phase = 'battle';
   run.fight++;
   for (const h of run.heroes) {
-    h.block = run.brew?.block ?? 0;
+    h.block = (run.brew?.block ?? 0) + titleBlock(run.tune, run.title);
     h.weak = 0;
     h.thorns = startThorns(run.tune, run.style) + (run.brew?.thorns ?? 0);
   }
@@ -201,6 +202,7 @@ function enemyPhase(run: Run, b: Battle, used: Gear | null, out: GameEvent[]): v
         total += blocked;
         const dmg = a.v - blocked;
         hero.hp = Math.max(0, hero.hp - dmg);
+        if (dmg) b.hurt = true;
         out.push({ type: 'enemyAttack', enemyId: e.id, dmg, blocked, hp: hero.hp, block: hero.block });
         if (hero.thorns) thorns(run, e, out);
       }

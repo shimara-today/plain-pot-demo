@@ -2,11 +2,13 @@ import { potMats, relicOf, type RelicResult } from './cauldron.ts';
 import { isExtra, STEWS } from './data/extra.ts';
 import { relicSlots, type RelicId } from './data/relics.ts';
 import { STYLE_IDS, STYLE_OFFER, type StyleId } from './data/styles.ts';
+import type { TitleId } from './data/titles.ts';
 import { readTune, type Tune } from './data/tune.ts';
 import { rnd } from './rng.ts';
 import type { Start } from './run.ts';
 import { maxHp, slotsOf, startGear } from './style.ts';
 import { MAT_IDS, type Gear, type Mats, type Run, type Stats } from './types.ts';
+import { titlesFor } from './titles.ts';
 import { act } from './run.ts';
 import type { Action, GameEvent } from './types.ts';
 
@@ -28,8 +30,15 @@ export interface Course {
   counts: Partial<Record<RelicId, number>>;
   /** 煮会3より後で、自分で終えた */
   ended: boolean;
+  /** 選んだ初期煮物 */
   style: StyleId | null;
-  /** 流儀の候補。選び直せないように、出した時に残す */
+  /** 初期煮物を付けている */
+  styleOn: boolean;
+  /** 大釜に入れなかった素材で増えた最大体力 */
+  bonusHp: number;
+  /** 今の煮会で手に入れた称号。結果の画面で見せる */
+  titled: TitleId[];
+  /** 初期煮物の候補。選び直せないように、出した時に残す */
   offer: StyleId[];
   /** 直前の煮会の終わりに、減っていた体力 */
   lost: number;
@@ -42,6 +51,15 @@ export interface Course {
 /** カスタムゲームの数値。ふつうのコースなら null */
 export const customTune = (c: Course): Tune | null => c.custom && readTune(c.custom);
 
+/** 煮会3に勝った時のコース。ここから無限煮会を始められる */
+export type CourseRecord = Pick<Course, 'stews' | 'owned' | 'equipped' | 'counts' | 'style' | 'styleOn' | 'bonusHp' | 'lost' | 'chest'>;
+export const RECORD_MAX = 5;
+
+/** 付けている初期煮物。外していれば null */
+export const activeStyle = (c: Course): StyleId | null => (c.styleOn ? c.style : null);
+/** 使っている煮物の枠。初期煮物も1つ使う */
+export const usedSlots = (c: Course): number => c.equipped.length + (activeStyle(c) ? 1 : 0);
+
 /** コースをまたいで残るもの */
 export interface Progress {
   /** 一度でも手に入れた煮物 */
@@ -50,6 +68,13 @@ export interface Progress {
   wins: number;
   /** 勝った中で、一番先の煮会 */
   best: number;
+  /** 手に入れた称号と、付けている称号 */
+  titles: TitleId[];
+  title: TitleId | null;
+  /** 新しい順 */
+  records: CourseRecord[];
+  /** 無限煮会の説明を読んだ */
+  toldExtra: boolean;
   course: Course;
 }
 
@@ -67,10 +92,13 @@ export interface StewResult {
   /** 図鑑に初めて載った */
   firstSeen: boolean;
   stats: Stats;
+  /** 入れなかった素材で増えた最大体力 */
+  bonusHp: number;
+  titles: TitleId[];
 }
 
-export const emptyCourse = (): Course => ({ stews: [], owned: [], equipped: [], counts: {}, ended: false, style: null, offer: [], lost: 0, chest: [], custom: null });
-export const emptyProgress = (): Progress => ({ codex: [], plays: 0, wins: 0, best: 0, course: emptyCourse() });
+export const emptyCourse = (): Course => ({ stews: [], owned: [], equipped: [], counts: {}, ended: false, style: null, styleOn: true, bonusHp: 0, titled: [], offer: [], lost: 0, chest: [], custom: null });
+export const emptyProgress = (): Progress => ({ codex: [], plays: 0, wins: 0, best: 0, titles: [], title: null, records: [], toldExtra: false, course: emptyCourse() });
 
 /** 自分で終えたか、煮会3以降に負けたら、コースは終わり */
 export const courseDone = (c: Course): boolean => c.ended || (c.stews.length >= STEWS && !c.stews[c.stews.length - 1]!.win);
@@ -113,7 +141,7 @@ export function gainRelic(p: Progress, id: RelicId, stew = stewNo(p.course)): vo
   counts[id] = (counts[id] ?? (p.course.owned.includes(id) ? 1 : 0)) + 1;
   if (p.course.owned.includes(id)) return;
   p.course.owned.push(id);
-  if (p.course.equipped.length < relicSlots(stew)) p.course.equipped.push(id);
+  if (usedSlots(p.course) < relicSlots(stew)) p.course.equipped.push(id);
 }
 
 /** 大釜に入れる素材。選ばなければ全部。持っている数より多くは入らない */
@@ -121,6 +149,12 @@ export function chosenMats(run: Run, chosen?: Mats): Mats {
   const m = potMats(run);
   if (chosen) for (const k of MAT_IDS) m[k] = Math.max(0, Math.min(m[k], Math.floor(chosen[k])));
   return m;
+}
+
+/** 大釜に入れなかった素材で増える最大体力 */
+export function wasteBonus(run: Run, chosen?: Mats): number {
+  const [all, put] = [potMats(run), chosenMats(run, chosen)];
+  return Math.floor(MAT_IDS.reduce((n, k) => n + all[k] - put[k], 0) / run.tune.wasteHp);
 }
 
 /** 終わった煮の素材を大釜で煮込み、次の煮会へ進める。煮会3以降に負けたら、何も作らない */
@@ -142,8 +176,27 @@ export function settle(p: Progress, run: Run, chosen?: Mats): StewResult {
   const hero = run.heroes[0]!;
   course.lost = Math.max(0, hero.max - hero.hp);
   course.chest = run.gear.map((g) => ({ ...g }));
+  // げんこつ団子は装備の枠が減るので、装備を全部持っていけない時は外す
+  if (isExtra(stew + 1) && course.chest.length > slotsOf(run.tune, activeStyle(course))) course.styleOn = false;
+  const bonusHp = skipsPot(stew, run.win) ? 0 : wasteBonus(run, chosen);
+  course.bonusHp += bonusHp;
+  const titles = course.titled;
+  course.titled = [];
+  if (stew === STEWS && run.win && !course.custom) p.records = [recordOf(course), ...p.records].slice(0, RECORD_MAX);
   const count = relic ? (course.counts[relic.id] ?? 1) : 0;
-  return { win: run.win, stew, last, mats, relic, isNew, count, firstSeen, stats: { ...run.stats } };
+  return { win: run.win, stew, last, mats, relic, isNew, count, firstSeen, stats: { ...run.stats }, bonusHp, titles };
+}
+
+function recordOf({ stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest }: Course): CourseRecord {
+  return structuredClone({ stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest });
+}
+
+/** 煮会3に勝った時の記録から、新しいコースを始める。次は無限煮会4 */
+export function startRecord(p: Progress, i: number): boolean {
+  const record = p.records[i];
+  if (!record) return false;
+  p.course = { ...emptyCourse(), ...structuredClone(record) };
+  return true;
 }
 
 /** 休んだ後に、まだ減っている体力 */
@@ -152,7 +205,7 @@ export const missingAfterRest = (lost: number, tune: Tune): number => lost - Mat
 /** 今、選んで引き継げる装備の数。最初の装備と合わせて、枠は超えない。無限煮会へは全部持っていくので0 */
 export function carryCount(c: Course, tune: Tune): number {
   const n = tune.carry[c.stews.length - 1] ?? 0;
-  return courseDone(c) || c.stews.length >= STEWS ? 0 : Math.max(0, Math.min(n, c.chest.length, slotsOf(tune, c.style) - startGear(c.style).length));
+  return courseDone(c) || c.stews.length >= STEWS ? 0 : Math.max(0, Math.min(n, c.chest.length, slotsOf(tune, activeStyle(c)) - startGear(c.style).length));
 }
 
 /** 選んだ装備。数を超えた分は持っていかない */
@@ -160,16 +213,19 @@ export function carried(c: Course, tune: Tune, ids: readonly number[]): Gear[] {
   return c.chest.filter((g) => ids.includes(g.id)).slice(0, carryCount(c, tune));
 }
 
-/** 次の煮会を始める時に、前の煮会から持ってくる物。ids は、引き継ぎで選んだ装備の番号。無限煮会へは全部持っていく */
-export const startOf = (c: Course, tune: Tune, ids: readonly number[] = []): Start => ({
-  style: c.style,
+/** 次の煮会を始める時に、前の煮会から持ってくる物。ids は、引き継ぎで選んだ装備の番号。無限煮会へは全部持っていく。称号はカスタムゲームでは効かない */
+export const startOf = (c: Course, tune: Tune, ids: readonly number[] = [], title: TitleId | null = null): Start => ({
+  style: activeStyle(c),
+  starter: c.style,
+  title: c.custom ? null : title,
+  bonusHp: c.bonusHp,
   missing: missingAfterRest(c.lost, tune),
   carried: isExtra(stewNo(c)) ? c.chest : carried(c, tune, ids),
 });
 
 /** 煮物を外せるか、空いた枠に付けられるか */
 export const canToggleRelic = (c: Course, id: RelicId, stew = stewNo(c)): boolean =>
-  c.equipped.includes(id) || (c.owned.includes(id) && c.equipped.length < relicSlots(stew));
+  c.equipped.includes(id) || (c.owned.includes(id) && usedSlots(c) < relicSlots(stew));
 
 /** 煮物を付け外しする。変えられなければ false */
 export function toggleRelic(c: Course, id: RelicId, stew = stewNo(c)): boolean {
@@ -180,20 +236,38 @@ export function toggleRelic(c: Course, id: RelicId, stew = stewNo(c)): boolean {
   return true;
 }
 
+/** 初期煮物を付け外しできるか。gear は持っている装備の数。げんこつ団子は装備の枠が減るので、入りきらない間は付けられない */
+export const canToggleStyle = (c: Course, tune: Tune, gear: number, stew = stewNo(c)): boolean =>
+  !!c.style && (c.styleOn || (usedSlots(c) < relicSlots(stew) && gear <= slotsOf(tune, c.style)));
+
+export function toggleStyle(c: Course, tune: Tune, gear: number, stew = stewNo(c)): boolean {
+  if (!canToggleStyle(c, tune, gear, stew)) return false;
+  c.styleOn = !c.styleOn;
+  return true;
+}
+
 /** 無限煮会の小釜と行き先の画面では、付け替えた煮物がすぐ効く */
 export const canSwapRelics = (run: Run): boolean => isExtra(run.stew) && (run.phase === 'camp' || run.phase === 'road');
 
 /** 付けている煮物を、途中の煮会に反映する。最大体力は変わるが、増えた分は回復しない */
 export function syncRelics(c: Course, run: Run): void {
   run.relics = relicsFor(c, run.stew);
+  run.style = activeStyle(c);
   const h = run.heroes[0]!;
-  h.max = maxHp(run.tune, run.style, run.relics);
+  h.max = maxHp(run.tune, run.style, run.relics, run.bonusHp);
   h.hp = Math.min(h.hp, h.max);
 }
 
 /** 行動して、戦で拾った煮物を受け取る。画面と自動プレイはこれを使う */
 export function play(p: Progress, run: Run, a: Action): GameEvent[] | null {
+  const was = run.battle && { ...run.battle, enemies: run.battle.enemies.map((e) => ({ ...e })) };
   const events = act(run, a);
+  if (events && !p.course.custom)
+    for (const id of titlesFor(run, was, a, events)) {
+      if (p.titles.includes(id)) continue;
+      p.titles.push(id);
+      p.course.titled.push(id);
+    }
   if (events?.some((e) => e.type === 'win')) collect(p, run);
   return events;
 }

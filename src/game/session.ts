@@ -1,6 +1,7 @@
 import type { RelicId } from '../core/data/relics.ts';
 import { isExtra } from '../core/data/extra.ts';
 import type { StyleId } from '../core/data/styles.ts';
+import type { TitleId } from '../core/data/titles.ts';
 import { changedOnly, DEFAULT_TUNE, type Tune } from '../core/data/tune.ts';
 import {
   canSwapRelics,
@@ -18,7 +19,10 @@ import {
   startOf,
   stewNo,
   syncRelics,
+  startRecord,
   toggleRelic,
+  toggleStyle,
+  canToggleStyle,
   type Course,
   type Progress,
   type StewResult,
@@ -82,7 +86,7 @@ class Session {
     const { course, tune } = this;
     const stew = stewNo(course);
     this.result = null;
-    this.run = newRun(seed, relicsFor(course, stew), tune, stew, startOf(course, tune, carry));
+    this.run = newRun(seed, relicsFor(course, stew), tune, stew, startOf(course, tune, carry, this.progress.title));
     this.save();
   }
 
@@ -90,7 +94,7 @@ class Session {
   preview(): Run {
     const { course, tune } = this;
     const stew = stewNo(course);
-    return newRun(0, relicsFor(course, stew), tune, stew, startOf(course, tune));
+    return newRun(0, relicsFor(course, stew), tune, stew, startOf(course, tune, [], this.progress.title));
   }
 
   /** 無限煮会へ進まずに、コースを終える */
@@ -108,7 +112,7 @@ class Session {
   act(a: Action): GameEvent[] | null {
     const events = this.run && play(this.progress, this.run, a);
     if (!events) return null;
-    if (events.some((e) => e.type === 'win' && e.relics)) store.saveProgress(this.progress);
+    if (events.some((e) => e.type === 'win') || this.course.titled.length) store.saveProgress(this.progress);
     // 最後の煮会に負けた時は、大釜を通らないので、ここで記録する
     if (this.skipsPot) this.finish();
     else store.saveRun(this.run);
@@ -139,6 +143,40 @@ class Session {
   toggleRelic(id: RelicId): void {
     if (!this.canToggle || !toggleRelic(this.course, id, this.stew)) return;
     if (this.run && canSwapRelics(this.run)) syncRelics(this.course, this.run);
+    this.save();
+  }
+
+  /** 持っている装備の数。初期煮物を付けられるかを決める */
+  private get gearCount(): number {
+    return this.run?.gear.length ?? (isExtra(stewNo(this.course)) ? this.course.chest.length : 0);
+  }
+  get canToggleStyle(): boolean {
+    return this.canToggle && canToggleStyle(this.course, this.run?.tune ?? this.tune, this.gearCount, this.stew);
+  }
+  toggleStyle(): void {
+    if (!this.canToggleStyle || !toggleStyle(this.course, this.run?.tune ?? this.tune, this.gearCount, this.stew)) return;
+    if (this.run && canSwapRelics(this.run)) syncRelics(this.course, this.run);
+    this.save();
+  }
+
+  /** 煮会3に勝った時の記録から、無限煮会へ進む */
+  startRecord(i: number): void {
+    if (!startRecord(this.progress, i)) return;
+    this.run = this.result = null;
+    this.save();
+  }
+
+  /** 称号を付ける。同じ物なら外す */
+  wearTitle(id: TitleId): void {
+    const p = this.progress;
+    if (!p.titles.includes(id)) return;
+    p.title = p.title === id ? null : id;
+    this.save();
+  }
+
+  /** 無限煮会の説明を読んだ */
+  readExtra(): void {
+    this.progress.toldExtra = true;
     this.save();
   }
 

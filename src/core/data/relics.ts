@@ -8,9 +8,8 @@ export type RelicId = `${Series}${Rank}`;
 export const SERIES: readonly Series[] = ['fang', 'hide', 'core', 'mix'];
 export const RANKS: readonly Rank[] = [1, 2, 3];
 export const RELIC_IDS: readonly RelicId[] = SERIES.flatMap((s) => RANKS.map((r): RelicId => `${s}${r}`));
-export const RELIC_SLOTS = 3;
-/** 付けられる煮物の数。無限煮会では、煮会の番号と同じだけ（9つまで） */
-export const relicSlots = (stew: number): number => (isExtra(stew) ? Math.min(9, stew) : RELIC_SLOTS);
+/** 付けられる煮物の数。3つと、初期煮物の分の1つ。無限煮会では、3つの代わりに煮会の番号と同じだけ（9つまで） */
+export const relicSlots = (stew: number): number => (isExtra(stew) ? Math.min(9, stew) : 3) + 1;
 /** 強敵が落とす煮物の、★1、★2、★3の出やすさ（％） */
 export const DROP_RANKS: readonly [Rank, number][] = [[1, 60], [2, 30], [3, 10]];
 

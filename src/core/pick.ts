@@ -1,5 +1,5 @@
 /** 小釜に入れた素材と、選んだ装備から、できることを決める。画面は、ここが返した物に文章と位置を付けるだけ */
-import { afterMix, afterReforge, afterRepair, canDrink, canMix, canRepair, crafted, gearFull, haveMat, PICK_MAX, reforgeOf, repairCost } from './camp.ts';
+import { afterMix, afterReforge, afterRepair, canDrink, canMix, canRepair, crafted, gearFull, haveMat, PICK_MAX, reforgeHeal, reforgeOf, releaseHeal, repairCost, repairHeal } from './camp.ts';
 import { isJar, recipeOf, type GearId } from './data/gear.ts';
 import type { Action, FineMat, Gear, MatId, Run, TraitId } from './types.ts';
 
@@ -13,6 +13,8 @@ export interface Choice {
   used: readonly Picked[];
   /** 使った後の装備の見本。上出来は含まない。煮汁にはない */
   next?: Gear;
+  /** 上限からあふれた耐久や、手放した装備の分の回復 */
+  heal?: number;
 }
 
 /** 系統の、まだ入れていない数 */
@@ -54,21 +56,21 @@ export function choicesOf(run: Run, picked: readonly Picked[], gear?: Gear): Cho
     if (canRepair(run, mat, gear)) {
       const used = usedFor(run, picked, gear.k);
       const traits = traitsOf(used);
-      out.push({ id: 'repair', used, next: afterRepair(run, gear, traits), action: { type: 'repair', mat, gearId, traits } });
+      out.push({ id: 'repair', used, heal: repairHeal(run, gear), next: afterRepair(run, gear, traits), action: { type: 'repair', mat, gearId, traits } });
     }
     const to = reforgeOf(run, mat, gear);
     if (to) {
       const used = usedFor(run, picked, to);
       const traits = traitsOf(used);
-      out.push({ id: 'reforge', used, next: afterReforge(run, gear, to, traits), action: { type: 'reforge', mat, gearId, traits } });
+      out.push({ id: 'reforge', used, heal: reforgeHeal(run, gear, to), next: afterReforge(run, gear, to, traits), action: { type: 'reforge', mat, gearId, traits } });
     }
   }
   if (!b) return out;
   const pair = { a: a.mat, b: b.mat, traitA: a.trait, traitB: b.trait };
   const traits = [a.trait, b.trait];
-  if (gear && canMix(run, a.mat, b.mat, gear)) out.push({ id: 'mix', used: picked, next: afterMix(run, gear, a.mat, b.mat, traits), action: { type: 'mix', ...pair, gearId: gear.id } });
+  if (gear && canMix(run, a.mat, b.mat, gear)) out.push({ id: 'mix', used: picked, heal: repairHeal(run, gear), next: afterMix(run, gear, a.mat, b.mat, traits), action: { type: 'mix', ...pair, gearId: gear.id } });
   const made = recipeOf(a.mat, b.mat);
-  if (made && (gear || !full)) out.push({ id: 'craft', used: picked, next: crafted(run, made, traits), action: { type: 'craft', ...pair, replaceId: full ? gear?.id : undefined } });
+  if (made && (gear || !full)) out.push({ id: 'craft', used: picked, heal: full && gear ? releaseHeal(run, gear) : 0, next: crafted(run, made, traits), action: { type: 'craft', ...pair, replaceId: full ? gear?.id : undefined } });
   if (!gear && canDrink(run)) out.push({ id: 'drink', used: picked, action: { type: 'drink', ...pair } });
   return out;
 }

@@ -33,13 +33,17 @@ export const slotsOf = (tune: Tune, style: StyleId | null): number => (style ===
 
 export const startThorns = (tune: Tune, style: StyleId | null): number => (style === 'guard' ? tune.style.guardThorns : 0);
 
+/** 装備の最大耐久の上限 */
+export const maxDurability = (tune: Tune, style: StyleId | null): number => (style === 'smith' ? tune.smithMaxD : tune.maxD);
+
 /** 鍛錬、合成のたびに、流儀で増える最大耐久 */
 export const forgeBonus = (tune: Tune, style: StyleId | null): number => (style === 'smith' ? tune.style.smithBonus : 0);
 
-export function maxHp(tune: Tune, style: StyleId | null, relics: readonly RelicId[]): number {
+/** bonus は、大釜に入れなかった素材と称号で増えた分 */
+export function maxHp(tune: Tune, style: StyleId | null, relics: readonly RelicId[], bonus = 0): number {
   const relic = relicValue('hide1', countOf(relics, 'hide1'));
   const cost = style === 'blood' ? tune.style.bloodHpDown : 0;
-  return Math.max(1, tune.heroHp + relic - cost);
+  return Math.max(1, tune.heroHp + relic + bonus - cost);
 }
 
 /** 煮会を始める時の体力 */

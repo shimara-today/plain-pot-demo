@@ -4,7 +4,7 @@ import { DEFAULT_TUNE, changedOnly, readTune, type GearNumbers, type Tune } from
 import { C, css, FONT, family } from '../game/theme.ts';
 import { t } from '../i18n/index.ts';
 
-type Plain = Exclude<keyof Tune, 'stews' | 'gear' | 'carry' | 'style' | 'extra'>;
+type Plain = Exclude<keyof Tune, 'stews' | 'gear' | 'carry' | 'style' | 'extra' | 'title'>;
 const keys = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
 const SCALARS = keys(DEFAULT_TUNE).filter((k): k is Plain => typeof DEFAULT_TUNE[k] === 'number');
 const GEAR_COLUMNS: readonly (keyof GearNumbers)[] = ['atk', 'all', 'block', 'heal', 'thorns', 'd'];
@@ -100,6 +100,8 @@ export function tuneForm({ tune, message, render, say, change }: FormOpts): Chil
     el('table', {}, ...tune.carry.map((n, i) => row(t('tune.carryAfter', { stew: t('stewOf', { n: i + 1 }) }), num(`carry${i}`, n, DEFAULT_TUNE.carry[i]!, (x, v) => (x.carry[i] = v))))),
     title(t('tune.styleTitle')),
     el('table', {}, ...keys(tune.style).map((k) => row(t(`tune.style.${k}`), num(k, tune.style[k], DEFAULT_TUNE.style[k], (x, v) => (x.style[k] = v))))),
+    title(t('tune.titleTitle')),
+    el('table', {}, ...keys(tune.title).map((k) => row(t(`tune.title.${k}`), num(`title_${k}`, tune.title[k], DEFAULT_TUNE.title[k], (x, v) => (x.title[k] = v))))),
     title(t('tune.extraTitle')),
     el('table', {}, ...keys(tune.extra).map((k) => row(t(`tune.extra.${k}`), num(`extra_${k}`, tune.extra[k], DEFAULT_TUNE.extra[k], (x, v) => (x.extra[k] = v))))),
     title(t('tune.gearTitle')),
