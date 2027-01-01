@@ -1,9 +1,8 @@
 import { existsSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { SFX_KEYS, SOUNDS, STAND_IN } from '../src/assets/manifest.ts';
-import { GEAR_IDS } from '../src/core/data/gear.ts';
+import { SFX_KEYS, SOUNDS } from '../src/assets/manifest.ts';
 import type { MatId } from '../src/core/types.ts';
-import { HIT, soundOf } from '../src/game/fx/sounds.ts';
+import { soundOf } from '../src/game/fx/sounds.ts';
 import { createStore, readSettings } from '../src/platform/save.ts';
 
 const have = new Set<string>(SOUNDS.map((s) => s.key));
@@ -17,18 +16,8 @@ test('登録した音は、ファイルがあり、作者とライセンスが�
   expect(have.size).toBe(SOUNDS.length);
 });
 
-test('代わりの音は、登録済みの音。2段はたどらない', () => {
-  for (const [key, to] of Object.entries(STAND_IN)) expect(have.has(to), `${key} → ${to}`).toBe(true);
-});
-
-test('まだない音は、代わりがあるか、無音と決めた物だけ', () => {
-  const silent = SFX_KEYS.filter((k) => !have.has(k) && !STAND_IN[k]);
-  const decided = ['sfx_down', 'sfx_weaken', 'sfx_clear', 'sfx_title'];
-  expect(silent.filter((k) => !decided.includes(k))).toEqual([]);
-});
-
-test('攻撃の音は、どの装備でも鳴る', () => {
-  for (const k of GEAR_IDS) expect(have.has(HIT[k]) || !!STAND_IN[HIT[k]], k).toBe(true);
+test('鳴らす音は、すべて登録されている', () => {
+  expect(SFX_KEYS.filter((k) => !have.has(k))).toEqual([]);
 });
 
 test('当たった時と防がれた時、煮会に勝った時と途中の戦に勝った時で、音を変える', () => {

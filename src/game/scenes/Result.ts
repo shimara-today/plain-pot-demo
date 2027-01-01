@@ -1,5 +1,4 @@
 import { t, tr } from '../../i18n/index.ts';
-import { audio } from '../audio.ts';
 import { session } from '../session.ts';
 import { C, W, label, SIZE } from '../theme.ts';
 import { rich } from '../ui/rich.ts';
@@ -10,11 +9,6 @@ import { BaseScene } from './BaseScene.ts';
 export class Result extends BaseScene {
   constructor() {
     super('Result');
-  }
-
-  override create(): void {
-    if (session.result!.titles.length) audio.play('sfx_title');
-    super.create();
   }
 
   protected draw(): void {

@@ -566,7 +566,12 @@ async function feel(name: string, options: BrowserContextOptions): Promise<strin
   check((await b.progress()).course.stews.length === 2, '煮会が1回だけ記録される');
   const heard = (await b.page.evaluate(() => document.querySelector('canvas')!.dataset.sfx))!.split(' ');
   for (const k of ['sfx_win', 'sfx_brew', 'sfx_relic']) check(heard.filter((x) => x === k).length === 1, `${k} が1回だけ鳴る（${heard.join(' ')}）`);
+  const sung = async () => (await b.page.evaluate(() => document.querySelector('canvas')!.dataset.sfx))!.split(' ').filter((x) => x === 'sfx_title').length;
   await song('bgm_hunt');
+  check((await sung()) === 1, '称号の音が1回だけ鳴る');
+  await b.press('settings', 'back');
+  await b.until('Result:');
+  check((await sung()) === 1, '設定から戻っても、称号の音は鳴り直さない');
   await b.done();
   return `${name}：音、設定、演出：成功`;
 }

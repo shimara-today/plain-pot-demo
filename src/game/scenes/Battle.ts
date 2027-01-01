@@ -5,6 +5,7 @@ import type { BgmKey } from '../../assets/manifest.ts';
 import { statsOf } from '../../core/style.ts';
 import type { Gear, Run } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
+import { audio } from '../audio.ts';
 import { EventPlayer, type Stage } from '../fx/EventPlayer.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, label, SIZE } from '../theme.ts';
@@ -258,6 +259,7 @@ export class Battle extends BaseScene {
 
   /** 戦が終わった後の画面へ。最後の煮会に負けた時は記録済みで、大釜を通らない */
   private leave(): void {
+    if (!session.run && session.result?.titles.length) audio.after('sfx_title');
     this.scene.start(session.run ? sceneFor(session.run) : 'Final');
   }
 

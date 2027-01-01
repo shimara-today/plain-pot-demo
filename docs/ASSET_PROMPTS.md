@@ -198,14 +198,13 @@ flat storybook illustration with thick dark outlines, empty space in the upper t
 
 ## 効果音
 
-効果音を生成するツールに貼る。`mp3` で書き出し、前後の無音は切る。上の3つ（★先）は、このゲームらしさが出る所なので、一番こだわる。まだない音は、次の表。
+効果音を生成するツールに貼る。`mp3` で書き出し、前後の無音は切る。上の3つ（★先）は、このゲームらしさが出る所なので、一番こだわる。M3で足した音は、次の表。
 
 | ファイル | 場面 | プロンプト |
 |---|---|---|
 | ★先 `sfx/break.mp3` | 装備が壊れる | `Sharp metal and wood item shattering, short crunchy crack, 0.6 seconds, game sound effect.` |
 | ★先 `sfx/craft.mp3` | 小釜で作成 | `Small pot bubbling then a bright pop and a short sparkle, 1 second, cozy game sound effect.` |
 | ★先 `sfx/relic.mp3` | 大釜から煮物が出る | `Mystical rising shimmer ending in a warm bell chime, item reveal, 1.8 seconds.` |
-| `sfx/brew.mp3` | 大釜で煮込む | `Large cauldron deep bubbling with low rumble, building up, 2 seconds.` |
 | `sfx/reforge.mp3` | 合成 | `Two hammer strikes on an anvil followed by a rising metallic ring, 1 second.` |
 | `sfx/repair.mp3` | 鍛錬 | `One light hammer tap with a small sparkle, 0.4 seconds.` |
 | `sfx/slash.mp3` | 剣で攻撃 | `Quick sword slash with a solid hit, 0.3 seconds, game sound effect.` |
@@ -221,21 +220,21 @@ flat storybook illustration with thick dark outlines, empty space in the upper t
 | `sfx/win.mp3` | 煮会の成功 | `Short cheerful victory jingle with marimba and flute, 2 seconds.` |
 | `sfx/lose.mp3` | 力尽きる | `Short somber falling jingle with low strings, 2 seconds.` |
 
-### まだない音と、作り直したい音
+### M3で足した音
 
-| ファイル | 場面 | 今鳴る音 | プロンプト |
-|---|---|---|---|
-| `sfx/brew.mp3` | 大釜で煮込む（作り直し） | 2.0秒の仮の音。演出より長い | `Deep cauldron coming to a boil, low rumble and big bubbles, swelling for 0.8 seconds then quickly fading, no high sparkle, 1 second total.` |
-| `sfx/punch.mp3` | 素手で攻撃 | 守り | `Bare fist punch, dull dry thud, no metal, 0.25 seconds, game sound effect.` |
-| `sfx/down.mp3` | 敵を倒す | なし | `Small monster popping and crumbling into bits, falling pitch, light, 0.4 seconds.` |
-| `sfx/clear.mp3` | 最後以外の戦に勝つ | なし | `Three short bright marimba notes, modest success cue, 0.8 seconds.` |
-| `sfx/great.mp3` | 強化鍛錬 | 合成 | `Two hammer strikes, the second stronger, ending in a bright ring, 0.6 seconds.` |
-| `sfx/drink.mp3` | 煮汁を飲む | 回復 | `Two quick gulps followed by one warm rising tone, no voice, 0.5 seconds.` |
-| `sfx/stuff.mp3` | 壺に入れる | 鍛錬 | `Object dropping snugly into a clay jar, hollow clunk, 0.35 seconds.` |
-| `sfx/weaken.mp3` | 気弱にする | なし | `Soft deflating tone sliding down, gentle, 0.4 seconds.` |
-| `sfx/charge.mp3` | 敵がためる | 威嚇 | `Low trembling tone rising with tension, stops unresolved, 0.6 seconds.` |
-| `sfx/revive.mp3` | 賢者の丸薬で起き上がる | 回復 | `One low heartbeat then a warm tone opening upward, 1 second.` |
-| `sfx/title.mp3` | 称号を得る | なし | `Short proud five note fanfare on marimba and horn, 1.2 seconds.` |
+| ファイル | 場面 | プロンプト |
+|---|---|---|
+| `sfx/brew.mp3` | 大釜で煮込む | `Deep cauldron coming to a boil, low rumble and big bubbles, swelling for 0.8 seconds then quickly fading, no high sparkle, 1 second total.` |
+| `sfx/punch.mp3` | 素手で攻撃 | `Bare fist punch, dull dry thud, no metal, 0.25 seconds, game sound effect.` |
+| `sfx/down.mp3` | 敵を倒す | `Small monster popping and crumbling into bits, falling pitch, light, 0.4 seconds.` |
+| `sfx/clear.mp3` | 最後以外の戦に勝つ | `Three short bright marimba notes, modest success cue, 0.8 seconds.` |
+| `sfx/great.mp3` | 強化鍛錬 | `Two hammer strikes, the second stronger, ending in a bright ring, 0.6 seconds.` |
+| `sfx/drink.mp3` | 煮汁を飲む | `Two quick gulps followed by one warm rising tone, no voice, 0.5 seconds.` |
+| `sfx/stuff.mp3` | 壺に入れる | `Object dropping snugly into a clay jar, hollow clunk, 0.35 seconds.` |
+| `sfx/weaken.mp3` | 気弱にする | `Soft deflating tone sliding down, gentle, 0.4 seconds.` |
+| `sfx/charge.mp3` | 敵がためる | `Low trembling tone rising with tension, stops unresolved, 0.6 seconds.` |
+| `sfx/revive.mp3` | 賢者の丸薬で起き上がる | `One low heartbeat then a warm tone opening upward, 1 second.` |
+| `sfx/title.mp3` | 称号を得る | `Short proud five note fanfare on marimba and horn, 1.2 seconds.` |
 
 - **演出に合わせる所：** `relic.mp3` は、始まりから0.85秒で鐘が鳴るように作る。煮物の絵がその瞬間に出る。`brew.mp3` は同時に鳴るので、高い音を入れない。`craft.mp3` は0.5秒で、できた装備が出る。`reforge.mp3` も同じ長さの演出に重なる
 - `tap`、`punch`、`down`、`weaken` は何度も鳴る。短く、控えめにする
@@ -262,7 +261,7 @@ flat storybook illustration with thick dark outlines, empty space in the upper t
 
 コードで音や絵を作ってもらう時に、そのまま貼る。今ある音と絵は、この方法で作った。
 
-### 足りない効果音
+### M3で足した効果音（受け取り済み）
 
 添付：`.nogit-data/kama_assets_all/scripts/audio.py`
 

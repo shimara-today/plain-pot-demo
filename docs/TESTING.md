@@ -42,7 +42,7 @@
 | 装備、素材の種類 | `pick.test.ts` の持ち物。壺のように特別な物は必ず |
 | 数の上限 | `combos.test.ts` の `broken()` |
 | `GameEvent` | `fx/sounds.ts` の `soundOf()`（書き忘れは型検査で落ちる） |
-| 音 | `tests/sound.test.ts`。代わりもなく無音にする物は、`decided` に足す |
+| 音 | `manifest.ts` の `SFX_KEYS` と `SOUNDS`。登録し忘れは `tests/sound.test.ts` で落ちる |
 | 戦闘以外の演出 | 通しプレイの `feel`。演出中に連打しても、行動が1回だけか |
 
 `combos.test.ts` は、行動ごとの回数が少なすぎると落ちる。起きにくい状況は、初めの状態や落とし物の確率を変えて起こす。落ちた時は、シード、煮物、行動が表示されるので、同じ状況を何度でも作れる。

@@ -3,6 +3,7 @@ import { isExtra } from '../../core/data/extra.ts';
 import { wasteBonus, type StewResult } from '../../core/progress.ts';
 import { MAT_IDS, type MatId, type Mats, type Run } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
+import { audio } from '../audio.ts';
 import type { Fx } from '../fx/Fx.ts';
 import { session } from '../session.ts';
 import { C, H, W, label, SIZE } from '../theme.ts';
@@ -88,7 +89,7 @@ export class Pot extends BaseScene {
     const [x, y] = [W / 2, 700];
     this.add.rectangle(W / 2, H / 2, W, H, C.bg);
     const pot = art(this, x, y, 'icon_pot', 420);
-    fx.sound('sfx_brew', relic ? 0.6 : 1);
+    fx.sound('sfx_brew');
     if (relic) fx.sound('sfx_relic');
     // 多い時は、種類ごとに6つまで見せる
     const all = MAT_IDS.flatMap((k, i) => Array.from({ length: Math.min(6, mats[k]) }, (_, n) => ({ k, x: x + (i - 1) * 520 + (n - 2.5) * 46 })));
@@ -116,6 +117,10 @@ export class Pot extends BaseScene {
   private brew(): void {
     const { chosen } = this;
     session.finish(chosen);
-    void this.animate((fx) => this.showBrew(fx, chosen, session.result!)).then(() => this.scene.start('Result'));
+    const result = session.result!;
+    void this.animate((fx) => this.showBrew(fx, chosen, result)).then(() => {
+      if (result.titles.length) audio.after('sfx_title');
+      this.scene.start('Result');
+    });
   }
 }

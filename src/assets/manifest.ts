@@ -45,7 +45,7 @@ export const ASSETS: readonly Asset[] = [];
 /** コードで作った、仮の音 */
 const made = <K extends SfxKey | BgmKey>(key: K, path: string): Asset<K> => ({ key, path, origin: 'ai', author: 'Claude', license: '自作の仮素材', url: '' });
 
-/** 使う音。無い音は STAND_IN で補う */
+/** 使う音。SFX_KEYS の音は、すべてここに登録する */
 export const SOUNDS: readonly Asset<SfxKey | BgmKey>[] = [
   made('sfx_tap', 'sfx/tap.mp3'),
   made('sfx_slash', 'sfx/slash.mp3'),
@@ -65,19 +65,19 @@ export const SOUNDS: readonly Asset<SfxKey | BgmKey>[] = [
   made('sfx_craft', 'sfx/craft.mp3'),
   made('sfx_brew', 'sfx/brew.mp3'),
   made('sfx_relic', 'sfx/relic.mp3'),
+  made('sfx_punch', 'sfx/punch.mp3'),
+  made('sfx_down', 'sfx/down.mp3'),
+  made('sfx_clear', 'sfx/clear.mp3'),
+  made('sfx_great', 'sfx/great.mp3'),
+  made('sfx_drink', 'sfx/drink.mp3'),
+  made('sfx_stuff', 'sfx/stuff.mp3'),
+  made('sfx_weaken', 'sfx/weaken.mp3'),
+  made('sfx_charge', 'sfx/charge.mp3'),
+  made('sfx_revive', 'sfx/revive.mp3'),
+  made('sfx_title', 'sfx/title.mp3'),
   made('bgm_hunt', 'bgm/hunt.mp3'),
   made('bgm_boss', 'bgm/boss.mp3'),
 ];
-
-/** まだ登録していない音の代わり。ここにも無ければ鳴らさない */
-export const STAND_IN: Partial<Record<SfxKey, SfxKey>> = {
-  sfx_punch: 'sfx_block',
-  sfx_charge: 'sfx_roar',
-  sfx_revive: 'sfx_heal',
-  sfx_great: 'sfx_reforge',
-  sfx_drink: 'sfx_heal',
-  sfx_stuff: 'sfx_repair',
-};
 
 /** 仮素材：色付きの丸と1文字 */
 export const PLACEHOLDER: Record<Exclude<ArtKey, `bg_${string}`>, [glyph: string, color: number]> = {
