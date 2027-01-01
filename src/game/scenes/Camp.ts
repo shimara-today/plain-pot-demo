@@ -1,7 +1,8 @@
-import { afterMix, afterReforge, afterRepair, brewPlus, canDrink, canMix, canRepair, canStuff, crafted, gearFull, haveMat, reforgeOf, pay, releaseHeal, repairBonus, repairCost, traitPlus } from '../../core/camp.ts';
-import { fineCount, potMats, relicOf } from '../../core/cauldron.ts';
+import { brewPlus, canStuff, gearFull, pay, releaseHeal, repairBonus, repairCost, traitPlus } from '../../core/camp.ts';
+import { potMats, relicOf } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import { recipeOf } from '../../core/data/gear.ts';
+import { canAdd, choicesOf, enough, leftAll, leftOf, type Choice, type Picked } from '../../core/pick.ts';
 import { slotsOf, statsOf } from '../../core/style.ts';
 import { MAT_IDS, TRAIT_IDS, type Action, type Gear, type MatId, type Run, type TraitId } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
@@ -14,14 +15,8 @@ import { HpBar, brewAbout, button, gearTitle, gearAbout, gearCard, joinItems, ma
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
-/** 小釜に入れた素材1つ */
-interface Picked {
-  mat: MatId;
-  trait?: TraitId;
-}
-
-/** 選んだ装備にできること。action がなければ、できない理由だけを出す */
-interface Choice {
+/** ボタン1つと、その説明。action がなければ、できない理由だけを出す */
+interface Row {
   id: string;
   text: string;
   about: string;
@@ -107,53 +102,24 @@ export class Camp extends BaseScene {
     button(this, { id: 'leave', x: W - 164, y: 1080 - 24 - 165, w: 248, h: 330, text: leave, primary: true, size: SIZE.body, onTap: () => this.leave() });
   }
 
-  /** 入れた素材が、鍛錬か合成に足りているか */
-  private get enough(): boolean {
-    const [a, b] = this.picked;
-    return !!a && (!b || a.mat === b.mat) && this.picked.length >= repairCost(this.run);
-  }
-
-  /** 使う素材の、変わり種の性質。素材が1つで済む時は、2つ目を使わない */
-  private traits(): TraitId[] {
-    return this.picked.slice(0, repairCost(this.run)).flatMap((p) => p.trait ?? []);
-  }
-
   /** 装備の札に付ける、今の素材でできることの印 */
   private tagsOf(g: Gear): [string, number][] {
-    const can = this.optionsFor(g);
-    const out: [string, number][] = [];
-    if (can.repair) out.push([t('tagRepair'), C.ok]);
-    if (can.reforge) out.push([t('tagReforge'), C.change]);
-    if (can.mix) out.push([t('tagMix'), C.gold]);
-    return out;
-  }
-
-  /** 今の素材で、この装備にできること */
-  private optionsFor(g: Gear) {
-    const { run, enough } = this;
-    const [a, b] = this.picked;
-    return {
-      repair: enough && canRepair(run, a!.mat, g),
-      reforge: enough ? reforgeOf(run, a!.mat, g) : null,
-      mix: !!a && !!b && canMix(run, a.mat, b.mat, g),
-    };
+    const tags = { repair: [t('tagRepair'), C.ok], reforge: [t('tagReforge'), C.change], mix: [t('tagMix'), C.gold] } as const;
+    return choicesOf(this.run, this.picked, g).flatMap(({ id }): [string, number][] => (id in tags ? [[...tags[id as keyof typeof tags]]] : []));
   }
 
   /** あと何を入れると、何ができるか */
   private needMore(): string[] {
-    return [...(this.enough ? [] : [tr('canSame')]), tr(isExtra(this.run.stew) ? 'canDiffExtra' : 'canDiff')];
+    return [...(enough(this.run, this.picked) ? [] : [tr('canSame')]), tr(isExtra(this.run.stew) ? 'canDiffExtra' : 'canDiff')];
   }
 
   /** 素材の札。変わり種を持っていれば、押すと選ぶ画面を出す */
   private drawMats(): void {
     const { run, picked } = this;
     MAT_IDS.forEach((k, i) => {
-      const used = picked.filter((p) => p.mat === k).length;
-      const left = haveMat(run, k) - used;
-      const fine = fineCount(run.fine, k) - picked.filter((p) => p.mat === k && p.trait).length;
-      // 素材1つで鍛錬できる時、同じ素材の2つ目は、煮汁にしか使えない
-      const spare = repairCost(run) === 1 && picked[0]?.mat === k && !canDrink(run);
-      const on = left > 0 && picked.length < 2 && !spare;
+      const left = leftAll(run, picked, k);
+      const fine = left - leftOf(run, picked, k);
+      const on = canAdd(run, picked, k);
       const tap = fine ? () => this.openMats(k) : () => this.pick({ mat: k });
       const tile = new Tile(this, { id: `mat_${k}`, x: PAD + 200 + i * 340, y: 606, w: 310, h: 150, onTap: on ? tap : null });
       tile.add([matArt(this, -90, 0, k, 100), label(this, -20, fine ? -16 : 0, t('times', { n: left }), { size: SIZE.lead })]);
@@ -167,7 +133,7 @@ export class Camp extends BaseScene {
   /** 系統の中から、入れる素材を選ぶ */
   private openMats(k: MatId): void {
     const { run } = this;
-    const left = (trait?: TraitId) => (trait ? (run.fine[k][trait] ?? 0) : run.mats[k]) - this.picked.filter((p) => p.mat === k && p.trait === trait).length;
+    const left = (trait?: TraitId) => leftOf(run, this.picked, k, trait);
     const list = [undefined, ...TRAIT_IDS].filter((x) => left(x) > 0);
     this.openOverlay(() => {
       const rows = Math.ceil(list.length / 2);
@@ -204,32 +170,29 @@ export class Camp extends BaseScene {
 
   /** 装備を選ぶ前：この素材でできることの一覧と、装備がいらない作成と煮汁のボタン */
   private drawCan(): void {
-    const { run, picked, enough: ready } = this;
+    const { run, picked } = this;
+    const ready = enough(run, picked);
     const [a, b] = picked as [Picked, Picked?];
     const extra = isExtra(run.stew);
     const made = b && recipeOf(a.mat, b.mat);
     const full = gearFull(run);
     const lines: string[] = [];
-    const any = (f: (g: Gear) => unknown) => run.gear.some(f);
+    const can = new Set(run.gear.flatMap((g) => choicesOf(run, picked, g).map((c) => c.id)));
     if (ready) {
-      const fix = any((g) => this.optionsFor(g).repair);
-      const forge = any((g) => this.optionsFor(g).reforge);
-      if (fix) lines.push(tr('canRepair'));
-      if (forge) lines.push(tr('canReforge'));
-      if (!fix && !forge) lines.push(tr('canNothing'));
+      if (can.has('repair')) lines.push(tr('canRepair'));
+      if (can.has('reforge')) lines.push(tr('canReforge'));
+      if (!can.has('repair') && !can.has('reforge')) lines.push(tr('canNothing'));
     }
     if (!b) lines.push(...this.needMore());
-    if (made && any((g) => this.optionsFor(g).mix)) lines.push(tr('canMix'));
+    if (can.has('mix')) lines.push(tr('canMix'));
     if (made && full) lines.push(tr('canSwap'));
-    const buttons: Choice[] = [];
-    if (made && !full) {
-      const g = crafted(run, made, [a.trait, b.trait]);
-      buttons.push({ id: 'make', text: t('campMake', { name: t(`gear.${made}`) }), about: this.about(g, t('durabilityMax', { max: g.max })), action: this.craftWith() });
-    }
-    if (b && extra) {
-      const about = run.brew ? tr('drunk', { list: brewAbout(run.brew) }) : tr('drinkAbout', { list: brewAbout(brewPlus(run, a.mat, b.mat, [a.trait, b.trait])) });
-      buttons.push({ id: 'drink', text: t('drinkButton'), about, action: canDrink(run) ? { type: 'drink', a: a.mat, b: b.mat, traitA: a.trait, traitB: b.trait } : undefined });
-    }
+    const buttons: Row[] = choicesOf(run, picked).map(({ id, action, next }) =>
+      next
+        ? { id, action, text: t('campMake', { name: t(`gear.${next.k}`) }), about: this.about(next, t('durabilityMax', { max: next.max })) }
+        : { id, action, text: t('drinkButton'), about: tr('drinkAbout', { list: brewAbout(brewPlus(run, a.mat, b!.mat, [a.trait, b!.trait])) }) },
+    );
+    // もう飲んでいれば、押せないボタンに、効いている煮汁を出す
+    if (b && extra && run.brew) buttons.push({ id: 'drink', text: t('drinkButton'), about: tr('drunk', { list: brewAbout(run.brew) }) });
     // ボタンが2段の時は、見出しを省いて場所を空ける
     const two = buttons.length > 1;
     if (!two) label(this, X, 214, t('campCan'), { color: C.mut });
@@ -237,13 +200,8 @@ export class Camp extends BaseScene {
     this.drawRows(buttons);
   }
 
-  private craftWith(replaceId?: number): Action {
-    const [a, b] = this.picked as [Picked, Picked];
-    return { type: 'craft', a: a.mat, b: b.mat, traitA: a.trait, traitB: b.trait, replaceId };
-  }
-
   /** ボタンと、その説明を、下から積んで並べる */
-  private drawRows(rows: Choice[]): void {
+  private drawRows(rows: Row[]): void {
     rows.forEach((c, i) => {
       const y = 456 - (rows.length - 1 - i) * 144;
       const wide = 310;
@@ -254,45 +212,42 @@ export class Camp extends BaseScene {
 
   /** 素材と装備を選んだ時：できることをボタンで並べる */
   private drawChoices(g: Gear): void {
-    const { run, enough: ready } = this;
-    const [a, b] = this.picked as [Picked, Picked?];
-    const gearId = g.id;
-    const rows: Choice[] = [];
+    const { run, picked } = this;
+    const [a, b] = picked as [Picked, Picked?];
     /** 鍛錬で変わる所。壺には段がない */
     const change = (next: Gear) => {
       const list = [tr('maxUp', { a: `${g.d}/${g.max}`, b: `${next.d}/${next.max}` })];
       if (next.lv > g.lv) list.unshift(tr('lvUp', { a: g.lv + 1, b: next.lv + 1 }));
-      return [joinItems(list), this.about(next, '').trim()].filter(Boolean).join('\n');
+      return [joinItems(list), this.about(next, '').trim()];
     };
-    const traits = this.traits();
-    if (ready) {
-      const { mat } = a;
-      const can = this.optionsFor(g);
-      if (can.repair) rows.push({ id: 'repair', text: t('repairButton'), about: change(afterRepair(run, g, traits)), action: { type: 'repair', mat, gearId, traits } });
-      const to = can.reforge;
-      if (to) {
-        const next = afterReforge(run, g, to, traits);
-        const about = [tr('rowReforge', { name: t(`gear.${to}`) }), to === 'keepJar' ? t('rowJar') : this.about(next, t('durabilityMax', { max: next.max }))].join('\n');
-        rows.push({ id: 'reforge', text: t('reforgeButton'), about, action: { type: 'reforge', mat, gearId, traits } });
-      }
-    }
-    const made = b && recipeOf(a.mat, b.mat);
-    if (made) {
-      const [traitA, traitB] = [a.trait, b.trait];
-      if (this.optionsFor(g).mix) rows.push({ id: 'mix', text: t('mixButton'), about: change(afterMix(run, g, a.mat, b.mat, [traitA, traitB])), action: { type: 'mix', a: a.mat, b: b.mat, traitA, traitB, gearId } });
-      else if (isExtra(run.stew) && !g.inside) rows.push({ id: 'mix', text: t('mixButton'), about: t('rowFull') });
-      const next = crafted(run, made, [traitA, traitB]);
-      const full = gearFull(run);
+    const full = gearFull(run);
+    const rowOf = ({ id, next }: Choice): [text: string, about: string[]] => {
+      const made = next!;
+      const name = t(`gear.${made.k}`);
+      const whole = () => this.about(made, t('durabilityMax', { max: made.max }));
+      if (id === 'repair') return [t('repairButton'), change(made)];
+      if (id === 'mix') return [t('mixButton'), change(made)];
+      if (id === 'reforge') return [t('reforgeButton'), [tr('rowReforge', { name }), made.inside ? t('rowJar') : whole()]];
       const heal = full ? releaseHeal(run, g) : 0;
-      const first = t(full ? 'rowSwap' : 'rowMake', { name: t(`gear.${made}`) });
-      const about = [heal ? joinItems([first, tr('plus.heal', { n: heal })]) : first, this.about(next, t('durabilityMax', { max: next.max }))];
-      rows.push({ id: 'swap', text: full ? t('swapButton') : t('craftButton'), about: about.join('\n'), action: this.craftWith(full ? gearId : undefined) });
-    }
+      const first = t(full ? 'rowSwap' : 'rowMake', { name });
+      return [t(full ? 'swapButton' : 'craftButton'), [heal ? joinItems([first, tr('plus.heal', { n: heal })]) : first, whole()]];
+    };
+    const choices = choicesOf(run, picked, g);
+    // 心臓の丸煮がある時など、入れても使わない物は、手元に残る。その時のボタンは1つだけなので、見出しの下が空いている
+    const rest = choices.length === 1 ? picked.find((p) => !choices[0]!.used.includes(p)) : undefined;
+    if (rest) label(this, X, 290, t('rowLeft', { name: matName(rest.mat, rest.trait) }), { color: C.mut });
+    const rows = choices.map((c): Row => {
+      const [text, about] = rowOf(c);
+      return { id: c.id, text, about: about.filter(Boolean).join('\n'), action: c.action };
+    });
+    // 減っていない装備は強化鍛錬できないので、理由を出す
+    const made = b && recipeOf(a.mat, b.mat);
+    if (made && isExtra(run.stew) && !g.inside && !rows.some((r) => r.id === 'mix')) rows.unshift({ id: 'mix', text: t('mixButton'), about: t('rowFull') });
     label(this, X, 218, gearTitle(g), { size: SIZE.body });
     if (rows.length) this.drawRows(rows);
     else {
-      label(this, X, 360, t(b || ready ? 'rowNone' : 'campCan'), { color: C.mut });
-      if (!b && !ready) rich(this, X, 400, this.needMore().join('\n'), { oy: 0, wrap: WIDE, gap: 1.35 });
+      label(this, X, 360, t(b || enough(run, picked) ? 'rowNone' : 'campCan'), { color: C.mut });
+      if (!b && !enough(run, picked)) rich(this, X, 400, this.needMore().join('\n'), { oy: 0, wrap: WIDE, gap: 1.35 });
     }
   }
 

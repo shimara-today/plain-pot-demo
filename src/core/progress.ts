@@ -167,12 +167,16 @@ export const startOf = (c: Course, tune: Tune, ids: readonly number[] = []): Sta
   carried: isExtra(stewNo(c)) ? c.chest : carried(c, tune, ids),
 });
 
+/** 煮物を外せるか、空いた枠に付けられるか */
+export const canToggleRelic = (c: Course, id: RelicId, stew = stewNo(c)): boolean =>
+  c.equipped.includes(id) || (c.owned.includes(id) && c.equipped.length < relicSlots(stew));
+
 /** 煮物を付け外しする。変えられなければ false */
 export function toggleRelic(c: Course, id: RelicId, stew = stewNo(c)): boolean {
+  if (!canToggleRelic(c, id, stew)) return false;
   const i = c.equipped.indexOf(id);
   if (i >= 0) c.equipped.splice(i, 1);
-  else if (c.owned.includes(id) && c.equipped.length < relicSlots(stew)) c.equipped.push(id);
-  else return false;
+  else c.equipped.push(id);
   return true;
 }
 

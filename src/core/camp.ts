@@ -19,8 +19,17 @@ export function makeGear(run: Run, k: GearId, crafted: boolean): Gear {
   return { id: ++run.nextId, k, d: max, max, up: 0, lv: 0, ...(isJar(k) ? { inside: [] } : {}) };
 }
 
-/** 鍛錬と合成に使う素材の数 */
+/** 鍛錬と合成に必要な素材の数 */
 export const repairCost = (run: Run): number => (run.relics.includes('core3') ? 1 : run.tune.repairCost);
+
+type Traits = readonly (TraitId | undefined)[];
+
+/** 小釜に入る素材の数 */
+export const PICK_MAX = 2;
+
+/** 鍛錬と合成で減る素材の数。1つで済む時も、変わり種を2つ入れれば2つとも使う。to は合成してできる物。壺には補正が付かないので増えない */
+const matsFor = (run: Run, gear: Gear, traits: Traits, to: GearId = gear.k): number =>
+  isJar(to) ? repairCost(run) : Math.max(repairCost(run), Math.min(PICK_MAX, traits.length));
 
 /** 鍛錬で増える最大耐久。心臓の丸煮を重ねると増える */
 export const repairBonus = (run: Run): number =>
@@ -28,8 +37,6 @@ export const repairBonus = (run: Run): number =>
 
 /** 普通の物と変わり種を合わせた、素材の数 */
 export const haveMat = (run: Run, mat: MatId): number => run.mats[mat] + fineCount(run.fine, mat);
-
-type Traits = readonly (TraitId | undefined)[];
 
 /** n個のうち traits の分を変わり種にして払えるか */
 function canPay(run: Pick<Run, 'mats' | 'fine'>, mat: MatId, n: number, traits: Traits): boolean {
@@ -115,8 +122,9 @@ function temper(run: Run, gear: Gear, next: Gear): { great?: true } {
 
 export function repair(run: Run, mat: MatId, gearId: number, traits: Traits = []): GameEvent[] | null {
   const g = run.gear.find((x) => x.id === gearId);
-  const n = repairCost(run);
-  if (!g || !canRepair(run, mat, g) || !canPay(run, mat, n, traits)) return null;
+  if (!g || !canRepair(run, mat, g)) return null;
+  const n = matsFor(run, g, traits);
+  if (!canPay(run, mat, n, traits)) return null;
   pay(run, mat, n, traits);
   return [{ type: 'repaired', gearId, ...temper(run, g, afterRepair(run, g, traits)) }];
 }
@@ -161,8 +169,9 @@ export function afterReforge(run: Run, gear: Gear, k: GearId, traits: Traits = [
 export function reforge(run: Run, mat: MatId, gearId: number, traits: Traits = []): GameEvent[] | null {
   const g = run.gear.find((x) => x.id === gearId);
   const k = g && reforgeOf(run, mat, g);
-  const n = repairCost(run);
-  if (!g || !k || !canPay(run, mat, n, traits)) return null;
+  if (!g || !k) return null;
+  const n = matsFor(run, g, traits, k);
+  if (!canPay(run, mat, n, traits)) return null;
   const next = afterReforge(run, g, k, traits);
   pay(run, mat, n, traits);
   // 壺になると、補正はなくなる

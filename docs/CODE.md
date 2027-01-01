@@ -39,6 +39,7 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `run.ts` | `newRun()` で煮会を始め、`act()` で操作を受ける |
 | `battle.ts` | 戦闘。`useGear()`、敵の予告 `intent()`、敵の強さ `scaleOf()` |
 | `camp.ts` | 小釜。鍛錬、合成、作成、強化鍛錬、煮汁、壺、捨てる、並べ替え |
+| `pick.ts` | 小釜に入れた素材と選んだ装備から、できることと送る行動を決める。小釜の画面は、ここの結果に文章と位置を付けるだけ |
 | `cauldron.ts` | 大釜。素材の数から煮物を決める |
 | `roll.ts`、`road.ts` | 無限煮会の行き先の抽選と、行き先、出来事を選ぶこと |
 | `style.ts` | 流儀、Lv、補正を足した装備の数値 `statsOf()` |

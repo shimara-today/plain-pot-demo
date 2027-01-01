@@ -9,7 +9,7 @@
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { alive, jarPicks } from '../src/core/battle.ts';
-import { afterMix, afterRepair, afterReforge, brewPlus, canDrink, canMix, canRepair, canStuff, crafted, gearFull, haveMat, reforgeOf, releaseHeal, repairCost } from '../src/core/camp.ts';
+import { afterMix, afterRepair, afterReforge, brewPlus, canDrink, canMix, canRepair, canStuff, crafted, gearFull, haveMat, PICK_MAX, reforgeOf, releaseHeal, repairCost } from '../src/core/camp.ts';
 import { potMats, relicOf } from '../src/core/cauldron.ts';
 import { isExtra, STEWS } from '../src/core/data/extra.ts';
 import { GEAR_IDS, isJar, recipeOf, REFORGE, type GearId } from '../src/core/data/gear.ts';
@@ -148,11 +148,16 @@ function campMove(r: Run, p: Policy): Action | null {
     }
   for (const mat of MAT_IDS)
     for (const g of r.gear) {
-      const cost = repairCost(r) * hold;
-      const fine = fineOf(r, mat, repairCost(r));
-      if (p.repair && canRepair(r, mat, g)) consider(worth(r, p, afterRepair(r, g, fine)) - worth(r, p, g) - cost, { type: 'repair', mat, gearId: g.id, traits: fine });
       const k = p.reforge && reforgeOf(r, mat, g);
-      if (k) consider(worth(r, p, afterReforge(r, g, k, fine)) - worth(r, p, g) - cost, { type: 'reforge', mat, gearId: g.id, traits: fine });
+      // 心臓の丸煮があれば1つで済むが、変わり種を2つ使うこともできる
+      for (let n = repairCost(r); n <= PICK_MAX; n++) {
+        const fine = fineOf(r, mat, n);
+        const more = n > repairCost(r);
+        if (more && fine.length < n) break;
+        const cost = n * hold;
+        if (p.repair && canRepair(r, mat, g) && !(more && isJar(g.k))) consider(worth(r, p, afterRepair(r, g, fine)) - worth(r, p, g) - cost, { type: 'repair', mat, gearId: g.id, traits: fine });
+        if (k && !(more && isJar(k))) consider(worth(r, p, afterReforge(r, g, k, fine)) - worth(r, p, g) - cost, { type: 'reforge', mat, gearId: g.id, traits: fine });
+      }
     }
   if (isExtra(r.stew) && p.repair)
     for (const a of MAT_IDS)

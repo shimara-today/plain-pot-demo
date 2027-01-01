@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { isExtra } from '../../core/data/extra.ts';
 import { RANKS, relicSlots, SERIES, type RelicId } from '../../core/data/relics.ts';
-import { stackOf } from '../../core/progress.ts';
+import { canToggleRelic, stackOf } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, box, css, label, SIZE } from '../theme.ts';
@@ -44,7 +44,7 @@ export class Relics extends BaseScene {
         const have = owned.includes(id);
         const seen = have || progress.codex.includes(id);
         const on = have && equipped.includes(id);
-        const free = session.canToggle && (on || equipped.length < slots);
+        const free = have && session.canToggle && canToggleRelic(progress.course, id, session.stew);
         const tile = new Tile(this, {
           id,
           x: PAD + w / 2 + col * (w + 20),
@@ -53,7 +53,7 @@ export class Relics extends BaseScene {
           h,
           color: have ? C.panel2 : C.deep,
           ring: on ? C.ink : undefined,
-          onTap: have && free ? () => this.toggle(id) : null,
+          onTap: free ? () => this.toggle(id) : null,
         });
         tile.add(relicKind(this, -w / 2 + 24, -100, s, rank, have ? C.gold : seen ? C.mut : C.dim));
         if (!seen) {

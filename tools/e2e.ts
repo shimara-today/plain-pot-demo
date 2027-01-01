@@ -246,7 +246,7 @@ async function hunt(g: Game, name: string, first: boolean): Promise<void> {
       const full = r.gear.length >= slotsOf(r.tune, r.style);
       if (first) await shot(full ? '9_swap' : '8_craft');
       const worst = r.gear.reduce((w, x, i) => (x.d < r.gear[w]!.d ? i : w), 0);
-      await g.press(...(full ? [`gear${worst}`, 'swap'] : ['make']));
+      await g.press(...(full ? [`gear${worst}`, 'craft'] : ['craft']));
       await until(`Camp:${r.fight}-${done}-${r.stats.craft + 1}-`);
     } else {
       await g.press('leave');
@@ -424,7 +424,7 @@ async function revive(): Promise<string> {
   return '賢者の石と、煮会3の負け：成功';
 }
 
-/** 心臓炉：素材1つで鍛錬、合成。同じ素材の2つ目は入らない。装備の編集と回復も見る */
+/** 心臓炉：素材1つで鍛錬、合成。同じ素材の2つ目も入るが、使うのは1つ。装備の編集と回復も見る */
 async function furnace(name: string, options: BrowserContextOptions): Promise<string> {
   const g = await openGame(name, options, false, '', making(['core3', 'core2', 'hide1'], 2, (r) => {
     r.phase = 'camp';
@@ -439,10 +439,13 @@ async function furnace(name: string, options: BrowserContextOptions): Promise<st
   await g.shot('camp');
   await g.press('mat_fang');
   await g.until('Camp:1-0-0-fang', true);
-  await g.tap(380, 606);
-  await g.page.waitForTimeout(200);
-  check((await g.screen()) === 'Camp:1-0-0-fang', `同じ素材の2つ目は入らない（今は ${await g.screen()}）`);
   await g.shot('one');
+  await g.press('mat_fang');
+  await g.until('Camp:1-0-0-fang+fang', true);
+  await g.press('gear0');
+  await g.shot('same');
+  await g.press('slot1');
+  await g.until('Camp:1-0-0-fang', true);
   await g.press('mat_hide');
   await g.until('Camp:1-0-0-fang+hide', true);
   await g.press('gear1');
@@ -626,7 +629,8 @@ async function extraCamp(name: string, options: BrowserContextOptions): Promise<
     r.fine = { fang: { sharp: 1 }, hide: { heal: 1, hard: 2 }, core: {} };
     r.loot = ['hide', 'core', 'fang'];
     r.lootFine = [{ mat: 'fang', trait: 'sharp' }];
-    r.gear = (['sword', 'shield', 'wand', 'cinder', 'needle', 'tonic'] as const).map((k, i) => ({ id: i + 1, k, d: i < 3 ? 1 : 3, max: 3, up: 0, lv: i === 0 ? 2 : 0 }));
+    r.gear = (['sword', 'shield', 'wand', 'cinder', 'needle', 'tonic'] as const).map((k, i) => ({ id: i + 1, k, d: i < 3 ? 1 : i === 4 ? 2 : 3, max: 3, up: 0, lv: i === 0 ? 2 : 0 }));
+    r.nextId = r.gear.length;
     r.road = [{ foes: [{ k: 'boar', strong: true }, { k: 'slime' }, { k: 'wolf' }] }, { event: 'oddPot' }];
     r.fight = 1;
     r.path = [['slime'], [], [], ['dragon']];
@@ -671,7 +675,7 @@ async function extraCamp(name: string, options: BrowserContextOptions): Promise<
   await g.press('mat_fang', 'mat_hide', 'pick_hard', 'gear3');
   await g.until('Camp:1-2-0-fang+hide*hard@3/6', true);
   await g.shot('choice_full');
-  await g.press('swap');
+  await g.press('craft');
   await g.until('Camp:1-2-1-', true);
   await g.press('gear1');
   await g.until('Camp:1-2-1-@1/6', true);
@@ -684,6 +688,24 @@ async function extraCamp(name: string, options: BrowserContextOptions): Promise<
   await g.shot('chart');
   await g.tap(960, 1070);
   await g.until('Camp:1-2-1-@1/6', true);
+
+  // 煮汁を飲んだ後でも、同じ系統の2つ目が入る。変わり種を2つ使うと、両方の補正が付く
+  await g.press('gear1', 'mat_core', 'mat_core', 'drink');
+  await g.until('Camp:1-2-1-', true);
+  r = (await g.run())!;
+  check(r.brew, '煮汁を飲む');
+  await g.press('mat_hide');
+  await g.until('Camp:1-2-1-?', true);
+  await g.press('pick_heal', 'mat_hide', 'pick_hard', 'gear4');
+  await g.until('Camp:1-2-1-hide*heal+hide*hard@4/6', true);
+  await g.shot('double');
+  await g.press('slot1', 'mat_hide', 'pick_plain', 'gear4');
+  await g.until('Camp:1-2-1-hide*heal+hide@4/6', true);
+  await g.shot('left');
+  await g.press('slot1', 'mat_hide', 'pick_hard', 'gear4', 'repair');
+  await g.until('Camp:1-3-1-', true);
+  r = (await g.run())!;
+  check(r.gear[4]!.plus?.heal === 2 && r.gear[4]!.plus.block === 3, '変わり種2つの補正が両方付く');
 
   // 行き先へ進み、敵3体と強敵の戦い
   await g.press('leave');
