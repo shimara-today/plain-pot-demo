@@ -5,7 +5,7 @@ import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
-import { button, panel, relicAbout, relicKind, stewName } from '../ui/widgets.ts';
+import { button, panel, joinItems, relicAbout, relicKind, stewName } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 /** 煮会の終わりに、大釜へ入れる素材を選ぶ */
@@ -30,8 +30,9 @@ export class Pot extends BaseScene {
     this.backButton(t('toTitle'));
     label(this, W / 2, 84, t(run.win ? 'potWin' : 'potLose'), { display: true, size: 76, ox: 0.5, color: run.win ? C.ok : C.hot });
     label(this, W / 2, 176, t(run.win ? 'potWinNote' : 'potLoseNote'), { ox: 0.5, size: 44 });
-    label(this, W / 2, 232, t('join.items', { a: t('potTitle'), b: t('pot.rest') }), { ox: 0.5, color: C.mut });
-    if (MAT_IDS.some((k) => fineCount(run.fine, k))) rich(this, W / 2, 520, tr('potFine'), { ox: 0.5, color: C.fine });
+    // ＋−のボタンと大釜の欄の間は狭いので、変わり種の数え方も上の行に続ける
+    const note = [t('join.items', { a: t('potTitle'), b: t('pot.rest') }), ...(MAT_IDS.some((k) => fineCount(run.fine, k)) ? [tr('potFine')] : [])];
+    rich(this, W / 2, 232, joinItems(note), { ox: 0.5, color: C.mut });
 
     MAT_IDS.forEach((k, i) => {
       const x = W / 2 + (i - 1) * 520;
@@ -52,7 +53,10 @@ export class Pot extends BaseScene {
       const stacked = owned.includes(r.id) ? t('relicOwned', { n: (session.course.counts[r.id] ?? 1) + 1 }) : t('relicNew');
       label(this, W / 2 + 580, 610, codex.includes(r.id) || session.owned.includes(r.id) ? stacked : t('relicFirst'), { ox: 1, color: C.mut });
       label(this, W / 2 - 300, 694, t(`relic.${r.id}`), { display: true, size: 60 });
-      rich(this, W / 2 - 300, 780, relicAbout(r.id), { size: 44 });
+      rich(this, W / 2 - 300, 766, relicAbout(r.id), { size: 44 });
+      // なぜこの煮物になるのかを残す
+      const why = r.series === 'mix' ? t('potWhyMix') : t('potWhy', { mat: t(`mat.${r.series}`) });
+      label(this, W / 2 - 300, 814, t('join.items', { a: why, b: t('potWhyCount', { n: r.count, rank: r.rank }) }), { size: 32, color: C.mut });
     } else label(this, W / 2, 694, t('forecastNone'), { ox: 0.5, size: 46 });
 
     button(this, { id: 'brew', x: W / 2, y: 952, w: 700, h: 160, text: t('potConfirm'), primary: true, size: 64, onTap: () => this.brew() });

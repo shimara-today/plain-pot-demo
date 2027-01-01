@@ -115,9 +115,11 @@ export class Battle extends BaseScene {
     if (run.brew) rich(this, left, y + 72, tr('drunk', { list: brewAbout(run.brew) }), { oy: 0, wrap: w - 56, color: C.ok, gap: 1.05 });
     const plan = chosen === null ? null : planOf(run, chosen, this.target, this.inside);
     const top = y + (run.brew ? 172 : 84);
-    if (plan) rich(this, left, top, this.planText(plan.run), { oy: 0, wrap: w - 56, gap: 1.12, tips: false });
-    else label(this, left, top + 24, t('planEmpty'), { size: 44 });
-    label(this, x + w / 2, y + h - 190, t('actNote'), { ox: 0.5, color: C.mut });
+    // 煮汁の行がある時は、小さくして欄に収める
+    const text = plan && rich(this, left, top, this.planText(plan.run), { oy: 0, wrap: w - 56, gap: 1.12, tips: false, size: run.brew ? 36 : 40 });
+    if (!text) label(this, left, top + 24, t('planEmpty'), { size: 44 });
+    // 長い時は、注意書きを出さずに場所を空ける
+    if (top + (text?.height ?? 0) < y + h - 215) label(this, x + w / 2, y + h - 190, t('actNote'), { ox: 0.5, color: C.mut });
     button(this, { id: 'act', x: x + w / 2, y: y + h - 88, w: w - 40, h: 140, text: t('actButton'), primary: true, size: 56, onTap: plan ? () => void this.use() : null });
   }
 
@@ -128,8 +130,12 @@ export class Battle extends BaseScene {
     // 1つ目で敵を倒しきると2つ目は残るので、実際に減る物だけを出す
     const left = after.gear.find((g) => g.id === chosen)?.inside;
     const used = jar ? this.inside.map((id) => jar.inside!.find((g) => g.id === id)!).filter((g) => left!.find((x) => x.id === g.id)?.d !== g.d) : [];
-    const names = jar ? used.map((g) => g.k) : [run.gear.find((g) => g.id === chosen)?.k ?? 'fist'];
-    const lines = [tr('planUse', { name: joinSlash(names.map((k) => t(`gear.${k}`))) })];
+    const own = run.gear.find((g) => g.id === chosen);
+    // 使うと壊れる物は、名前の後ろに書く。壺の中身は、壊れると取り除かれる
+    const breaks = (g: Gear) => (jar ? !left!.some((x) => x.id === g.id) : after.gear.find((x) => x.id === g.id)?.d === 0);
+    const name = (g: Gear) => (breaks(g) ? t('planBreaks', { name: t(`gear.${g.k}`) }) : t(`gear.${g.k}`));
+    const names = jar ? used.map(name) : [own ? name(own) : t('gear.fist')];
+    const lines = [tr('planUse', { name: joinSlash(names) })];
     after.battle!.enemies.forEach((e, i) => {
       const was = run.battle!.enemies[i]!.hp;
       if (!was || was === e.hp) return;
