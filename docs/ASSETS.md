@@ -16,9 +16,10 @@
 | アイコン（敵、狩人、装備、素材、煮物、印、出来事） | 58 | `public/assets/icons/` | 16×16のドット絵。Claudeが書いたコードで描いた |
 | 効果音 | 28 | `public/assets/sfx/` | Claudeが書いたコードで合成した |
 | BGM | 2 | `public/assets/bgm/` | 同上 |
-| フォント | 2書体 | `public/assets/fonts/` | Dela Gothic One、Zen Kaku Gothic New（ライセンスは同じフォルダ） |
+| フォント | 5書体 | `public/assets/fonts/` | Dela Gothic One、Zen Kaku Gothic New。中国語と韓国語の字は Noto Sans SC、TC、KR（ライセンスは同じフォルダ）。使う字だけを、言語ごとに分けてある |
 | 背景 | 9 | `public/assets/bg/` | 地になる2枚（森、石の壁）と、上に置く部品7つ（木3、月、テント、焚き火、大釜）。Claudeが書いたコードで描いた |
 | 紹介用の画像 | 14 | `promo/` | 表紙2、画面10、GIF 2。`npm run promo` で作り直す。ゲームの本体には入らない |
+| 絵の説明書 | 14 | `public/guide/` | 日本語と英語で7枚ずつ。`npm run guide` で作り直す。設定の「絵の説明書」で開き、itch.io のページにも貼る |
 
 - 敵は、形と色の記号（オオカミは青い逆三角など）。**動物の絵ではない**ので、本素材に替えるまでのつなぎと考える
 - 煮物は、名前の食べ物ではなく、**効果を表す記号**（鱗の軟膏は、盾と下向きの矢印）。左下の黄色い点が★の数

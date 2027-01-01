@@ -26,7 +26,7 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `src/platform/` | 保存。公開先で変わる物はここに置く |
 | `src/i18n/` | 画面の文章（CSV） |
 | `src/assets/` | 絵と音の登録（`manifest.ts`）、仮素材、クレジットに出す物（`credits.ts`） |
-| `src/custom/` | 数値を変える欄（`form.ts`）と、カスタムゲームの画面（`panel.ts`）。HTML の入力欄で作る |
+| `src/custom/` | ゲームの画面に重ねる、HTML で作る画面。数値を変える欄（`form.ts`）、カスタムゲーム（`panel.ts`）、絵の説明書（`manual.ts`） |
 | `src/debug/` | デバッグ画面。欄は `src/custom/form.ts` を使い回す。開発中か `?debug=1` の時だけ読み込む |
 | `tests/` | ルール、保存、文章、素材のテスト |
 | `tools/` | 自動プレイ、通しプレイ、文章とフォントの生成、紹介用の画像。`tools/assets/` は素材を作ったコード |
@@ -108,8 +108,9 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 - 戦闘以外の演出は `BaseScene.animate()` で見せる。その間は画面全体を覆って操作を止め、押すかキーで早送りする。**保存と結果の計算は、演出の前に済ませる**
 - 演出の途中で画面が変わったら、`Fx.wait()` は終わらない。続きが、消えた物に触らないようにするため
 - `canvas.dataset.bgm` は今の曲、`dataset.sfx` は直近に鳴らした音30個。通しプレイが読む
-- `canvas.dataset.tiles` には、今押せる `Tile` の名前と場所が入る。通しプレイは `g.press('act')` のように名前で押す
+- `canvas.dataset.tiles` には、今押せる `Tile` の名前と場所が入る。通しプレイは `g.press('act')` のように名前で押し、絵の説明書は矢印の先をここから取る
 - `canvas.spills()` は、札や板や画面からはみ出した文字と、重なった文字を返す。通しプレイが撮る時だけ呼び、1つでもあれば失敗する
+- 札、板、画面、隣の文字に収まらない文字は、描いた後に `ui/tuck.ts` が縮める（計算は `ui/fitting.ts`）。70％より小さくなるなら、通しプレイが失敗にする。その時は文を短くする
 - 長くなりうる文字は、`label()` の `fit` で幅を決めると、超えた時だけ縮む。絵や背景の上の文字には、`edge` で暗い縁を付ける
 - **押すと選ぶだけ、実行は必ずボタン。** 装備や素材の札を押しただけで、物を消費しない
 
@@ -134,12 +135,14 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 
 `texts/*.csv` → `tools/textsCsv.ts` → `texts.gen.ts`（自動で作るので直さない）→ `t('名前', { n: 3 })`。
 
+- 日本語と英語はゲームの本体に入る。ほかの7言語は `texts/lang/*.csv` から `i18n/lang/*.gen.ts` になり、**選ばれた言語の分だけを、フォントと一緒に読む**（`loadTexts()`、`lang.ts` の `chooseLang()`）。訳がない文と、読めなかった時は英語になる
+- 言語の一覧は `i18n/langs.ts`
 - 言語は `setLang()` で替わる。画面を描いた後に替えたら、描き直す。画面の外で `t()` の結果を変数に残すと、前の言語のままになる
 - デバッグ画面は日本語だけ。カスタムゲームは両方ある
 - `t()` は普通の文字、`tr()` は数字と用語に印の付いた文を返す。`tr()` の文は `rich()` で描く
 - `名前.about` の行がある用語は、`tr()` の文の中で色が付き、説明が出る
 - 名前や `{n}` の書き忘れは、型検査で分かる
-- フォントは、使う文字だけを抜き出して同梱している。新しい文字を使ったら `npm run texts`
+- フォントは、使う文字だけを抜き出して、言語ごとに分けて同梱している（`tools/chars.ts` の `FONT_SETS`）。新しい文字を使ったら `npm run texts`
 
 CSVの書き方は [README](../README.md) の「文章を直す」。
 
@@ -153,9 +156,11 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 | `tools/simulate.ts` | 自動プレイ。[TUNING.md](TUNING.md) |
 | `tools/sounds.ts` | 音の長さ、大きさ、前後の無音を測る。`npm run sounds` |
 | `tools/verify.ts`、`tools/sheet.ts` | 確認をまとめて行う。撮った画像を並べる |
+| `tools/translate.ts` | 7言語の訳を足す、直す。[DEVELOPMENT.md](DEVELOPMENT.md) の「ほかの言語」 |
+| `tools/guide.ts` | 絵の説明書。文は `guide.csv`、指す物と説明の置き場所は `SHEETS`。説明どうしか、指す物と重なったら失敗する |
 | `tools/promo.ts`、`tools/gif.ts` | itch.io に載せる画像。表紙は今のアイコンと背景から組み、画面の画像とGIFはゲームを動かして撮る |
-| `tools/e2e.ts` | 実ブラウザの通しプレイと撮影。名前に `_en` が付く検査は、英語で遊ぶ。`npm run e2e -- [保存先] [検査の名前…]` で一部だけ走らせられる。`E2E_SHARD=1/4` で、4つに分けた1つ目だけを走らせる |
-| `tools/play.ts` | ブラウザを開く、保存を入れる、押せるまで待つ。通しプレイと紹介用の画像が使う |
+| `tools/e2e.ts` | 実ブラウザの通しプレイと撮影。名前に `_en` や `_de` が付く検査は、その言語で遊ぶ。`langs` と書くと、足した7言語の細かい検査を全部走らせる。`npm run e2e -- [保存先] [検査の名前…]` で一部だけ走らせられる。`E2E_SHARD=1/4` で、4つに分けた1つ目だけを走らせる |
+| `tools/play.ts`、`tools/scenes.ts` | ブラウザを開く、保存を入れる、押せるまで待つ。`scenes.ts` は、紹介用の画像と絵の説明書で使う途中の場面 |
 | `.github/workflows/` | GitHub での確認（`ci.yml`）と、タグを付けた時の公開前の確認（`release.yml`）。[RELEASE.md](RELEASE.md) |
 
 ## 足す時に触る場所
@@ -184,4 +189,4 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 | 分岐マップ | 無限煮会の行き先（`roll.ts`、`road.ts`、`Road.ts`）を広げる |
 | 複数の狩人 | `run.heroes` は配列にしてある。今は先頭の1人だけを使う |
 | PC版 | `platform/` に保存の実装を足す |
-| ほかの言語 | CSVに列を足し、`tools/textsCsv.ts`、`i18n/index.ts` の `TABLES` と `LANG_NAMES` に足す。設定のボタンは、押すたびに次の言語になる |
+| 10番目の言語 | `i18n/langs.ts` の `EXTRA_LANGS` と `LANG_NAMES` に足し、`tools/translate.ts` で訳を入れる。新しい字を使うなら `chars.ts` と `fonts.ts`、`lang.ts` にも。言語を選ぶ画面は9つで埋まっているので、並べ方も変える |

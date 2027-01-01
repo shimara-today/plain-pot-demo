@@ -1,6 +1,6 @@
 # 素釜 / Plain Pot Demo
 
-敵を狩り、素材を「小釜で使う」か「大釜に残す」かで悩む、ブラウザ用の小さなローグライト。初期煮物を選び、7戦の「煮会」を3回行うと、1コース。煮会3に勝てば、敵がどんどん強くなる「無限煮会」へ進める。タイトルの「無限煮会入口」からは、用意してある強めの手持ちで、すぐ無限煮会を遊べる。日本語と英語で遊べる。
+敵を狩り、素材を「小釜で使う」か「大釜に残す」かで悩む、ブラウザ用の小さなローグライト。初期煮物を選び、7戦の「煮会」を3回行うと、1コース。煮会3に勝てば、敵がどんどん強くなる「無限煮会」へ進める。タイトルの「無限煮会入口」からは、用意してある強めの手持ちで、すぐ無限煮会を遊べる。9つの言語（日本語、英語、中国語の簡体と繁体、韓国語、スペイン語、ポルトガル語、フランス語、ドイツ語）で遊べる。
 
 ## 動かす
 
@@ -15,6 +15,8 @@ npm run texts      # 文章のCSVを直した後に。調べて、フォント�
 npm run fonts      # 仮素材の文字が変わったら、フォントを作り直す
 npm run build && npm run e2e   # 実ブラウザで最初から最後まで遊ぶ検査
 npm run verify     # check と e2e をまとめて行い、撮った画像を数枚に並べる
+npm run verify -- langs   # 足した7言語で、細かい画面まで回る。訳した後と、公開の前に
+npm run guide      # 絵の説明書を public/guide/ に作り直す
 npm run promo      # itch.io に載せる表紙、画面の画像、GIFを promo/ に作り直す
 ```
 
@@ -36,7 +38,7 @@ npm run promo      # itch.io に載せる表紙、画面の画像、GIFを promo
 
 ## 文章を直す
 
-画面の文章は `src/i18n/texts/` の4つのCSVにある。CSVが監修の一覧も兼ねる。
+画面の文章は `src/i18n/texts/` のCSVにある。日本語と英語は下の4つで、ほかの7言語の訳は `lang/` にある（直し方は [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) の「ほかの言語」）。絵の説明書の文は `guide.csv`（直したら `npm run guide`）。CSVが監修の一覧も兼ねる。
 
 | ファイル | 中身 |
 |---|---|
@@ -62,7 +64,8 @@ npm run promo      # itch.io に載せる表紙、画面の画像、GIFを promo
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)：開発の経緯と進め方、わかっている不具合。**初めて読むならここから**
 - [docs/TESTING.md](docs/TESTING.md)：テストの方針と足し方
 - [docs/CODE.md](docs/CODE.md)：コードの構造と、何かを足す時に触る場所
-- [docs/RELEASE.md](docs/RELEASE.md)：GitHub での自動の確認と、itch.io への公開の手順
+- [docs/RELEASE.md](docs/RELEASE.md)：GitHub での自動の確認と、公開するビルドの作り方
+- [docs/ITCH.md](docs/ITCH.md)：itch.io で公開する手順と、ページに貼る文章
 - [docs/HANDOVER.md](docs/HANDOVER.md)：同じやり方で、別のゲームを作るための引き継ぎ
 - [docs/TUNING.md](docs/TUNING.md)：数値の調整とレベルデザイン
 - [docs/TERMS.md](docs/TERMS.md)：用語表
@@ -73,4 +76,4 @@ npm run promo      # itch.io に載せる表紙、画面の画像、GIFを promo
 - [docs/DESIGN_AUDIT.md](docs/DESIGN_AUDIT.md)：画面の指針と4原則で見直した結果、残っている違い
 - [docs/IDEAS.md](docs/IDEAS.md)：後で考える案
 
-作者は shimara-today。絵と音は、Claude（AI）が書いたコードで作った。同梱フォントは Dela Gothic One と Zen Kaku Gothic New（どちらも SIL Open Font License 1.1）、ゲームエンジンは Phaser（MIT License）。ゲームの設定の「クレジット」にも出る。
+作者は shimara-today。絵と音は、Claude（AI）が書いたコードで作った。同梱フォントは Dela Gothic One、Zen Kaku Gothic New、Noto Sans SC / TC / KR（どれも SIL Open Font License 1.1）、ゲームエンジンは Phaser（MIT License）。ゲームの設定の「クレジット」にも出る。

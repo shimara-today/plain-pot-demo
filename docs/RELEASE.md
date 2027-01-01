@@ -1,6 +1,6 @@
-# 確認と公開の手順
+# 自動の確認と、公開するビルドの作り方
 
-GitHub Actions が変更を確かめ、**人が itch.io へ上げる。** 手元の確認は [check-changes](../.claude/skills/check-changes/SKILL.md)。
+GitHub Actions が変更を確かめ、**人が itch.io へ上げる。** itch.io の側の手順は [ITCH.md](ITCH.md)、手元の確認は [check-changes](../.claude/skills/check-changes/SKILL.md)。
 
 自動では送らない。送るには itch.io の鍵を GitHub に置く必要があり、漏れた時の害が、たまにしか上げない手間より大きいため。
 
@@ -8,12 +8,12 @@ GitHub Actions が変更を確かめ、**人が itch.io へ上げる。** 手元
 
 ## いつ、何が動くか
 
-| きっかけ | 型検査、テスト、ビルド | 通しプレイ | タグと版の照合 |
-|---|---|---|---|
-| `main` か `feat/…` へ push | ○ | — | — |
-| プルリクエスト | ○ | ○ | — |
-| Actions のタブから手動（CI） | ○ | ○ | — |
-| `v0.1.0` のようなタグを push | ○ | ○ | ○ |
+| きっかけ | 型検査、テスト、ビルド | 通しプレイ | 7言語の細かい画面 | タグと版、訳の照合 |
+|---|---|---|---|---|
+| `main` か `feat/…` へ push | ○ | — | — | — |
+| プルリクエスト | ○ | ○ | — | — |
+| Actions のタブから手動（CI） | ○ | ○ | — | — |
+| `v0.1.0` のようなタグを push | ○ | ○ | ○ | ○ |
 
 - ビルドした物は、実行のページの下の Artifacts に `dist` として14日間残る。通しプレイは、この `dist` で遊ぶ
 - 通しプレイは4台に分けて同時に走らせる。失敗した時だけ、撮った画像を7日間残す
@@ -23,7 +23,7 @@ GitHub Actions が変更を確かめ、**人が itch.io へ上げる。** 手元
 ## 公開の手順
 
 1. `package.json` の `version` を上げ、コミットする（初回は `0.1.0` のまま）
-2. 同じ版のタグを付けて push する。版が違うと、最初の段階で止まる
+2. 同じ版のタグを付けて push する。版が違うか、7言語の訳に抜けか古い訳があると、最初の段階で止まる
 
    ```sh
    git tag v0.1.0
@@ -31,23 +31,21 @@ GitHub Actions が変更を確かめ、**人が itch.io へ上げる。** 手元
    ```
 
 3. Actions の **Release** が全部成功したら、そのページの Artifacts から `dist` をダウンロードする。**zip のまま使う**（一番上に `index.html` が入っている）
-4. itch.io の編集画面で zip を上げ、「This file will be played in the browser」を選ぶ。2回目からは、古い zip を消す
-5. Draft のまま、PCとスマホの実機で確かめる（[PLAYTEST.md](PLAYTEST.md)）
-6. 公開範囲を Public にする
+4. [ITCH.md](ITCH.md) の手順で itch.io へ上げる。**公開した zip は手元に残しておく**（GitHub からは14日で消える）
 
-公開した後の更新は、上げて保存するとすぐ遊ぶ人に届く。先に手元か、別の Draft のページで確かめる。前の版に戻す時は、前の zip を上げ直す。そのため、**公開した zip は手元に残しておく**（GitHub からは14日で消える）。
+タグを付ける前に、手元で次を済ませておく。
 
-### 初回だけ、itch.io で設定すること
-
-- 新しいプロジェクト：名前は `plain-pot-demo`、種類は **HTML**、公開範囲は **Draft**
-- 画面の大きさは 1280×720。**Fullscreen button** と **Mobile friendly**（Landscape）をオン
-- 表紙と画面の画像は `promo/`
-- 絵、音、コードに生成AIを使ったことを、申告の欄に書く
+```sh
+node tools/texts.ts --strict   # 7言語の訳に、抜けと古い訳がない
+npm run verify -- langs        # 7言語の細かい画面に、はみ出しがない
+npm run guide && npm run promo # 画面を変えていたら。画像を目で見て、コミットする
+```
 
 ## 失敗した時
 
 | 起きたこと | 見る所 |
 |---|---|
+| 訳の照合で止まった | 手元で `node tools/texts.ts --strict`。直し方は [DEVELOPMENT.md](DEVELOPMENT.md) の「ほかの言語」 |
 | `check` が落ちた | 手元で `npm run check`。手元で通るなら、コミットし忘れたファイル |
 | 通しプレイが落ちた | Artifacts の画像。手元では `npm run verify -- 検査の名前` |
 | 通しプレイが「ならない」「押せる…がない」で、時々だけ落ちる | 機械が遅い。`tools/e2e.ts` の `SLOW`（CI では待つ時間が3倍）を上げる |

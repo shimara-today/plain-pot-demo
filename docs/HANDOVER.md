@@ -39,7 +39,7 @@
 | M2.x | 試遊と改修の繰り返し。**ここに一番時間を使う** | 人が「中身はこれでよい」と言う |
 | M3 | 音と演出、アイコン | |
 | M4 | 背景、もう1つの言語、初回の説明、クレジット、紹介用の画像 | |
-| M5 | 公開前の自動の確認、実機の確認、一般公開 | |
+| M5 | 公開前の自動の確認、ほかの言語、絵の説明書、実機の確認、一般公開 | |
 
 中身が固まる前に、絵、音、翻訳、数値の細かい調整をしない。作り直しになる。
 
@@ -65,10 +65,10 @@
 OLD=../plain-pot-demo
 for f in tsconfig.json vite.config.ts .gitignore index.html package.json \
   .github/workflows/{ci,release}.yml .claude/skills/check-changes/SKILL.md \
-  tools/{browser,serve,sheet,verify,textsCsv,texts,chars,fonts,subset-font.d,png,gif,sounds}.ts \
-  src/core/rng.ts src/i18n/index.ts src/assets/credits.ts \
+  tools/{browser,serve,sheet,verify,textsCsv,texts,translate,chars,fonts,subset-font.d,png,gif,sounds}.ts \
+  src/core/rng.ts src/i18n/{index,langs}.ts src/assets/credits.ts \
   src/game/{theme,lang,audio}.ts src/game/scenes/Boot.ts \
-  src/game/ui/{lines,rich,tip,Tile,art,spots,spill,backdrop}.ts \
+  src/game/ui/{lines,rich,tip,Tile,art,spots,spill,backdrop,fitting,tuck}.ts \
   tests/{boundary,design,gif,i18n,lines,assets,credits}.test.ts \
   public/assets/licenses/phaser.txt docs/{TERMS,TESTING}.md
 do mkdir -p "$(dirname "$f")" && cp "$OLD/$f" "$f"; done
@@ -133,6 +133,7 @@ npm install
 | `tools/simulate.ts` | 打ち方を変えた自動プレイで、難しさを測る |
 | `tools/play.ts`、`e2e.ts` | 名前で押して遊ぶ検査。途中の状態から始められるようにしておくと速い |
 | `tools/promo.ts` | 表紙、画面の画像、GIF |
+| `tools/guide.ts` | 動いている画面に、矢印と説明を重ねた絵の説明書。矢印の先を部品の名前から取るので、画面を変えても作り直せる |
 
 ## CLAUDE.md のひな形
 
@@ -214,7 +215,7 @@ v0.1 に入れない物：
 
 素釜はまだ公開していない。次の点は、公開してから書き足す。
 
-- GitHub での通しプレイと、itch.io へ上げる手順が、書いたとおりに進むか（[RELEASE.md](RELEASE.md)）
+- GitHub での通しプレイと、itch.io へ上げる手順が、書いたとおりに進むか（[RELEASE.md](RELEASE.md)、[ITCH.md](ITCH.md)）
 - スマホの実機での動きと音
-- 英語が自然に読めるか
+- 英語と、足した7言語が自然に読めるか
 - 知らない人が遊んで、説明なしで始められるか

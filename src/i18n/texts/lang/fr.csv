@@ -149,7 +149,7 @@ relic.core2.about,Gear you [craft] at the [camp] has [durability] {n},Ce que vou
 relic.core3.about,[repair] and [reforge] need only one material,[repair] et [reforge] ne demandent qu'un matériau,
 relic.mix1.about,Starting gear [durability] +{n},Équipement de départ : [durability] +{n},
 relic.mix2.about,Extra materials per win: {n},Matériaux en plus par victoire : {n},
-relic.mix3.about,Get back up at half ♡. Times: {n},Vous vous relevez avec la moitié des ♡. Nombre de fois : {n},
+relic.mix3.about,Get back up at half ♡. Times: {n},Vous relève à la moitié des ♡. Fois : {n},
 relic.core3.stack,"Only one material needed, max [durability] +{n}","Un seul matériau suffit, et max d'[durability] +{n}",
 relic.mix1.extra,All gear gets max [durability] +{n} at the start of a [stew],Tout l'équipement gagne max d'[durability] +{n} au début d'un [stew],
 help.title5,Clear [stew] {n} to reach [extra]. It goes on until you lose once.,Gagnez le [stew] {n} pour atteindre le [extra]. Il continue jusqu'à la première défaite.,

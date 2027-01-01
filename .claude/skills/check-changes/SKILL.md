@@ -9,7 +9,9 @@ description: 素釜で改修をした後の確認手順。コード、数値、�
 
 | 変えた物 | 先に行うこと |
 |---|---|
-| `src/i18n/texts/*.csv` | `npm run texts` |
+| `src/i18n/texts/*.csv` | `npm run texts`。7言語の訳の抜けと古い訳の数が出る。普段はそのままでよく、公開の前にそろえる（`docs/DEVELOPMENT.md` の「ほかの言語」） |
+| `src/i18n/texts/lang/*.csv` | `npm run texts` と、`npm run verify -- langs` |
+| 絵の説明書に出る画面、`guide.csv` | `npm run guide`。14枚を目で見る |
 | 仮素材の文字（`src/assets/manifest.ts`） | `npm run fonts` |
 | 音（`public/assets/sfx`、`bgm`） | `npm run sounds` で長さ、大きさ、無音を測る。耳で確かめていないことを報告に書く |
 | 特殊な煮物 | `docs/PLAYTEST.md` の表を見直す |
