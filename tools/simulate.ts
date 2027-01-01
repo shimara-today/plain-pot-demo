@@ -5,6 +5,7 @@
  * 回数は、初期煮物1つあたりのコース数。JSON はデバッグ画面の「値をコピー」と同じ形。書かなかった項目は初期値になる。
  * quick を付けると、上手い打ち方の初期煮物ごとの勝率だけを出す（数値の当たりを探す時に使う）。
  * extra を付けると、煮会3に勝ったコースを無限煮会へ進めて、何つ目の煮会まで行けるかを出す。
+ * presets を付けると、デフォルト記録（src/core/data/presets.ts）ごとに、何つ目の煮会まで行けるかを出す。
  */
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
@@ -14,9 +15,10 @@ import { potMats, relicOf } from '../src/core/cauldron.ts';
 import { isExtra, STEWS } from '../src/core/data/extra.ts';
 import { GEAR_IDS, isJar, recipeOf, REFORGE, type GearId } from '../src/core/data/gear.ts';
 import { type RelicId } from '../src/core/data/relics.ts';
+import { PRESET_IDS, PRESETS, type PresetId } from '../src/core/data/presets.ts';
 import { STYLE_IDS, type StyleId } from '../src/core/data/styles.ts';
 import { readTune } from '../src/core/data/tune.ts';
-import { carryCount, play as playAction, emptyProgress, relicsFor, settle, startOf, toggleRelic, type Progress } from '../src/core/progress.ts';
+import { carryCount, play as playAction, emptyProgress, relicsFor, settle, startOf, startRecord, toggleRelic, type Progress } from '../src/core/progress.ts';
 import { canChoose } from '../src/core/road.ts';
 import { act, newRun, type Start } from '../src/core/run.ts';
 import { statsOf } from '../src/core/style.ts';
@@ -257,13 +259,16 @@ const CAP = 30;
  * 続けて stews 煮会。煮物は手に入れた順に、枠の数まで使う。引き継ぐ装備は、値打ちの高い順。
  * extra なら、煮会3に勝ったコースを、負けるまで無限煮会へ進める。
  */
-function playCourse(seed: number, p: Policy, style: StyleId, stews: number, extra = false): Stew[] {
+function playCourse(seed: number, p: Policy, style: StyleId, stews: number, extra = false, preset?: PresetId): Stew[] {
   const progress: Progress = emptyProgress();
+  // デフォルト記録は、煮会4から始める
+  if (preset) startRecord(progress, PRESETS[preset]);
+  else progress.course.style = style;
   const { course } = progress;
-  course.style = style;
+  const first = preset ? STEWS : 0;
   let last: Run | null = null;
   const out: Stew[] = [];
-  for (let i = 0; i < stews || (extra && i < CAP && out.at(-1)!.win); i++) {
+  for (let i = first; i < stews || (extra && i < CAP && (out.at(-1)?.win ?? true)); i++) {
     const prev = last;
     const rank = (g: Gear) => worth(prev!, p, g) * 100 + worth(prev!, p, g, g.max);
     const stew = i + 1;
@@ -289,11 +294,12 @@ interface Job {
   n: number;
   stews: number;
   extra: boolean;
+  preset?: PresetId;
 }
 
 if (!isMainThread) {
-  const { policy, style, from, n, stews, extra } = workerData as Job;
-  parentPort!.postMessage(Array.from({ length: n }, (_, i) => playCourse((from + i) * 7919 + 1, policy, style, stews, extra)));
+  const { policy, style, from, n, stews, extra, preset } = workerData as Job;
+  parentPort!.postMessage(Array.from({ length: n }, (_, i) => playCourse((from + i) * 7919 + 1, policy, style, stews, extra, preset)));
 } else await main();
 
 async function main(): Promise<void> {
@@ -314,9 +320,9 @@ async function main(): Promise<void> {
       else free++;
     }
   };
-  const many = async (policy: Policy, style: StyleId, from: number, n: number, stews: number, extra = false): Promise<Stew[][]> => {
+  const many = async (policy: Policy, style: StyleId, from: number, n: number, stews: number, extra = false, preset?: PresetId): Promise<Stew[][]> => {
     const size = extra ? 5 : 25;
-    const jobs = Array.from({ length: Math.ceil(n / size) }, (_, i) => work({ policy, style, from: from + i * size, n: Math.min(size, n - i * size), stews, extra }));
+    const jobs = Array.from({ length: Math.ceil(n / size) }, (_, i) => work({ policy, style, from: from + i * size, n: Math.min(size, n - i * size), stews, extra, preset }));
     return (await Promise.all(jobs)).flat();
   };
 
@@ -329,7 +335,7 @@ async function main(): Promise<void> {
   ];
 
   /** 素材の取っておき方は、本番とは別のシードで、煮会1の成績が一番良いものを選ぶ */
-  const run = async (base: Omit<Policy, 'hold'>, style: StyleId, n: number, extra = false) => {
+  const run = async (base: Omit<Policy, 'hold'>, style: StyleId, n: number, extra = false, preset?: PresetId) => {
     const tried = await Promise.all(
       [0, 5, 10, 15].map(async (hold) => {
         const stews = (await many({ ...base, hold }, style, 1e6, Math.max(25, Math.ceil(n / 4)), 1)).flat();
@@ -337,7 +343,7 @@ async function main(): Promise<void> {
       }),
     );
     const { hold } = tried.sort((a, b) => b.s - a.s)[0]!;
-    return many({ ...base, hold }, style, 0, n, STEWS, extra);
+    return many({ ...base, hold }, style, 0, n, STEWS, extra, preset);
   };
   const perStyle = (base: Omit<Policy, 'hold'>, n: number) => Promise.all(STYLE_IDS.map((style) => run(base, style, n)));
 
@@ -347,6 +353,19 @@ async function main(): Promise<void> {
     ['火力だけ、鍛錬、合成も', { guard: false, repair: true, reforge: true }],
     ['守りも、鍛錬も', { guard: true, repair: true, reforge: false }],
   ];
+  if (process.argv[4] === 'presets') {
+    const all = await Promise.all(PRESET_IDS.map((id) => run({ guard: true, repair: true, reforge: true }, PRESETS[id].style!, N, true, id)));
+    console.log(`デフォルト記録（1つあたり${N}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);
+    console.log('| 記録 | 無限煮会5 | 無限煮会6 | 無限煮会7 | 無限煮会10 | 中央の煮会 | 一番先 |');
+    console.log('|---|---|---|---|---|---|---|');
+    PRESET_IDS.forEach((id, i) => {
+      // 1つ目が煮会4。挑んだ煮会の番号にする
+      const last = all[i]!.map((c) => c.length + STEWS).sort((a, b) => a - b);
+      const reach = (n: number) => pct(avg(last, (x) => Number(x >= n)));
+      console.log(`| ${id} | ${[reach(5), reach(6), reach(7), reach(10), last[Math.floor(last.length / 2)], last.at(-1)].join(' | ')} |`);
+    });
+    return;
+  }
   if (process.argv[4] === 'extra') {
     const all = await Promise.all(STYLE_IDS.map((style) => run({ guard: true, repair: true, reforge: true }, style, N, true)));
     console.log(`無限煮会（初期煮物1つあたり${N}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);

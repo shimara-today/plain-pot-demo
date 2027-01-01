@@ -205,14 +205,13 @@ export function recordOf({ stews, owned, equipped, counts, style, styleOn, bonus
   return structuredClone({ stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest });
 }
 
-/** 煮会3に勝った時の記録から、新しいコースを始める。次は無限煮会4 */
-export function startRecord(p: Progress, i: number): boolean {
-  const record = p.records[i];
-  if (!record) return false;
+/** 記録から新しいコースを始める。次は無限煮会4。自分の記録と、デフォルト記録で使う */
+export function startRecord(p: Progress, record: CourseRecord): void {
   p.course = { ...emptyCourse(), ...structuredClone(record) };
   // 以前の記録は、重ねた煮物が1つずつしか入っていない
   equipRest(p.course, STEWS + 1);
-  return true;
+  // デフォルト記録の煮物も、図鑑に載る
+  for (const id of p.course.owned) if (!p.codex.includes(id)) p.codex.push(id);
 }
 
 /** 休んだ後に、まだ減っている体力 */

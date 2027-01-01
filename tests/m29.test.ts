@@ -155,13 +155,12 @@ describe('煮会3に勝った時の記録', () => {
     const now = start(p);
     const saved = JSON.stringify(p.records);
     p.course = emptyProgress().course;
-    expect(startRecord(p, 0)).toBe(true);
+    startRecord(p, p.records[0]!);
     expect(start(p)).toEqual(now);
     expect(readProgress(JSON.stringify(p))).toEqual(p);
     p.course.owned.push('mix1');
     p.course.chest.pop();
     expect(JSON.stringify(p.records)).toBe(saved);
-    expect(startRecord(p, 1)).toBe(false);
   });
 
   test('新しい順に5件。カスタムゲームと、負けた時は残さない', () => {

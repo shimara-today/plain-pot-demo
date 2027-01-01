@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
 import { startBattle } from '../src/core/battle.ts';
+import { PRESET_IDS, PRESETS } from '../src/core/data/presets.ts';
 import { REFORGE, type GearId } from '../src/core/data/gear.ts';
 import type { RelicId } from '../src/core/data/relics.ts';
 import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
@@ -1089,10 +1090,16 @@ async function records(name: string, options: BrowserContextOptions): Promise<st
   await g.press('title_keeper');
   await g.until('Titles:keeper', true);
   await g.shot('titles');
-  await g.press('back', 'back');
+  await g.press('back');
+  // 設定からは自分の記録が開き、戻ると設定
+  await g.press('records');
+  await g.until('Records:own:', true);
+  await g.press('back');
+  await g.until('Settings:');
+  await g.press('back');
   await g.until('Title:');
   await g.press('records', 'record0');
-  await g.until('Records:0', true);
+  await g.until('Records:own:0', true);
   await g.shot('list');
   await g.press('go');
   check((await g.progress()).course.style === 'staff', '1回押しただけでは、今のコースは消えない');
@@ -1113,6 +1120,39 @@ async function records(name: string, options: BrowserContextOptions): Promise<st
   check(r.heroes[0]!.max === maxHp(r.tune, r.style, r.relics, 2 + r.tune.title.keeperHp), '最大体力に、入れなかった素材と称号の分が入る');
   await g.done();
   return `${name}：記録、称号、初期煮物の付け外し：成功`;
+}
+
+/** 記録のない人が、無限煮会入口のデフォルト記録から始める */
+async function presets(name: string, options: BrowserContextOptions): Promise<string> {
+  const g = await openGame(name, options, false);
+  await g.press('records');
+  await g.until('Records:default:', true);
+  await g.shot('default');
+  await g.press('tab_own');
+  await g.until('Records:own:', true);
+  await g.shot('empty');
+  await g.press('back');
+  for (const [i, id] of PRESET_IDS.entries()) {
+    await g.press('records', `record${i}`, 'go');
+    // 2つ目からは、今のコースを捨てるので、もう一度押す
+    if (i) await g.press('go');
+    await g.until('Carry:', true);
+    if (i === 0) await g.shot('carry');
+    await g.press('go');
+    // 初めての時は、無限煮会の説明を読んでから
+    if (i === 0) await g.press('extra_go');
+    await g.until('Road:');
+    const r = (await g.run())!;
+    check(r.stew === 4 && r.gear.map((x) => x.k).join() === PRESETS[id].chest.map((x) => x.k).join(), `${id} の装備で、無限煮会4が始まる`);
+    await g.shot(id);
+    if (i < PRESET_IDS.length - 1) await g.press('settings', 'title');
+  }
+  await g.press('road0');
+  await g.until('Battle:');
+  await g.shot('battle');
+  check((await g.progress()).codex.includes('core3'), 'デフォルト記録の煮物は、図鑑に載る');
+  await g.done();
+  return `${name}：無限煮会入口とデフォルト記録：成功`;
 }
 
 /** デバッグ画面の項目を一通り操作する */
@@ -1302,6 +1342,8 @@ const all: Record<string, () => Promise<string>> = {
   phone_jars: () => jars('phone_jars', PHONE),
   pc_records: () => records('pc_records', PC),
   phone_records: () => records('phone_records', PHONE),
+  pc_presets: () => presets('pc_presets', PC),
+  phone_presets: () => presets('phone_presets', PHONE),
   custom: () => custom('custom', PHONE),
   keyboard,
   portrait,

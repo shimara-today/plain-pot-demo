@@ -25,6 +25,7 @@ import {
   toggleStyle,
   canToggleStyle,
   type Course,
+  type CourseRecord,
   type Progress,
   type StewResult,
 } from '../core/progress.ts';
@@ -182,9 +183,9 @@ class Session {
     this.save();
   }
 
-  /** 煮会3に勝った時の記録から、無限煮会へ進む */
-  startRecord(i: number): void {
-    if (!startRecord(this.progress, i)) return;
+  /** 記録から、無限煮会へ進む */
+  startRecord(record: CourseRecord): void {
+    startRecord(this.progress, record);
     this.log = [];
     this.run = this.result = null;
     this.save();
