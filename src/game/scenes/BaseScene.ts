@@ -8,13 +8,15 @@ import type { StyleId } from '../../core/data/styles.ts';
 import { gearNumbers, statsOf } from '../../core/style.ts';
 import { revivesLeft } from '../../core/battle.ts';
 import { isExtra, STEWS } from '../../core/data/extra.ts';
+import { partsOf } from '../../core/log.ts';
 import { usedSlots } from '../../core/progress.ts';
 import { MAT_IDS, MAT_PAIRS, TRAIT_IDS, type Gear, type MatId, type Run } from '../../core/types.ts';
 import { session } from '../session.ts';
 import { C, H, PAD, W, css, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile, type TileOpts } from '../ui/Tile.ts';
-import { rich } from '../ui/rich.ts';
+import { lineCount, rich } from '../ui/rich.ts';
+import { logBlocks, logPages, type LogRow } from '../ui/logText.ts';
 import { arrow, button, gearAbout, matArt, panel, relicAbout, relicsText, shortWords } from '../ui/widgets.ts';
 
 /** コース全体の遊び方 */
@@ -209,8 +211,9 @@ export abstract class BaseScene extends Phaser.Scene {
     button(this, { ...at, id: 'relics', text, onTap: session.hasRelics ? () => this.scene.start('Relics', { from: this.scene.key }) : null });
   }
 
-  /** 右上の「？」と歯車。help がなければ、タイトルと同じ遊び方を出す */
-  protected corner(help: () => void = () => this.openHowto()): void {
+  /** 右上の「？」と歯車。log なら、その左にログ。help がなければ、タイトルと同じ遊び方を出す */
+  protected corner(help: () => void = () => this.openHowto(), log = false): void {
+    if (log) button(this, { id: 'log', x: W - PAD - 365, y: 84, w: 130, h: 130, text: t('log'), onTap: () => this.openLog() });
     button(this, { id: 'help', x: W - PAD - 215, y: 84, w: 130, h: 130, text: t('help'), size: SIZE.lead, onTap: help });
     const gear = new Tile(this, { id: 'settings', x: W - PAD - 65, y: 84, w: 130, h: 130, onTap: () => this.openSettings() });
     gear.add(art(this, 0, 0, 'icon_gear', 76));
@@ -285,6 +288,50 @@ export abstract class BaseScene extends Phaser.Scene {
       });
       label(this, W / 2, top + h - 44, t('closeHint'), { ox: 0.5, color: C.mut });
     });
+  }
+
+  /** コースのログ。1つの戦と、その後の小釜を1ページに出し、長ければ続きのページに分ける。stew がなければ、最後のページから */
+  protected openLog(stew?: number): void {
+    const X = 90;
+    const INDENT = 90;
+    const [TOP, LINE, ROWS] = [210, 50, 15];
+    const opts = (r: LogRow) => (r.kind === 'head' ? { size: SIZE.body, wrap: W - 2 * X } : { wrap: W - 2 * X - INDENT });
+    /** 見出しは、2行分の高さを使う */
+    const high = (r: LogRow) => lineCount(r.text, opts(r)) + (r.kind === 'head' ? 1 : 0);
+    const pages = logPages(logBlocks(session.log), ROWS, high);
+    const first = (n: number) => pages.findIndex((p) => p.stew === n);
+    let at = stew === undefined ? pages.length - 1 : Math.max(0, first(stew));
+    this.openOverlay(() => {
+      // 板を押しても閉じないようにする
+      panel(this, PAD, 10, W - 2 * PAD, H - 20).setInteractive();
+      button(this, { id: 'logClose', x: W - PAD - 150, y: 95, w: 240, h: 130, text: t('log.close'), onTap: () => this.closeOverlay() });
+      const page = pages[at];
+      if (!page) return void label(this, W / 2, H / 2, t('log.none'), { ox: 0.5, size: SIZE.body, color: C.mut });
+      const go = (to: number) => () => {
+        at = to;
+        this.redraw();
+      };
+      const has = (n: number) => pages.some((p) => p.stew === n);
+      const jump = (n: number) => (has(n) ? go(first(n)) : null);
+      button(this, { id: 'logPrevStew', x: 220, y: 95, w: 260, h: 130, text: t('log.prevStew'), onTap: jump(page.stew - 1) });
+      button(this, { id: 'logPrev', x: 510, y: 95, w: 280, h: 130, text: t('log.prev'), onTap: at > 0 ? go(at - 1) : null });
+      label(this, 765, 95, t('log.page', { n: at + 1, all: pages.length }), { ox: 0.5, size: SIZE.body, color: C.mut });
+      button(this, { id: 'logNext', x: 1020, y: 95, w: 280, h: 130, text: t('log.next'), onTap: at < pages.length - 1 ? go(at + 1) : null });
+      button(this, { id: 'logNextStew', x: 1310, y: 95, w: 260, h: 130, text: t('log.nextStew'), onTap: jump(page.stew + 1) });
+      let y = TOP;
+      for (const r of page.rows) {
+        const head = r.kind === 'head';
+        const color = r.tone === 'good' ? C.ok : r.tone === 'bad' ? C.hot : r.kind === 'sub' ? C.mut : C.ink;
+        if (r.n !== undefined) label(this, X, y + LINE / 2, `${r.n}`, { color: C.dim });
+        rich(this, X + (head ? 0 : INDENT), y + (head ? (y > TOP ? 26 : 10) : 0), r.text, { ...opts(r), color, oy: 0, tips: false, gap: LINE / (head ? SIZE.body : SIZE.note) });
+        y += high(r) * LINE;
+      }
+    }, true);
+  }
+
+  /** その煮会のログがあるか */
+  protected hasLog(stew: number): boolean {
+    return partsOf(session.log).some((p) => p.stew === stew);
   }
 
   /** 無限煮会の新しい要素の説明。go があれば、読んでから進むボタンを置く */

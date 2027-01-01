@@ -64,35 +64,45 @@ function atomsOf(text: string, font: string, size: number, num: number, tips: bo
   return out;
 }
 
+/** 折り返した行に分ける */
+function linesOf(text: string, o: RichOpts): { atoms: Atom[]; w: number }[] {
+  const size = o.size ?? 40;
+  const font = `${o.display ? 'normal' : 'bold'} ${size}px ${family(o.display ? FONT.display : FONT.body)}`;
+  const wrap = o.wrap ?? Infinity;
+  const lines: { atoms: Atom[]; w: number }[] = [];
+  for (const row of text.split('\n')) {
+    let line = { atoms: [] as Atom[], w: 0 };
+    lines.push(line);
+    for (const a of atomsOf(row, font, size, o.num ?? NUM_COLOR, o.tips ?? true)) {
+      if (line.w + a.w > wrap && line.atoms.length && !TAIL.test(a.s)) {
+        // 並べた項目の途中では切らず、項目ごと次の行へ送る
+        const at = line.atoms.findLastIndex((x) => x.s === GAP);
+        const rest = at > 0 ? line.atoms.slice(at + 1) : [];
+        const w = rest.reduce((sum, x) => sum + x.w, 0);
+        const move = at > 0 && w + a.w <= wrap;
+        if (move) {
+          line.w -= w + line.atoms[at]!.w;
+          line.atoms.length = at;
+        }
+        lines.push((line = move ? { atoms: rest, w } : { atoms: [], w: 0 }));
+        if (a.s === GAP && !line.atoms.length) continue;
+      }
+      line.atoms.push(a);
+      line.w += a.w;
+    }
+  }
+  return lines;
+}
+
+/** 描かずに、行の数だけを調べる */
+export const lineCount = (text: string, o: RichOpts = {}): number => linesOf(text, o).length;
+
 /** 高さと幅が分かる、印付きの文 */
 export class Rich extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number, text: string, o: RichOpts = {}) {
     super(scene, x, y);
     const size = o.size ?? 40;
-    const font = `${o.display ? 'normal' : 'bold'} ${size}px ${family(o.display ? FONT.display : FONT.body)}`;
-    const wrap = o.wrap ?? Infinity;
-    const lines: { atoms: Atom[]; w: number }[] = [];
-    for (const row of text.split('\n')) {
-      let line = { atoms: [] as Atom[], w: 0 };
-      lines.push(line);
-      for (const a of atomsOf(row, font, size, o.num ?? NUM_COLOR, o.tips ?? true)) {
-        if (line.w + a.w > wrap && line.atoms.length && !TAIL.test(a.s)) {
-          // 並べた項目の途中では切らず、項目ごと次の行へ送る
-          const at = line.atoms.findLastIndex((x) => x.s === GAP);
-          const rest = at > 0 ? line.atoms.slice(at + 1) : [];
-          const w = rest.reduce((sum, x) => sum + x.w, 0);
-          const move = at > 0 && w + a.w <= wrap;
-          if (move) {
-            line.w -= w + line.atoms[at]!.w;
-            line.atoms.length = at;
-          }
-          lines.push((line = move ? { atoms: rest, w } : { atoms: [], w: 0 }));
-          if (a.s === GAP && !line.atoms.length) continue;
-        }
-        line.atoms.push(a);
-        line.w += a.w;
-      }
-    }
+    const lines = linesOf(text, o);
     const high = size * (o.gap ?? 1.2);
     const w = Math.max(...lines.map((l) => l.w));
     const h = high * lines.length;

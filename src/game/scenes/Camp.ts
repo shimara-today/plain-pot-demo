@@ -85,7 +85,7 @@ export class Camp extends BaseScene {
     styleBadge(this, PAD + 660, 84, run.style, run.tune);
     if (extra) brewBadge(this, 1160, 84, run.brew);
     this.relicStrip(760, 84, run, extra ? () => this.scene.start('Relics', { from: 'Camp' }) : undefined);
-    this.corner(() => this.openHelp(this.helpLines(), false, { tune: run.tune, style: run.style }));
+    this.corner(() => this.openHelp(this.helpLines(), false, { tune: run.tune, style: run.style }), true);
 
     // 小釜
     panel(this, PAD, 170, POT_W, 530);

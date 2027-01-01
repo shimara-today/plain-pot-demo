@@ -8,6 +8,8 @@ import { STYLE_IDS } from '../src/core/data/styles.ts';
 import { TITLE_IDS } from '../src/core/data/titles.ts';
 import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
 import { choicesOf, canAdd, leftOf, type Picked } from '../src/core/pick.ts';
+import { isLogEntry, logOf, type LogEntry } from '../src/core/log.ts';
+import { logBlocks } from '../src/game/ui/logText.ts';
 import { emptyProgress, play, relicsFor, startOf, syncRelics, toggleRelic, toggleStyle, usedSlots, type Progress } from '../src/core/progress.ts';
 import { canGoBack } from '../src/core/road.ts';
 import { newRun } from '../src/core/run.ts';
@@ -97,6 +99,24 @@ function broken(run: Run): string[] {
   return out;
 }
 
+/** ログに残した種類の数 */
+const logged: Record<string, number> = {};
+/** 行動のログが、文章にでき、増減と合っているか */
+function badLog(before: string, a: Action, events: NonNullable<ReturnType<typeof play>>, run: Run): string[] {
+  const was = JSON.parse(before) as Run;
+  const log = logOf(was, a, events, run);
+  for (const e of log) logged[e.t] = (logged[e.t] ?? 0) + 1;
+  const out: string[] = [];
+  if (!log.length && !['moveGear', 'leaveCamp', 'backToCamp'].includes(a.type)) out.push('ログがない');
+  if (!log.every(isLogEntry) || json(JSON.parse(json(log))) !== json(log)) out.push('ログを保存すると変わる');
+  const text = logBlocks(log).flatMap((b) => b.rows.map((r) => r.text));
+  if (text.some((s) => !s || /undefined|NaN|[{}]/.test(s))) out.push(`ログの文章 ${text.join('／')}`);
+  // ログの増減を足すと、体力の変化になる
+  const hp = log.reduce((n: number, e: LogEntry) => (e.t === 'turn' ? e.hp : 'heal' in e ? n + e.heal : e.t === 'choice' ? n + e.hp : n), was.heroes[0]!.hp);
+  if (hp !== run.heroes[0]!.hp) out.push(`ログの体力 ${hp}/${run.heroes[0]!.hp}`);
+  return out;
+}
+
 /** 1回行動し、破れた決まりを返す */
 function step(p: Progress, run: Run, a: Action): string[] {
   const before = json(run);
@@ -108,6 +128,7 @@ function step(p: Progress, run: Run, a: Action): string[] {
   const events = play(p, run, a);
   if (!events) return json(run) === before && !plan ? out : [...out, 'できない行動で変わった'];
   seen[a.type] = (seen[a.type] ?? 0) + 1;
+  out.push(...badLog(before, a, events, run));
   if (plan) {
     if (json(events.slice(0, plan.events.length)) !== json(plan.events)) out.push('見込みと結果が違う');
     if (events.reduce((n, e) => n + (e.type === 'enemyAttack' ? e.dmg : 0), 0) !== hurt) out.push('受ける合計が違う');
@@ -164,4 +185,5 @@ test.each([0, 1, 2, 3, 4, 5])('煮物の1個、2個、2種の組を、でたら�
 afterAll(() => process.env.SEEN && console.log(seen));
 test('どの行動も、十分な回数を試している', () => {
   for (const type of ['useGear', 'repair', 'reforge', 'craft', 'mix', 'drink', 'stuff', 'takeJar', 'discard', 'moveGear', 'chooseRoad', 'chooseEvent', 'leaveCamp', 'backToCamp', 'toggle', 'style']) expect(seen[type] ?? 0, type).toBeGreaterThan(30);
+  for (const type of ['fight', 'event', 'turn', 'win', 'repair', 'mix', 'reforge', 'craft', 'drink', 'stuff', 'jar', 'discard', 'choice']) expect(logged[type] ?? 0, `ログの ${type}`).toBeGreaterThan(30);
 });

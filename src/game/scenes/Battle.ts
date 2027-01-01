@@ -56,8 +56,8 @@ export class Battle extends BaseScene {
 
     label(this, PAD, 84, t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.fight, all: run.path.length }) }), { display: true, size: SIZE.body });
     this.relicStrip(700, 84, run);
-    matRow(this, 1040, 84, run.mats, isExtra(run.stew) ? 44 : 60, run.fine, 410);
-    this.corner(() => this.openHelp([tr('help.battle1'), tr('help.battle2')], true, { tune: run.tune, style: run.style }));
+    matRow(this, 1040, 84, run.mats, isExtra(run.stew) ? 44 : 60, run.fine, 395);
+    this.corner(() => this.openHelp([tr('help.battle1'), tr('help.battle2')], true, { tune: run.tune, style: run.style }), true);
 
     this.views.clear();
     const gap = 20;
@@ -254,6 +254,11 @@ export class Battle extends BaseScene {
   /** 戦が終わった後の画面へ。最後の煮会に負けた時は記録済みで、大釜を通らない */
   private leave(): void {
     this.scene.start(session.run ? sceneFor(session.run) : 'Final');
+  }
+
+  /** 演出の途中で開くと、先の結果が見えてしまう */
+  protected override openLog(): void {
+    if (!this.player) super.openLog();
   }
 
   protected override openSettings(): void {

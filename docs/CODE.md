@@ -103,10 +103,12 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 |---|---|
 | `plain-pot/progress` | 図鑑、回数、最高記録、称号、煮会3に勝った時の記録（新しい順に5件）、今のコース |
 | `plain-pot/run` | 途中の煮会 |
+| `plain-pot/log` | 直近のコースのログ。次のコースの初期煮物か記録を選ぶまで残す |
 | `plain-pot/custom-tune` | カスタムゲームの数値（変えた所だけ） |
 | `plain-pot/debug-tune` | デバッグ画面で変えた数値（変えた所だけ） |
 
 - `Run` の形を変えたら `RUN_VERSION` を上げる。古い途中経過は捨て、図鑑とコースは残す
+- ログの形（`src/core/log.ts` の `LogEntry`）を変えたら `LOG_VERSION` を上げる。古いログだけを捨てる。行動や `GameEvent` を足したら、`logOf()` と、文章にする `src/game/ui/logText.ts` にも足す（抜けは `tests/combos.test.ts` が見つける）
 - `Progress` の形を変えたら、古い記録も読めるように `readProgress()` で補い、`tests/save.test.ts` に例を足す
 - カスタムゲームの数値は、コース（`Course.custom`）にも写す。これがあるコースは、図鑑、回数、最高記録に入れない
 - 保存できない環境では、閉じるまでの間だけ覚えておく

@@ -338,6 +338,7 @@ async function wholeCourse(name: string, options: BrowserContextOptions): Promis
     await g.until('Battle:1-0-');
     const r = (await g.run())!;
     check(r.stew === stew && r.style === offer[0], `${stew}回目の煮会が同じ初期煮物で始まる`);
+    await g.press('log', 'logClose');
     await hunt(g, name, false);
     await brew(g, `pot_${stew}`);
     check((await g.progress()).wins === stew, `${stew}回目の煮会に勝つ`);
@@ -367,6 +368,11 @@ async function wholeCourse(name: string, options: BrowserContextOptions): Promis
   await g.tap(960, 920);
   await g.until('Final:choose', true);
   await g.shot('choose');
+  await g.press('stew1', 'logNext');
+  await g.shot('log_stew1');
+  await g.press('logNextStew', 'logPrevStew', 'logNextStew', 'logNext', 'logPrev', 'logClose', 'log');
+  await g.shot('log_all');
+  await g.press('logClose');
   await g.tap(1560, 930);
   await g.page.waitForTimeout(200);
   check(!(await g.progress()).course.ended, '1回押しただけでは終わらない');
@@ -390,6 +396,11 @@ async function wholeCourse(name: string, options: BrowserContextOptions): Promis
   const after = await g.progress();
   check(!after.course.owned.length && !after.course.style && after.course.offer.length === 3, '新しいコースは、初期煮物を選ぶ所から');
   check(JSON.stringify(after.codex) === JSON.stringify(p.codex), '図鑑は残る');
+  // 初期煮物を選ぶまでは、前のコースのログを設定から読める。読み込み直しても残る
+  await g.load();
+  await g.press('settings', 'log');
+  await g.shot('log_settings');
+  await g.press('logClose');
   await g.done();
   return `${name}：コースの通し（3勝、図鑑${p.codex.length}）成功`;
 }
@@ -625,8 +636,14 @@ async function extra(name: string, options: BrowserContextOptions): Promise<stri
   await roam(g, name);
   await brew(g, 'pot');
   await g.shot('result');
+  await g.press('final', 'stew4', 'logNext');
+  await g.shot('log');
+  await g.press('logNext');
+  await g.shot('log2');
+  await g.press('logNext');
+  await g.shot('log3');
+  await g.press('logClose');
   check((await g.progress()).best === 4, '最高記録が残る');
-  await g.tap(960, 920);
   await g.until('Final:choose', true);
   await g.shot('choose');
   await g.tap(960, 930);

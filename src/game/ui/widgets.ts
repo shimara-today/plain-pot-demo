@@ -15,6 +15,9 @@ import { art } from './art.ts';
 import { rich } from './rich.ts';
 import { Tile, type TileOpts } from './Tile.ts';
 import { bindTip } from './tip.ts';
+import { brewAbout, joinItems, joinSlash } from './words.ts';
+
+export { brewAbout, joinItems, joinSlash, matName, stewName } from './words.ts';
 
 export function button(scene: Phaser.Scene, o: TileOpts & { text: string; primary?: boolean; size?: number }): Tile {
   const on = !!o.onTap;
@@ -50,14 +53,6 @@ export class HpBar extends Phaser.GameObjects.Container {
   }
 }
 
-/** 「煮会2」「無限煮会4」 */
-export const stewName = (n: number): string => t(isExtra(n) ? 'stewExtra' : 'stewOf', { n });
-/** 「癒しの牙」 */
-export const matName = (mat: MatId, trait?: TraitId): string => (trait ? t('matName', { trait: t(`trait.${trait}`), mat: t(`mat.${mat}`) }) : t(`mat.${mat}`));
-
-/** 「剣か盾」のように、どれかを並べる */
-export const joinSlash = (list: readonly string[]): string => (list.length ? list.reduce((a, b) => t('join.slash', { a, b })) : '');
-
 /** 装備の名前。Lvがあれば付ける */
 export const gearTitle = (g: Gear): string => (g.lv ? t('lvName', { name: t(`gear.${g.k}`), n: g.lv + 1 }) : t(`gear.${g.k}`));
 
@@ -65,9 +60,6 @@ export const gearTitle = (g: Gear): string => (g.lv ? t('lvName', { name: t(`gea
 export const effectLines = (n: GearNumbers): string[] => PLUS_KEYS.filter((k) => n[k]).map((k) => tr(`eff.${k}`, { n: n[k] }));
 /** 効果を短い言葉で */
 export const shortWords = (n: GearNumbers): string[] => PLUS_KEYS.filter((k) => n[k]).map((k) => tr(`short.${k}`, { n: n[k] }));
-
-/** 横に並べる */
-export const joinItems = (list: readonly string[]): string => list.reduce((a, b) => (a ? tr('join.items', { a, b }) : b), '');
 
 /** 効果と耐久を並べた説明。効果が3つ以上ある物は、耐久を次の行にする */
 export function gearAbout(n: GearNumbers, durability: string): string {
@@ -95,9 +87,6 @@ export const jarAbout = (k: 'keepJar' | 'oddJar', tune: Tune): string => `${tr(`
 
 /** 壺の中身を並べた文。壺でないか、空なら空 */
 export const insideText = (g: Gear | null): string => joinItems((g?.inside ?? []).map((x) => `${t(`gear.${x.k}`)} ${x.d}/${x.max}`));
-
-/** 煮汁の効果 */
-export const brewAbout = (plus: Plus): string => joinItems(PLUS_KEYS.filter((k) => plus[k]).map((k) => tr(`brew.${k}`, { n: plus[k]! })));
 
 /** 付けている煮物の数 */
 export const relicsText = (n: number, stew: number): string => t('relicsButton', { n, all: relicSlots(stew) });

@@ -47,7 +47,8 @@ export class Settings extends BaseScene {
     button(this, { ...at, id: 'chart', x: right, y: 390, text: t('chartButton'), onTap: () => this.openChart(session.tune, activeStyle(session.course)) });
     button(this, { ...at, id: 'titles', x: left, y: 580, text: t('titles'), onTap: () => this.scene.start('Titles') });
     button(this, { ...at, id: 'guide', x: right, y: 580, text: t('extraGuide'), onTap: () => this.openExtraGuide() });
-    if (this.from !== 'Title') button(this, { ...at, id: 'title', x: W / 2, y: 800, text: t('toTitle'), onTap: () => this.scene.start('Title') });
+    button(this, { ...at, id: 'log', x: left, y: 770, text: t('log.last'), onTap: session.log.length ? () => this.openLog() : null });
+    if (this.from !== 'Title') button(this, { ...at, id: 'title', x: right, y: 770, text: t('toTitle'), onTap: () => this.scene.start('Title') });
     const gear = new Tile(this, { id: 'custom', x: W - 90, y: H - 90, w: 130, h: 130, onTap: () => this.tapGear() });
     gear.add(art(this, 0, 0, 'icon_gear', 64));
     if (this.taps > 2) label(this, W - 180, H - 90, t('custom.left', { n: CUSTOM_TAPS - this.taps }), { color: C.mut, ox: 1 });

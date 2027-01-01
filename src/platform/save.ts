@@ -6,11 +6,15 @@ import { RELIC_IDS, relicSlots, type RelicId } from '../core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { TITLE_IDS, type TitleId } from '../core/data/titles.ts';
 import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
+import { isLogEntry, LOG_MAX, type LogEntry } from '../core/log.ts';
 import { emptyProgress, emptyCourse, RECORD_MAX, type CourseRecord, type StewRecord, type Progress, type Course } from '../core/progress.ts';
 import { MAT_IDS, PLUS_KEYS, TRAIT_IDS, type Gear, type Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、煮物は残す */
 export const RUN_VERSION = 6;
+/** ログの形を変えたら上げる。古いログだけを捨て、途中経過は残す */
+export const LOG_VERSION = 1;
+const LOG_KEY = 'plain-pot/log';
 const PROGRESS_KEY = 'plain-pot/progress';
 const RUN_KEY = 'plain-pot/run';
 const TUNE_KEY = 'plain-pot/debug-tune';
@@ -24,6 +28,9 @@ export interface SaveStore {
   loadRun(): Run | null;
   /** null なら途中経過を消す */
   saveRun(run: Run | null): void;
+  /** 直近のコースのログ */
+  loadLog(): LogEntry[];
+  saveLog(log: readonly LogEntry[]): void;
   /** デバッグ画面で変えた数値。なければ null */
   loadTune(): Tune | null;
   saveTune(t: Tune | null): void;
@@ -144,6 +151,15 @@ export function readRun(text: string | null): Run | null {
   }
 }
 
+export function readLog(text: string | null): LogEntry[] {
+  try {
+    const o = JSON.parse(text ?? 'null');
+    return o?.version === LOG_VERSION && Array.isArray(o.log) && o.log.every(isLogEntry) ? o.log : [];
+  } catch {
+    return [];
+  }
+}
+
 /** 保存できない環境では、閉じるまでの間だけ覚えておく */
 export function createStore(getStorage: () => KeyValue): SaveStore {
   const memory = new Map<string, string>();
@@ -177,6 +193,8 @@ export function createStore(getStorage: () => KeyValue): SaveStore {
     saveProgress: (p) => set(PROGRESS_KEY, JSON.stringify(p)),
     loadRun: () => readRun(get(RUN_KEY)),
     saveRun: (run) => set(RUN_KEY, run && JSON.stringify({ version: RUN_VERSION, run })),
+    loadLog: () => readLog(get(LOG_KEY)),
+    saveLog: (log) => set(LOG_KEY, log.length ? JSON.stringify({ version: LOG_VERSION, log: log.slice(-LOG_MAX) }) : null),
     loadTune: () => readKey(TUNE_KEY),
     saveTune: (t) => writeKey(TUNE_KEY, t),
     loadCustom: () => readKey(CUSTOM_KEY),

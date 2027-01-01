@@ -3,6 +3,7 @@ import { isExtra } from '../core/data/extra.ts';
 import type { StyleId } from '../core/data/styles.ts';
 import type { TitleId } from '../core/data/titles.ts';
 import { changedOnly, DEFAULT_TUNE, type Tune } from '../core/data/tune.ts';
+import { addToggle, endEntries, logOf, placeEntry, startEntries, type LogEntry } from '../core/log.ts';
 import {
   canSwapRelics,
   chooseStyle,
@@ -39,6 +40,8 @@ class Session {
   progress: Progress = store.loadProgress();
   run: Run | null = store.loadRun();
   result: StewResult | null = null;
+  /** 直近のコースのログ。次のコースを始めるまで残す */
+  log: LogEntry[] = store.loadLog();
   /** デバッグ画面を開いた時だけ、変えた値になる */
   private base: Tune = DEFAULT_TUNE;
 
@@ -77,6 +80,7 @@ class Session {
   /** 初期煮物を選んで、煮会1を始める */
   chooseStyle(style: StyleId, seed?: number): boolean {
     if (!chooseStyle(this.course, style)) return false;
+    this.log = [];
     this.begin([], seed);
     return true;
   }
@@ -87,6 +91,7 @@ class Session {
     const stew = stewNo(course);
     this.result = null;
     this.run = newRun(seed, relicsFor(course, stew), tune, stew, startOf(course, tune, carry, this.progress.title));
+    this.log.push(...startEntries(this.run));
     this.save();
   }
 
@@ -110,12 +115,21 @@ class Session {
   }
 
   act(a: Action): GameEvent[] | null {
-    const events = this.run && play(this.progress, this.run, a);
+    if (!this.run) return null;
+    const was = structuredClone(this.run);
+    const events = play(this.progress, this.run, a);
     if (!events) return null;
+    // ログのない版で始めた煮会は、途中から残す
+    if (!this.log.length && was.fight) this.log.push(placeEntry(was));
+    const added = logOf(was, a, events, this.run);
+    this.log.push(...added);
     if (events.some((e) => e.type === 'win') || this.course.titled.length) store.saveProgress(this.progress);
     // 最後の煮会に負けた時は、大釜を通らないので、ここで記録する
     if (this.skipsPot) this.finish();
-    else store.saveRun(this.run);
+    else {
+      store.saveRun(this.run);
+      if (added.length) store.saveLog(this.log);
+    }
     return events;
   }
 
@@ -129,6 +143,7 @@ class Session {
   finish(mats?: Mats): void {
     if (!this.run || this.run.phase !== 'pot') return;
     this.result = settle(this.progress, this.run, mats);
+    this.log.push(...endEntries(this.result));
     this.run = null;
     this.save();
   }
@@ -142,7 +157,10 @@ class Session {
   /** 煮物を付け外しする。無限煮会の途中なら、すぐ効く */
   toggleRelic(id: RelicId): void {
     if (!this.canToggle || !toggleRelic(this.course, id, this.stew)) return;
-    if (this.run && canSwapRelics(this.run)) syncRelics(this.course, this.run);
+    if (this.run && canSwapRelics(this.run)) {
+      syncRelics(this.course, this.run);
+      addToggle(this.log, { t: 'relic', id, on: this.course.equipped.includes(id) });
+    }
     this.save();
   }
 
@@ -155,13 +173,17 @@ class Session {
   }
   toggleStyle(): void {
     if (!this.canToggleStyle || !toggleStyle(this.course, this.run?.tune ?? this.tune, this.gearCount, this.stew)) return;
-    if (this.run && canSwapRelics(this.run)) syncRelics(this.course, this.run);
+    if (this.run && canSwapRelics(this.run)) {
+      syncRelics(this.course, this.run);
+      addToggle(this.log, { t: 'style', id: this.course.style!, on: this.course.styleOn });
+    }
     this.save();
   }
 
   /** 煮会3に勝った時の記録から、無限煮会へ進む */
   startRecord(i: number): void {
     if (!startRecord(this.progress, i)) return;
+    this.log = [];
     this.run = this.result = null;
     this.save();
   }
@@ -197,6 +219,7 @@ class Session {
   save(): void {
     store.saveProgress(this.progress);
     store.saveRun(this.run);
+    store.saveLog(this.log);
   }
 
   /** デバッグ用：保存した数値を使う */
@@ -220,6 +243,7 @@ class Session {
   /** デバッグ用：記録をすべて消す */
   wipe(): void {
     this.progress = emptyProgress();
+    this.log = [];
     this.run = null;
     this.result = null;
     this.save();
