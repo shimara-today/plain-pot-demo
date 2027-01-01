@@ -68,3 +68,8 @@ test('1文だけの説明は、「。」を付けない（監修済みの文章�
   const found = all.filter((r) => !r.jaChecked && /^[^。\n]*。$/.test(r.ja)).map((r) => r.key);
   expect(found).toEqual([]);
 });
+
+test('英語の無限煮会は「Endless Stew」。短い「Endless」は、狭い所の番号だけ', () => {
+  const short = all.filter((r) => /Endless(?! Stew)/.test(r.en)).map((r) => r.key);
+  expect(short).toEqual(['stewExtra.short']);
+});

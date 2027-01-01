@@ -14,7 +14,7 @@ import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { brewBadge, button, CARD_W, CARD_Y, cardX, effectLines, gearAbout, gearCard, guideBar, HpBar, joinItems, joinSlash, panel, stewName, styleBadge } from '../ui/widgets.ts';
+import { brewBadge, button, CARD_W, CARD_Y, cardX, effectLines, gearAbout, gearCard, guideBar, HpBar, joinItems, joinSlash, panel, stewShort, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -65,7 +65,7 @@ export class Battle extends BaseScene {
     if (!alive(b).some((e) => e.id === this.target)) this.target = alive(b)[0]?.id ?? 0;
 
     // 右はログのボタンがあるので、素材はその手前まで
-    this.topBar(run, { place: t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.fight, all: run.path.length }) }), right: 1450 });
+    this.topBar(run, { place: t('join.items', { a: stewShort(run.stew), b: t('fightOf', { n: run.fight, all: run.path.length }) }), right: 1450 });
     this.corner(() => this.openHelp([tr('help.battle1'), tr('help.battle2')], true, { tune: run.tune, style: run.style }), true);
 
     this.views.clear();

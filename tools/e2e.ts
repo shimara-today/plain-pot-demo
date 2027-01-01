@@ -1301,7 +1301,7 @@ async function language(name: string, options: BrowserContextOptions): Promise<s
   check((await g.progress()).tips.join() === 'choose,red', '赤い所の説明は、使ったら終わる');
   await g.load();
   await g.press('settings', 'lang');
-  check((await shown()) === 'ja 素の釜 横向きにしてください', `日本語になる（今は ${await shown()}）`);
+  check((await shown()) === 'ja 素釜 横向きにしてください', `日本語になる（今は ${await shown()}）`);
   await g.shot('settings');
   await g.press('credits');
   await g.until('Credits:', true);

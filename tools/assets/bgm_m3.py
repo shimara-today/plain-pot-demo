@@ -1,4 +1,4 @@
-# 素の釜：BGM 2曲（M3）
+# 素釜：BGM 2曲（M3）
 # 使い方: python3 bgm_m3.py  → assets/bgm/ と midi/ に書き出す（numpy と ffmpeg が必要。ffmpegがなければwav）
 import numpy as np, subprocess, os, shutil, struct, wave
 

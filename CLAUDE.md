@@ -1,4 +1,4 @@
-# 素の釜
+# 素釜
 - 計画は .mynote/PLAN.md（Git管理外）。今の段階の範囲だけを実装する
 - Phaser 4 を使う。Phaserのコードを書く前に
   node_modules/phaser/skills/ の該当する SKILL.md を読む

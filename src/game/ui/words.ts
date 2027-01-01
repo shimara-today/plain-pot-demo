@@ -6,6 +6,8 @@ import { t, tr } from '../../i18n/index.ts';
 
 /** 「煮会2」「無限煮会4」 */
 export const stewName = (n: number): string => t(isExtra(n) ? 'stewExtra' : 'stewOf', { n });
+/** 上の帯と2行のボタンのための、短い呼び名（英語の「Endless 4」）。使い分けは docs/TERMS.md */
+export const stewShort = (n: number): string => t(isExtra(n) ? 'stewExtra.short' : 'stewOf', { n });
 
 /** 「癒しの牙」 */
 export const matName = (mat: MatId, trait?: TraitId): string => (trait ? t('matName', { trait: t(`trait.${trait}`), mat: t(`mat.${mat}`) }) : t(`mat.${mat}`));

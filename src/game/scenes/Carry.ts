@@ -3,7 +3,7 @@ import { activeStyle, carryCount } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label, SIZE } from '../theme.ts';
-import { button, cardX, gearCard, stewName, styleBadge } from '../ui/widgets.ts';
+import { button, cardX, gearCard, stewShort, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -45,7 +45,7 @@ export class Carry extends BaseScene {
     }
 
     const y = 560;
-    button(this, { id: 'go', x: W / 2, y, w: 660, h: 150, text: t('nextStew', { stew: stewName(session.stew) }), primary: true, size: SIZE.body, onTap: () => this.start(extra) });
+    button(this, { id: 'go', x: W / 2, y, w: 660, h: 150, text: t('nextStew', { stew: stewShort(session.stew) }), primary: true, size: SIZE.body, onTap: () => this.start(extra) });
     if (session.hasRelics) this.relicsButton({ x: W / 2 + 600, y, w: 460, h: 150 });
 
     if (!n && !extra) return;

@@ -3,7 +3,7 @@ import { canExtend, courseDone } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label, SIZE } from '../theme.ts';
-import { button, stewName } from '../ui/widgets.ts';
+import { button, stewName, stewShort } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -43,14 +43,14 @@ export class Title extends BaseScene {
       button(this, { ...left, text: t('toFinal'), onTap: () => this.scene.start('Final') });
       button(this, { ...right, text: t('newCourse'), onTap: openStyle });
     } else if (run) {
-      const text = run.phase === 'pot' ? t('resumePot', { stew: stewName(run.stew) }) : t('resume', { stew: stewName(run.stew), fight: run.phase === 'road' ? run.fight + 1 : run.fight });
+      const text = run.phase === 'pot' ? t('resumePot', { stew: stewShort(run.stew) }) : t('resume', { stew: stewShort(run.stew), fight: run.phase === 'road' ? run.fight + 1 : run.fight });
       button(this, { ...left, text, onTap: () => this.scene.start(sceneFor(run)) });
       restart();
     } else if (canExtend(course)) {
       button(this, { ...left, text: t('toFinal'), onTap: () => this.scene.start('Final') });
       restart();
     } else if (course.style) {
-      button(this, { ...left, text: t('nextStew', { stew: stewName(session.stew) }), onTap: () => this.scene.start('Carry') });
+      button(this, { ...left, text: t('nextStew', { stew: stewShort(session.stew) }), onTap: () => this.scene.start('Carry') });
       restart();
     } else {
       button(this, { ...at, id: 'start', x: W / 2, w: 640, text: course.offer.length ? t('styleTitle') : t('start'), primary: true, size: SIZE.lead, onTap: openStyle });

@@ -1,4 +1,4 @@
-# 素の釜：効果音の追加分 11点（M3）
+# 素釜：効果音の追加分 11点（M3）
 # 使い方: python3 audio_m3.py   → assets/sfx/ に書き出す（numpy と ffmpeg が必要。ffmpegがなければwav）
 # 音ごとに乱数の種を固定しているので、1点だけ直してもほかの音は変わらない
 import numpy as np, subprocess, os, shutil, wave, zlib

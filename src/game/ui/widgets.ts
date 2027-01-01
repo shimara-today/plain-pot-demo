@@ -18,7 +18,7 @@ import { Tile, type TileOpts } from './Tile.ts';
 import { bindTip } from './tip.ts';
 import { brewAbout, joinItems, joinSlash } from './words.ts';
 
-export { brewAbout, joinItems, joinSlash, matName, stewName } from './words.ts';
+export { brewAbout, joinItems, joinSlash, matName, stewName, stewShort } from './words.ts';
 
 export function button(scene: Phaser.Scene, o: TileOpts & { text: string; primary?: boolean; size?: number }): Tile {
   const on = !!o.onTap;

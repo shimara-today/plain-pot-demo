@@ -1,4 +1,4 @@
-# 素の釜：16×16アイコン3点（pot / gear / brew）
+# 素釜：16×16アイコン3点（pot / gear / brew）
 # 使い方: python3 icons16_m3.py   必要な物: Pillow
 # 16×16版の51枚と同じ描き方：共通18色だけ、輪郭は 0b1620 を1px、光は左上、半透明なし
 from PIL import Image

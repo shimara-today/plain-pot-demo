@@ -3,7 +3,7 @@ import { session } from '../session.ts';
 import { C, W, label, SIZE } from '../theme.ts';
 import { rich } from '../ui/rich.ts';
 import { art } from '../ui/art.ts';
-import { button, matRow, panel, relicAbout, relicKind, stewName, titleNews } from '../ui/widgets.ts';
+import { button, matRow, panel, relicAbout, relicKind, stewName, stewShort, titleNews } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 export class Result extends BaseScene {
@@ -41,7 +41,7 @@ export class Result extends BaseScene {
     if (r.last) button(this, { id: 'final', x: W / 2, y, w: 660, h: 160, text: t('toFinal'), primary: true, size: SIZE.lead, onTap: () => this.scene.start('Final') });
     else {
       button(this, {
-        id: 'again', x: W / 2, y, w: 660, h: 160, text: t('nextStew', { stew: stewName(r.stew + 1) }), primary: true, size: SIZE.body,
+        id: 'again', x: W / 2, y, w: 660, h: 160, text: t('nextStew', { stew: stewShort(r.stew + 1) }), primary: true, size: SIZE.body,
         onTap: () => this.scene.start('Carry'),
       });
     }

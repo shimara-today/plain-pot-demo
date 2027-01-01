@@ -2,7 +2,7 @@
 import { partsOf, type LogAct, type LogEntry, type LogFoe, type LogMat } from '../../core/log.ts';
 import { MAT_IDS, type MatId } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
-import { brewAbout, enemyName, joinItems, joinSlash, matName, stewName } from './words.ts';
+import { brewAbout, enemyName, joinItems, joinSlash, matName, stewName, stewShort } from './words.ts';
 
 export interface LogRow {
   /** head は区切りの見出し、sub は敵の番など、前の行の続き */
@@ -137,7 +137,7 @@ function rowsOf(e: LogEntry): LogRow[] {
 
 const times = (n: number): string => (n > 1 ? t('times', { n }) : '');
 const placeText = (e: { stew: number; fight: number; all: number }, what: string): string => {
-  const at = tr('join.items', { a: stewName(e.stew), b: t('fightOf', { n: e.fight, all: e.all }) });
+  const at = tr('join.items', { a: stewShort(e.stew), b: t('fightOf', { n: e.fight, all: e.all }) });
   return what ? tr('keywordLine', { name: at, about: what }) : at;
 };
 

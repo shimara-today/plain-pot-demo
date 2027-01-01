@@ -11,7 +11,7 @@ import { C, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { joinSlash, button, gearCard, matTokens, stewName, tokensWidth } from '../ui/widgets.ts';
+import { joinSlash, button, gearCard, matTokens, stewShort, tokensWidth } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 import { enemyName } from '../ui/words.ts';
@@ -37,7 +37,7 @@ export class Road extends BaseScene {
   protected draw(): void {
     const { run } = this;
     this.topBar(run, {
-      place: t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.phase === 'event' ? run.fight : run.fight + 1, all: run.path.length }) }),
+      place: t('join.items', { a: stewShort(run.stew), b: t('fightOf', { n: run.phase === 'event' ? run.fight : run.fight + 1, all: run.path.length }) }),
       hp: true,
       onRelics: run.phase === 'road' ? () => this.scene.start('Relics', { from: 'Road' }) : undefined,
     });

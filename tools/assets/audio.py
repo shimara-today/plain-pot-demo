@@ -1,4 +1,4 @@
-# 素の釜：効果音（チップチューン風）。使い方: python3 audio.py → full/assets/sfx/ に書き出す（numpy と ffmpeg が必要）
+# 素釜：効果音（チップチューン風）。使い方: python3 audio.py → full/assets/sfx/ に書き出す（numpy と ffmpeg が必要）
 # brew は audio_m3.py の音を使う（ここで作る brew は登録していない）
 import numpy as np, subprocess, os, wave
 SR=44100; rng=np.random.default_rng(7)
