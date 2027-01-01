@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { isExtra } from '../../core/data/extra.ts';
 import { RANKS, relicSlots, SERIES, type RelicId } from '../../core/data/relics.ts';
-import { canToggleRelic, stackOf } from '../../core/progress.ts';
+import { activeStyle, canToggleRelic, courseDone, stackOf, usedSlots } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, box, css, label, SIZE } from '../theme.ts';
@@ -9,7 +9,7 @@ import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
 import { bindTip } from '../ui/tip.ts';
-import { relicAbout, relicKind, relicsText } from '../ui/widgets.ts';
+import { relicAbout, relicKind, relicsText, styleAbout } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 export class Relics extends BaseScene {
@@ -29,15 +29,17 @@ export class Relics extends BaseScene {
 
   protected draw(): void {
     const { owned, progress } = session;
-    const { equipped } = progress.course;
+    const { course } = progress;
+    const { equipped } = course;
     const slots = relicSlots(session.stew);
-    label(this, PAD, 84, relicsText(owned.length ? equipped.length : 0, session.stew), { display: true, size: SIZE.lead });
+    label(this, PAD, 84, relicsText(courseDone(course) ? 0 : usedSlots(course), session.stew), { display: true, size: SIZE.lead });
     label(this, PAD + 470, 88, t('codexButton', { n: progress.codex.length }), { size: SIZE.body });
     label(this, PAD + 800, 88, t('relicsNote', { n: slots }), { color: C.mut });
     this.backButton();
 
     const w = (W - 2 * PAD - 3 * 20) / 4;
-    const h = 280;
+    const h = 232;
+    this.drawStyle();
     SERIES.forEach((s, col) =>
       RANKS.forEach((rank, row) => {
         const id: RelicId = `${s}${rank}`;
@@ -48,14 +50,14 @@ export class Relics extends BaseScene {
         const tile = new Tile(this, {
           id,
           x: PAD + w / 2 + col * (w + 20),
-          y: 180 + h / 2 + row * (h + 16),
+          y: 330 + h / 2 + row * (h + 14),
           w,
           h,
           color: have ? C.panel2 : C.deep,
           ring: on ? C.ink : undefined,
           onTap: free ? () => this.toggle(id) : null,
         });
-        tile.add(relicKind(this, -w / 2 + 24, -100, s, rank, have ? C.gold : seen ? C.mut : C.dim));
+        tile.add(relicKind(this, -w / 2 + 24, -84, s, rank, have ? C.gold : seen ? C.mut : C.dim));
         if (!seen) {
           tile.add(label(this, 0, 20, t('unknown'), { ox: 0.5, color: C.dim, size: SIZE.body }));
           return;
@@ -65,16 +67,42 @@ export class Relics extends BaseScene {
         const stack = have ? stackOf(progress.course, id, session.stew) : 1;
         const [name, text] = [t(`relic.${id}`), relicAbout(id, stack, have && isExtra(session.stew))];
         tile.add([
-          art(this, w / 2 - 60, -84, `relic_${id}`, 80),
-          label(this, -w / 2 + 24, -20, name, { size: SIZE.body }),
-          rich(this, -w / 2 + 24, 66, text, { wrap: w - 44, color: C.mut, tips: false }),
+          art(this, w / 2 - 50, -72, `relic_${id}`, 66),
+          label(this, -w / 2 + 24, -24, name, { size: SIZE.body }),
+          rich(this, -w / 2 + 24, 58, text, { wrap: w - 44, color: C.mut, tips: false }),
         ]);
-        if (count > 1) tile.add(label(this, w / 2 - 16, -52, t('times', { n: count }), { ox: 1, color: C.ok }).setStroke(css(C.deep), 10));
+        if (count > 1) tile.add(label(this, w / 2 - 12, -50, t('times', { n: count }), { ox: 1, color: C.ok }).setStroke(css(C.deep), 10));
         // 図鑑だけに残っている物は、暗い地に本の印を付ける
-        if (!have) tile.add(this.codexMark(w / 2 - 60, -16).setScale(0.75));
-        else if (!free && !on) tile.setAlpha(0.6);
+        if (!have) tile.add(this.codexMark(w / 2 - 56, 0).setScale(0.75));
+        else if (!free && !on) tile.setAlpha(0.4);
       }),
     );
+  }
+
+  /** 一番上の段：初期煮物。コースの最初に選んだ1つだけ */
+  private drawStyle(): void {
+    const { course } = session;
+    const style = courseDone(course) ? null : course.style;
+    const on = !!activeStyle(course);
+    const free = session.canToggleStyle;
+    const w = W - 2 * PAD;
+    const tile = new Tile(this, { id: 'style', x: W / 2, y: 240, w, h: 140, color: style ? C.panel2 : C.deep, ring: on ? C.ink : undefined, onTap: free ? () => this.swapStyle() : null });
+    if (!style) {
+      tile.add(label(this, 0, 0, t('stylesNone'), { ox: 0.5, color: C.dim }));
+      return;
+    }
+    tile.add([
+      art(this, -w / 2 + 80, 0, `style_${style}`, 100),
+      label(this, -w / 2 + 160, -32, t(`style.${style}`), { size: SIZE.body }),
+      rich(this, -w / 2 + 160, 32, styleAbout(style, session.tune).replaceAll('\n', ''), { color: C.mut, tips: false }),
+      label(this, w / 2 - 30, -32, t('style'), { ox: 1, color: C.gold }),
+    ]);
+    if (!free && !on) tile.setAlpha(0.4);
+  }
+
+  private swapStyle(): void {
+    session.toggleStyle();
+    this.redraw();
   }
 
   private codexMark(x: number, y: number): Phaser.GameObjects.Container {
@@ -90,7 +118,8 @@ export class Relics extends BaseScene {
   }
 
   protected override mark(): string {
-    return session.course.equipped.join('+');
+    const { course } = session;
+    return [activeStyle(course), ...course.equipped].filter(Boolean).join('+');
   }
 
   private toggle(id: RelicId): void {

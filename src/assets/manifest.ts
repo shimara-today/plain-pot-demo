@@ -15,6 +15,7 @@ export type ArtKey =
   | `relic_${RelicId}`
   | 'hero'
   | 'icon_gear'
+  | 'icon_brew'
   | 'bg_forest'
   | 'bg_camp'
   | 'bg_cauldron';
@@ -37,6 +38,7 @@ export const ASSETS: readonly Asset[] = [];
 export const PLACEHOLDER: Record<Exclude<ArtKey, `bg_${string}`>, [glyph: string, color: number]> = {
   hero: ['狩', 0xc9d0c4],
   icon_gear: ['歯', 0xc9d0c4],
+  icon_brew: ['汁', 0xa88ae0],
   enemy_slime: ['粘', 0x55b59a],
   enemy_wolf: ['狼', 0xc9d0c4],
   enemy_boar: ['猪', 0xdba062],

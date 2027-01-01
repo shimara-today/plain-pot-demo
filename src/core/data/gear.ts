@@ -51,7 +51,7 @@ for (const [from, to] of Object.entries(REFORGE))
   for (const [mat, k] of Object.entries(to)) GEAR_MATS[k] = [...BASE_MATS[from as BaseGearId], mat as MatId];
 
 export const START_GEAR: readonly GearId[] = ['sword', 'sword', 'shield', 'wand'];
-/** 装備の枠。壊れた装備も枠を使う。流儀で減ることがある */
+/** 装備の枠。壊れた装備も枠を使う。初期煮物で減ることがある */
 export const GEAR_SLOTS = 6;
 
 const RECIPES: Record<string, BaseGearId> = {

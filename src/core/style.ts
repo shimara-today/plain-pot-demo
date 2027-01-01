@@ -1,4 +1,4 @@
-/** 流儀で変わる値。戦い、小釜、画面の表示は、必ずここを通す */
+/** 初期煮物で変わる値。戦い、小釜、画面の表示は、必ずここを通す */
 import { isExtra, STEWS } from './data/extra.ts';
 import { GEAR_SLOTS, START_GEAR, type GearId } from './data/gear.ts';
 import { countOf, relicValue, type RelicId } from './data/relics.ts';
@@ -36,7 +36,7 @@ export const startThorns = (tune: Tune, style: StyleId | null): number => (style
 /** 装備の最大耐久の上限 */
 export const maxDurability = (tune: Tune, style: StyleId | null): number => (style === 'smith' ? tune.smithMaxD : tune.maxD);
 
-/** 鍛錬、合成のたびに、流儀で増える最大耐久 */
+/** 鍛錬、合成のたびに、初期煮物で増える最大耐久 */
 export const forgeBonus = (tune: Tune, style: StyleId | null): number => (style === 'smith' ? tune.style.smithBonus : 0);
 
 /** bonus は、大釜に入れなかった素材と称号で増えた分 */

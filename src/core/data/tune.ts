@@ -44,7 +44,7 @@ export interface Tune {
   stewHeal: number;
   /** 煮会1、煮会2の後に引き継ぐ装備の数 */
   carry: number[];
-  /** 流儀の数値 */
+  /** 初期煮物の数値 */
   style: {
     guardBlock: number;
     guardThorns: number;

@@ -12,7 +12,7 @@ import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { brewAbout, button, effectLines, gearAbout, gearCard, HpBar, joinItems, joinSlash, matRow, panel, stewName, styleBadge } from '../ui/widgets.ts';
+import { brewBadge, button, effectLines, gearAbout, gearCard, HpBar, joinItems, joinSlash, matRow, panel, stewName, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -55,10 +55,9 @@ export class Battle extends BaseScene {
     if (!alive(b).some((e) => e.id === this.target)) this.target = alive(b)[0]?.id ?? 0;
 
     label(this, PAD, 84, t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.fight, all: run.path.length }) }), { display: true, size: SIZE.body });
-    this.relicStrip(700, 84, run.relics, isExtra(run.stew));
+    this.relicStrip(700, 84, run);
     matRow(this, 1040, 84, run.mats, isExtra(run.stew) ? 44 : 60, run.fine, 410);
-    this.helpButton(1530, 84, () => this.openHelp([tr('help.battle1'), tr('help.battle2')], true, { tune: run.tune, style: run.style }));
-    this.backButton(t('toTitle'));
+    this.corner(() => this.openHelp([tr('help.battle1'), tr('help.battle2')], true, { tune: run.tune, style: run.style }));
 
     this.views.clear();
     const gap = 20;
@@ -72,11 +71,12 @@ export class Battle extends BaseScene {
     const y = 680;
     art(this, PAD + 40, y, 'hero', 72);
     const hpText = label(this, PAD + 100, y - 4, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });
-    const bar = new HpBar(this, PAD + 380, y, 240, hero.hp, hero.max, C.ok, 36);
+    const bar = new HpBar(this, PAD + 380, y, 200, hero.hp, hero.max, C.ok, 36);
     // 予告のとおりに受けると減る分を、赤くする。装備を選んでいれば、使った後で数える
     const after = this.plan?.run ?? run;
     bar.set(hero.hp, hero.max, after.heroes[0]!.hp - incoming(after));
-    styleBadge(this, PAD + 680, y, run.style, run.tune);
+    styleBadge(this, PAD + 630, y, run.style, run.tune);
+    brewBadge(this, PAD + 710, y, run.brew);
     const block = new Chip(this, PAD + 850, y, 'block');
     const thorns = new Chip(this, PAD + 1050, y, 'thorns');
     const weak = new Chip(this, PAD + 1250, y, 'weak');
@@ -121,10 +121,7 @@ export class Battle extends BaseScene {
     panel(this, x, y, w, h);
     label(this, left, y + 40, t('turn', { n: run.battle!.turn }), { color: C.mut });
     const { plan } = this;
-    // 煮汁は、見込みを出している間は隠して、場所を空ける
-    const brew = plan ? null : run.brew;
-    if (brew) rich(this, left, y + 72, tr('drunk', { list: brewAbout(brew) }), { oy: 0, wrap: w - 56, color: C.ok, gap: 1.05 });
-    const top = y + (brew ? 172 : 84);
+    const top = y + 84;
     const text = plan && rich(this, left, top, this.planText(plan.run), { oy: 0, wrap: w - 56, gap: 1.12, tips: false });
     if (!text) label(this, left, top + 24, t('planEmpty'), { size: SIZE.body });
     // 長い時は、注意書きを出さずに場所を空ける
@@ -257,6 +254,12 @@ export class Battle extends BaseScene {
   /** 戦が終わった後の画面へ。最後の煮会に負けた時は記録済みで、大釜を通らない */
   private leave(): void {
     this.scene.start(session.run ? sceneFor(session.run) : 'Final');
+  }
+
+  protected override openSettings(): void {
+    this.player = null;
+    if (this.run.phase === 'pot') this.leave();
+    else super.openSettings();
   }
 
   protected override back(): void {

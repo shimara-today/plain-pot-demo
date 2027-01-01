@@ -2,8 +2,8 @@
  * 自動プレイで勝率などを測る。コース（3つの煮会）を通しで遊ぶ。
  * 使い方：npm run simulate -- [回数] [変える数値のJSON] [quick|extra]
  * 例：npm run simulate -- 300 '{"fights":5,"gear":{"flame":{"atk":9}}}'
- * 回数は、流儀1つあたりのコース数。JSON はデバッグ画面の「値をコピー」と同じ形。書かなかった項目は初期値になる。
- * quick を付けると、上手い打ち方の流儀ごとの勝率だけを出す（数値の当たりを探す時に使う）。
+ * 回数は、初期煮物1つあたりのコース数。JSON はデバッグ画面の「値をコピー」と同じ形。書かなかった項目は初期値になる。
+ * quick を付けると、上手い打ち方の初期煮物ごとの勝率だけを出す（数値の当たりを探す時に使う）。
  * extra を付けると、煮会3に勝ったコースを無限煮会へ進めて、何つ目の煮会まで行けるかを出す。
  */
 import { availableParallelism } from 'node:os';
@@ -51,7 +51,7 @@ function rate1(r: Run, p: Policy, g: Pick<Gear, 'k' | 'lv' | 'plus'>): number {
   return n.atk + n.all * 1.25 + n.block * 0.75 + (n.heal + drain) * 0.85 + n.thorns * 2;
 }
 
-/** 残り耐久 d の装備の値打ち。散り際の流儀は、最後の一振りが大きい */
+/** 残り耐久 d の装備の値打ち。散り際の初期煮物は、最後の一振りが大きい */
 const worth = (r: Run, p: Policy, g: Gear, d = g.d): number => g.inside ? 4 * d + g.inside.reduce((s, x) => s + worth(r, p, x), 0) : (d > 0 ? (d + (r.style === 'last' ? r.tune.style.lastMult - 1 : 0)) * value(r, p, g) : 0);
 
 const clone = (r: Run): Run => ({
@@ -346,9 +346,9 @@ async function main(): Promise<void> {
   ];
   if (process.argv[4] === 'extra') {
     const all = await Promise.all(STYLE_IDS.map((style) => run({ guard: true, repair: true, reforge: true }, style, N, true)));
-    console.log(`無限煮会（流儀1つあたり${N}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);
+    console.log(`無限煮会（初期煮物1つあたり${N}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);
     console.log('「何つ目の煮会まで」は、無限煮会へ進んだコースのうち、その煮会に挑めた割合\n');
-    console.log('| 流儀 | 無限煮会へ | 無限煮会5 | 無限煮会6 | 無限煮会7 | 無限煮会10 | 中央の煮会 | 一番先 |');
+    console.log('| 初期煮物 | 無限煮会へ | 無限煮会5 | 無限煮会6 | 無限煮会7 | 無限煮会10 | 中央の煮会 | 一番先 |');
     console.log('|---|---|---|---|---|---|---|---|');
     const line = (name: string, courses: Stew[][]) => {
       const entered = courses.filter((c) => c.length > STEWS);
@@ -374,8 +374,8 @@ async function main(): Promise<void> {
   ]);
   rows.push([BEST, best.flat()]);
 
-  console.log(`流儀1つあたり${N}コース（比較の打ち方は${Math.ceil(N / 4)}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);
-  console.log('打ち方の比較（6つの流儀を同じ数ずつ）\n');
+  console.log(`初期煮物1つあたり${N}コース（比較の打ち方は${Math.ceil(N / 4)}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);
+  console.log('打ち方の比較（6つの初期煮物を同じ数ずつ）\n');
   console.log('| 打ち方 | 煮会1 | 煮会2 | 煮会3 | 3連勝 | 平均ターンの合計 |');
   console.log('|---|---|---|---|---|---|');
   for (const [name, courses] of rows) {
@@ -383,8 +383,8 @@ async function main(): Promise<void> {
     console.log(`| ${name} | ${rates(courses).join(' | ')} | ${turns.toFixed(0)} |`);
   }
 
-  console.log(`\n流儀ごと（${BEST}）\n`);
-  console.log('| 流儀 | 煮会1 | 煮会2 | 煮会3 | 3連勝 | 1煮会のターン | 鍛錬 | 合成 | 作成 | 壊れた | 勝った時の残り体力 | 大釜の素材 |');
+  console.log(`\n初期煮物ごと（${BEST}）\n`);
+  console.log('| 初期煮物 | 煮会1 | 煮会2 | 煮会3 | 3連勝 | 1煮会のターン | 鍛錬 | 合成 | 作成 | 壊れた | 勝った時の残り体力 | 大釜の素材 |');
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
   STYLE_IDS.forEach((style, i) => {
     const all = best[i]!.flat();

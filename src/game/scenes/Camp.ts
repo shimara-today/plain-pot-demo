@@ -1,5 +1,5 @@
 import { brewPlus, canStuff, gearFull, pay, releaseHeal, repairBonus, repairCost, traitPlus } from '../../core/camp.ts';
-import { potMats, relicOf } from '../../core/cauldron.ts';
+import { potMats, relicOf, type RelicResult } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import { recipeOf } from '../../core/data/gear.ts';
 import { canAdd, choicesOf, enough, leftAll, leftOf, type Choice, type Picked } from '../../core/pick.ts';
@@ -11,7 +11,7 @@ import { C, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { HpBar, brewAbout, button, gearTitle, gearAbout, gearCard, joinItems, matArt, matName, matTokens, panel, plusLine, relicAbout, relicKind, styleBadge } from '../ui/widgets.ts';
+import { HpBar, arrow, brewAbout, brewBadge, button, gearTitle, gearAbout, gearCard, joinItems, matArt, matName, matTokens, panel, plusLine, relicAbout, plusWords, relicKind, shortWords, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -21,6 +21,8 @@ interface Row {
   text: string;
   about: string;
   action?: Action;
+  /** 装備を捨てるなど、間違えて押すと困る物 */
+  weak?: boolean;
 }
 
 /** 釜の右側の、文とボタンの左端 */
@@ -36,6 +38,8 @@ export class Camp extends BaseScene {
   private chosen = 0;
   /** 装備を入れようとしている壺 */
   private stuffing = 0;
+  /** できる物の札の、何ページ目か */
+  private page = 0;
   /** 直前にしたことの結果 */
   private note = '';
 
@@ -59,16 +63,16 @@ export class Camp extends BaseScene {
     const hero = run.heroes[0]!;
     label(this, PAD, 84, t('camp'), { display: true, size: SIZE.lead });
     label(this, PAD + 210, 86, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });
-    new HpBar(this, PAD + 520, 88, 100, hero.hp, hero.max, C.ok);
-    styleBadge(this, PAD + 670, 84, run.style, run.tune);
+    new HpBar(this, PAD + 520, 88, 90, hero.hp, hero.max, C.ok);
+    styleBadge(this, PAD + 660, 84, run.style, run.tune);
+    if (extra) brewBadge(this, 1160, 84, run.brew);
     // 無限煮会は煮物が多いので、獲得した数は素材の札に出す
     if (run.loot.length && !extra) {
       label(this, 1010, 86, t('loot'), { color: C.mut });
       matTokens(this, 1104, 86, run.loot, run.loot.length > 5 ? 44 : 50);
     }
-    this.relicStrip(760, 84, run.relics, extra, extra ? () => this.scene.start('Relics', { from: 'Camp' }) : undefined);
-    this.helpButton(1530, 84, () => this.openHelp(this.helpLines(), false, { tune: run.tune, style: run.style }));
-    this.backButton(t('toTitle'));
+    this.relicStrip(760, 84, run, extra ? () => this.scene.start('Relics', { from: 'Camp' }) : undefined);
+    this.corner(() => this.openHelp(this.helpLines(), false, { tune: run.tune, style: run.style }));
 
     // 小釜
     panel(this, PAD, 170, 1080, 530);
@@ -81,7 +85,7 @@ export class Camp extends BaseScene {
     else if (this.stuffing) this.drawStuffing(chosen);
     else if (chosen && picked.length) this.drawChoices(chosen);
     else if (chosen) this.drawEditor(chosen);
-    else if (picked.length) this.drawCan();
+    else if (picked.length) this.drawList();
     else {
       if (this.note) rich(this, X, 210, this.note, { size: SIZE.body, color: C.ok, oy: 0, wrap: WIDE });
       label(this, X, 380, t('campEmpty'), { size: SIZE.body });
@@ -108,11 +112,6 @@ export class Camp extends BaseScene {
     return choicesOf(this.run, this.picked, g).flatMap(({ id }): [string, number][] => (id in tags ? [[...tags[id as keyof typeof tags]]] : []));
   }
 
-  /** あと何を入れると、何ができるか */
-  private needMore(): string[] {
-    return [...(enough(this.run, this.picked) ? [] : [tr('canSame')]), tr(isExtra(this.run.stew) ? 'canDiffExtra' : 'canDiff')];
-  }
-
   /** 素材の札。変わり種を持っていれば、押すと選ぶ画面を出す */
   private drawMats(): void {
     const { run, picked } = this;
@@ -122,10 +121,10 @@ export class Camp extends BaseScene {
       const on = canAdd(run, picked, k);
       const tap = fine ? () => this.openMats(k) : () => this.pick({ mat: k });
       const tile = new Tile(this, { id: `mat_${k}`, x: PAD + 200 + i * 340, y: 606, w: 310, h: 150, onTap: on ? tap : null });
-      tile.add([matArt(this, -90, 0, k, 100), label(this, -20, fine ? -16 : 0, t('times', { n: left }), { size: SIZE.lead })]);
-      if (fine) tile.add(rich(this, 140, 48, `${t('fine')}${fine}`, { ox: 1, color: C.gold, tips: false }));
+      tile.add([matArt(this, -90, 0, k, 100), label(this, -20, 6, t('times', { n: left }), { size: SIZE.lead })]);
+      if (fine) tile.add(rich(this, 142, 52, `${t('fine')}${fine}`, { ox: 1, color: C.gold, tips: false }));
       const gained = isExtra(run.stew) ? run.loot.filter((m) => m === k).length + run.lootFine.filter((m) => m.mat === k).length : 0;
-      if (gained) tile.add(label(this, 140, -46, `+${gained}`, { ox: 1 }));
+      if (gained) tile.add(label(this, 142, -50, t('gained', { n: gained }), { ox: 1, color: C.ok }));
       tile.setAlpha(on ? 1 : 0.45);
     });
   }
@@ -168,45 +167,88 @@ export class Camp extends BaseScene {
     return gearAbout(statsOf(run.tune, run.style, run.stew, g), durability);
   }
 
-  /** 装備を選ぶ前：この素材でできることの一覧と、装備がいらない作成と煮汁のボタン */
-  private drawCan(): void {
+  /** 装備を選ぶ前：できることの言葉と、できる物の札。装備がいらない作成と煮汁は、ここで決める */
+  private drawList(): void {
     const { run, picked } = this;
-    const ready = enough(run, picked);
     const [a, b] = picked as [Picked, Picked?];
     const extra = isExtra(run.stew);
+    // 入れ替えの作成は、満杯の時はどの装備でもできるので、札にはしない
+    const swaps = run.gear.flatMap((g) => choicesOf(run, picked, g).filter((c) => c.id !== 'craft').map((c) => ({ g, c })));
+    const free = choicesOf(run, picked);
     const made = b && recipeOf(a.mat, b.mat);
-    const full = gearFull(run);
-    const lines: string[] = [];
-    const can = new Set(run.gear.flatMap((g) => choicesOf(run, picked, g).map((c) => c.id)));
-    if (ready) {
-      if (can.has('repair')) lines.push(tr('canRepair'));
-      if (can.has('reforge')) lines.push(tr('canReforge'));
-      if (!can.has('repair') && !can.has('reforge')) lines.push(tr('canNothing'));
+    const swap = made && gearFull(run) ? made : null;
+    const names: [Choice['id'], string, number][] = [
+      ['repair', t('repair'), C.ok], ['reforge', t('reforge'), C.change], ['mix', t('mixForge'), C.gold], ['craft', t('craft'), C.ink], ['drink', t('brew'), C.ink],
+    ];
+    const ids = new Set([...swaps.map((x) => x.c.id), ...free.map((c) => c.id), ...(swap ? ['craft'] : [])]);
+    let x = X;
+    for (const [id, text, color] of names) if (ids.has(id)) x += label(this, x, 210, text, { size: SIZE.body, color }).width + 40;
+
+    // 下の段：素材が1つなら次に入れる物、2つなら作成と煮汁
+    const low = 448;
+    const two = !!b && (free.length > 1 || (extra && (!!run.brew || (!!swap && !!free.length))));
+    const w = two ? 425 : WIDE;
+    const at = (i: number) => X + w / 2 + i * (w + 14);
+    if (!b) {
+      const lines = [...(enough(run, picked) ? [] : [tr('canSame')]), tr(extra ? 'canDiffExtra' : 'canDiff')];
+      rich(this, X, low, lines.join('\n'), { wrap: WIDE, gap: 1.35 });
+    } else {
+      let n = 0;
+      if (swap) rich(this, X + 8, low, `${t('swapInfo', { name: t(`gear.${swap}`) })}\n${tr('canSwap')}`, { color: C.mut, wrap: w, tips: false }), n++;
+      for (const { id, action, next } of free) {
+        const text = next ? t('campMake', { name: t(`gear.${next.k}`) }) : t('drinkButton');
+        const about = next ? joinItems([shortWords(statsOf(run.tune, run.style, run.stew, next)).join(' '), t('durabilityMax', { max: next.max })]) : plusWords(brewPlus(run, a.mat, b.mat, [a.trait, b.trait]));
+        this.wideButton(id, at(n++), low, w, text, about, () => this.use(action));
+      }
+      // もう飲んでいれば、押せないボタンに、効いている煮汁を出す
+      if (extra && run.brew) this.wideButton('drink', at(n++), low, w, t('drinkButton'), plusWords(run.brew), null);
     }
-    if (!b) lines.push(...this.needMore());
-    if (can.has('mix')) lines.push(tr('canMix'));
-    if (made && full) lines.push(tr('canSwap'));
-    const buttons: Row[] = choicesOf(run, picked).map(({ id, action, next }) =>
-      next
-        ? { id, action, text: t('campMake', { name: t(`gear.${next.k}`) }), about: this.about(next, t('durabilityMax', { max: next.max })) }
-        : { id, action, text: t('drinkButton'), about: tr('drinkAbout', { list: brewAbout(brewPlus(run, a.mat, b!.mat, [a.trait, b!.trait])) }) },
-    );
-    // もう飲んでいれば、押せないボタンに、効いている煮汁を出す
-    if (b && extra && run.brew) buttons.push({ id: 'drink', text: t('drinkButton'), about: tr('drunk', { list: brewAbout(run.brew) }) });
-    // ボタンが2段の時は、見出しを省いて場所を空ける
-    const two = buttons.length > 1;
-    if (!two) label(this, X, 214, t('campCan'), { color: C.mut });
-    rich(this, X, two ? 190 : 244, lines.join('\n'), { oy: 0, wrap: WIDE, gap: 1.35 });
-    this.drawRows(buttons);
+    const lowUsed = !b || !!swap || !!free.length || (extra && !!run.brew);
+    this.drawCards(swaps, lowUsed ? 1 : 2);
+    if (!swaps.length && !swap && !free.length) label(this, X, 300, t('canNothing'), { color: C.mut });
   }
 
-  /** ボタンと、その説明を、下から積んで並べる */
+  /** 名前と効果の2行のボタン */
+  private wideButton(id: string, x: number, y: number, w: number, text: string, about: string, onTap: (() => void) | null): void {
+    const tile = new Tile(this, { id, x, y, w, h: 130, color: onTap ? C.gold : C.panel2, onTap });
+    const color = onTap ? C.dark : C.ink;
+    tile.add([label(this, 0, -28, text, { ox: 0.5, size: SIZE.body, color }), rich(this, 0, 32, about, { ox: 0.5, color, num: color, tips: false })]);
+    if (!onTap) tile.setAlpha(0.5);
+  }
+
+  /** できる物の札。押すと、その装備を選ぶ。入りきらなければ「次へ」で送る */
+  private drawCards(list: readonly { g: Gear; c: Choice }[], rows: number): void {
+    const cols = 3;
+    const room = rows * cols;
+    const size = list.length > room ? room - 1 : room;
+    const pages = Math.ceil(list.length / size);
+    const from = (this.page % Math.max(1, pages)) * size;
+    const w = 280;
+    const place = (i: number) => ({ x: X + w / 2 + (i % cols) * (w + 14), y: 308 + Math.floor(i / cols) * 140, w, h: 130 });
+    const color = { repair: C.ok, reforge: C.change, mix: C.gold, craft: C.ink, drink: C.ink };
+    list.slice(from, from + size).forEach(({ g, c }, i) => {
+      const to = c.next!;
+      const tile = new Tile(this, { ...place(i), id: `can${this.run.gear.indexOf(g)}`, onTap: () => this.choose(g.id) });
+      tile.add([art(this, -60, -26, `gear_${g.k}`, 66), arrow(this, 0, -26, color[c.id]), art(this, 60, -26, `gear_${to.k}`, 66)]);
+      // 名前が変わらない時は、変わる所を書く
+      const text = to.k !== g.k ? t(`gear.${to.k}`) : t('cardUp', { lv: to.lv + 1, max: to.max });
+      tile.add(label(this, 0, 36, text, { ox: 0.5, color: color[c.id] }));
+    });
+    if (pages > 1) button(this, { ...place(size), id: 'more', text: t('more'), onTap: () => this.turn() });
+  }
+
+  private turn(): void {
+    this.page++;
+    this.redraw();
+  }
+
+  /** ボタンと、その説明を、下から積んで並べる。weak は、目立たせないボタン */
   private drawRows(rows: Row[]): void {
     rows.forEach((c, i) => {
       const y = 456 - (rows.length - 1 - i) * 144;
-      const wide = 310;
-      button(this, { id: c.id, x: X + wide / 2, y, w: wide, h: 130, text: c.text, primary: !!c.action, size: SIZE.note, onTap: c.action ? () => this.use(c.action!) : null });
-      rich(this, X + wide + 24, y, c.about, { wrap: WIDE - wide - 30, gap: 1.1, color: c.action ? C.ink : C.mut });
+      const w = c.weak ? 210 : 310;
+      button(this, { id: c.id, x: X + w / 2, y, w, h: 130, text: c.text, primary: !!c.action && !c.weak, color: c.weak ? C.deep : undefined, size: c.weak ? SIZE.note : SIZE.body, onTap: c.action ? () => this.use(c.action!) : null });
+      rich(this, X + w + 24, y, c.about, { wrap: WIDE - w - 30, gap: 1.1, color: c.action && !c.weak ? C.ink : C.mut });
     });
   }
 
@@ -221,16 +263,18 @@ export class Camp extends BaseScene {
       return [joinItems(list), this.about(next, '').trim()];
     };
     const full = gearFull(run);
-    const rowOf = ({ id, next }: Choice): [text: string, about: string[]] => {
+    const rowOf = ({ id, next, heal }: Choice): [text: string, about: string[]] => {
       const made = next!;
       const name = t(`gear.${made.k}`);
       const whole = () => this.about(made, t('durabilityMax', { max: made.max }));
-      if (id === 'repair') return [t('repairButton'), change(made)];
-      if (id === 'mix') return [t('mixButton'), change(made)];
-      if (id === 'reforge') return [t('reforgeButton'), [tr('rowReforge', { name }), made.inside ? t('rowJar') : whole()]];
-      const heal = full ? releaseHeal(run, g) : 0;
-      const first = t(full ? 'rowSwap' : 'rowMake', { name });
-      return [t(full ? 'swapButton' : 'craftButton'), [heal ? joinItems([first, tr('plus.heal', { n: heal })]) : first, whole()]];
+      const plus = heal ? tr('plus.heal', { n: heal }) : '';
+      const first = (s: string) => (plus ? joinItems([s, plus]) : s);
+      if (id === 'repair' || id === 'mix') {
+        const [up, ...rest] = change(made);
+        return [t(id === 'mix' ? 'mixButton' : 'repairButton'), [first(up!), ...rest]];
+      }
+      if (id === 'reforge') return [t('reforgeButton'), [first(tr('rowReforge', { name })), made.inside ? t('rowJar') : whole()]];
+      return [t(full ? 'swapButton' : 'craftButton'), [first(t(full ? 'rowSwap' : 'rowMake', { name })), whole()]];
     };
     const choices = choicesOf(run, picked, g);
     // 心臓の丸煮がある時など、入れても使わない物は、手元に残る。その時のボタンは1つだけなので、見出しの下が空いている
@@ -238,7 +282,7 @@ export class Camp extends BaseScene {
     if (rest) label(this, X, 290, t('rowLeft', { name: matName(rest.mat, rest.trait) }), { color: C.mut });
     const rows = choices.map((c): Row => {
       const [text, about] = rowOf(c);
-      return { id: c.id, text, about: about.filter(Boolean).join('\n'), action: c.action };
+      return { id: c.id, text, about: about.filter(Boolean).join('\n'), action: c.action, weak: c.id === 'craft' && full };
     });
     // 減っていない装備は強化鍛錬できないので、理由を出す
     const made = b && recipeOf(a.mat, b.mat);
@@ -246,8 +290,8 @@ export class Camp extends BaseScene {
     label(this, X, 218, gearTitle(g), { size: SIZE.body });
     if (rows.length) this.drawRows(rows);
     else {
-      label(this, X, 360, t(b || enough(run, picked) ? 'rowNone' : 'campCan'), { color: C.mut });
-      if (!b && !enough(run, picked)) rich(this, X, 400, this.needMore().join('\n'), { oy: 0, wrap: WIDE, gap: 1.35 });
+      const more = !b && !enough(run, picked);
+      rich(this, X, 400, more ? [tr('canSame'), tr(isExtra(run.stew) ? 'canDiffExtra' : 'canDiff')].join('\n') : t('rowNone'), { wrap: WIDE, gap: 1.35, color: more ? C.ink : C.mut });
     }
   }
 
@@ -273,10 +317,10 @@ export class Camp extends BaseScene {
     const heal = releaseHeal(run, g);
     const left = g.d <= 0 ? t('broken') : g.d === g.max ? t('durabilityMax', { max: g.max }) : t('durabilityOf', { d: g.d, max: g.max });
     if (g.inside) {
-      const list = g.inside.map((x) => `${t(`gear.${x.k}`)} ${x.d}/${x.max}`);
-      rich(this, X, 250, [left, g.inside.length ? joinItems(list) : t('jarEmpty'), t('stuffNote')].join('\n'), { color: C.mut, wrap: WIDE, oy: 0, gap: 1.05 });
+      rich(this, X, 250, [left, t('stuffNote')].join('\n'), { color: C.mut, wrap: 600, oy: 0, gap: 1.05 });
+      button(this, { id: 'inside', x: X + 725, y: 310, w: 190, h: 130, text: t('insideButton'), onTap: () => this.openInside(run, g) });
     } else rich(this, X, 252, [this.about(g, left), plusLine(g.plus)].filter(Boolean).join('\n'), { color: C.mut, wrap: WIDE, oy: 0 });
-    if (heal) rich(this, PAD + 1050, 218, tr('releaseHeal', { n: heal }), { ox: 1, color: C.ok });
+    if (heal) rich(this, PAD + 1050, 210, tr('releaseHeal', { n: heal }), { ox: 1, color: C.ok });
     const move = (by: -1 | 1) => () => this.act({ type: 'moveGear', gearId: g.id, by });
     const b = { y: 452, w: 190, h: 130 };
     button(this, { ...b, id: 'left', x: X + 95, text: t('left'), onTap: i > 0 ? move(-1) : null });
@@ -320,45 +364,53 @@ export class Camp extends BaseScene {
     const { run, picked } = this;
     const rx = PAD + 1110;
     const rw = W - PAD - rx;
-    panel(this, rx, 170, rw, 330);
-    label(this, rx + 36, 216, t(picked.length ? 'forecastAfter' : 'forecast'), { color: C.mut });
     // 小釜に入れた分を引いた残りを、勝った時の大釜で数える
     const rest = structuredClone({ mats: run.mats, fine: run.fine });
     for (const p of picked) pay(rest, p.mat, 1, [p.trait]);
     const f = relicOf(potMats({ ...run, ...rest, win: true }), run.tune);
-    if (f) {
-      art(this, rx + 90, 308, `relic_${f.id}`, 110);
-      relicKind(this, rx + 170, 276, f.series, f.rank, C.gold);
-      label(this, rx + 170, 334, t(`relic.${f.id}`), { size: SIZE.body });
-      rich(this, rx + 36, 432, relicAbout(f.id), { wrap: rw - 60, gap: 1.05 });
-    } else label(this, rx + rw / 2, 340, t('forecastNone'), { ox: 0.5, size: SIZE.body });
+    const tile = new Tile(this, { id: 'forecast', x: rx + rw / 2, y: 245, w: rw, h: 150, color: C.panel, onTap: f ? () => this.openForecast(f) : null });
+    tile.add(label(this, -rw / 2 + 170, -36, t(picked.length ? 'forecastAfter' : 'forecast'), { color: C.mut }));
+    if (f) tile.add([art(this, -rw / 2 + 90, 0, `relic_${f.id}`, 110), label(this, -rw / 2 + 170, 28, t(`relic.${f.id}`), { size: SIZE.body })]);
+    else tile.add(label(this, -rw / 2 + 170, 28, t('forecastNone'), { size: SIZE.body, color: C.mut }));
 
-    panel(this, rx, 520, rw, 180);
-    label(this, rx + 36, 580, t(run.road.length ? 'nextRoad' : 'nextFoe'), { color: C.mut });
-    label(this, rx + 36, 640, t('fightOf', { n: run.fight + 1, all: run.path.length }), { color: C.mut });
-    if (run.road.length) return this.drawRoads(rx + 250, rw - 250);
+    panel(this, rx, 340, rw, 360);
+    label(this, rx + 36, 390, t(run.road.length ? 'nextRoad' : 'nextFoe'), { color: C.mut });
+    label(this, rx + rw - 36, 390, t('fightOf', { n: run.fight + 1, all: run.path.length }), { ox: 1, color: C.mut });
+    if (run.road.length) return this.drawRoads(rx + 36);
     const next = run.path[run.fight]!;
     next.forEach((k, i) => {
-      const w = (rw - 230) / next.length;
-      const cx = rx + 220 + w * (i + 0.5);
-      art(this, cx, 582, `enemy_${k}`, 84);
-      label(this, cx, 660, t(`enemy.${k}`), { ox: 0.5 });
+      const w = (rw - 40) / next.length;
+      const cx = rx + 20 + w * (i + 0.5);
+      art(this, cx, 516, `enemy_${k}`, 150);
+      label(this, cx, 638, t(`enemy.${k}`), { ox: 0.5, size: SIZE.body });
+    });
+  }
+
+  /** 大釜の見込みの説明 */
+  private openForecast(f: RelicResult): void {
+    this.openOverlay(() => {
+      panel(this, 360, 360, W - 720, 360);
+      art(this, 510, 520, `relic_${f.id}`, 180);
+      relicKind(this, 640, 430, f.series, f.rank, C.gold);
+      label(this, 640, 504, t(`relic.${f.id}`), { display: true, size: SIZE.lead });
+      rich(this, 640, 582, relicAbout(f.id), { size: SIZE.body, wrap: 880, tips: false });
+      label(this, W / 2, 676, t('closeHint'), { ox: 0.5, color: C.mut });
     });
   }
 
   /** 次の行き先の下見。上下に1つずつ */
-  private drawRoads(x: number, w: number): void {
+  private drawRoads(x: number): void {
     this.run.road.forEach((road, i) => {
-      const y = 568 + i * 84;
+      const y = 484 + i * 134;
       if ('event' in road) {
-        art(this, x + 36, y, `event_${road.event}`, 68);
-        label(this, x + 84, y, t(`event.${road.event}`));
+        art(this, x + 55, y, `event_${road.event}`, 110);
+        label(this, x + 136, y, t(`event.${road.event}`), { size: SIZE.body });
         return;
       }
       road.foes.forEach((f, n) => {
-        const cx = x + 36 + n * Math.min(150, w / 3);
-        art(this, cx, y, `enemy_${f.k}`, 68);
-        if (f.strong) label(this, cx + 30, y, t('strong'), { color: C.hot });
+        const cx = x + 55 + n * 215;
+        art(this, cx, y, `enemy_${f.k}`, 110);
+        if (f.strong) label(this, cx + 62, y, t('strong'), { color: C.hot });
       });
     });
   }
@@ -389,6 +441,7 @@ export class Camp extends BaseScene {
     // 素材を入れたら、装備は選び直す
     this.chosen = this.stuffing = 0;
     this.note = '';
+    this.page = 0;
     this.disarm();
     this.picked.push(p);
     this.redraw();

@@ -64,13 +64,13 @@ export class EnemyView {
     }
     const harm = (intent.t === 'attack' || intent.t === 'bite') && intent.v > 0;
     const next = scene.add.container(0, -190, [
-      box(scene, 0, 0, 320, 72, harm ? C.danger : C.deep),
+      box(scene, 0, 0, 340, 72, harm ? C.danger : C.deep),
       label(scene, 0, 0, intentText(intent), { ox: 0.5, size: SIZE.body }),
     ]);
     this.tile.add(next);
     // 攻撃と守り以外は、何が起きるかを説明する
     if (intent.t === 'threaten' || intent.t === 'bite' || intent.t === 'charge') {
-      next.setSize(320, 90).setInteractive();
+      next.setSize(340, 90).setInteractive();
       bindTip(scene, next, [t(intent.t), t(`${intent.t}.about`)], true);
       // スマホでは説明を読むための操作なので、狙う敵は変えない（描き直すと説明が消える）
       next.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer) => {

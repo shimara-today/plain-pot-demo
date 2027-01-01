@@ -121,7 +121,7 @@ export const relicsFor = (c: Course, stew: number): RelicId[] => c.equipped.flat
 /** 煮会3以降に負けた煮は、大釜を通らず、煮物を作らない */
 export const skipsPot = (stew: number, win: boolean): boolean => stew >= STEWS && !win;
 
-/** 流儀の候補を出す。同じシードなら同じ */
+/** 初期煮物の候補を出す。同じシードなら同じ */
 export function offerStyles(seed: number): StyleId[] {
   const rng = { r: seed | 0 };
   const left = [...STYLE_IDS];

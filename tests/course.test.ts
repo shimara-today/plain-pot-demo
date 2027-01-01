@@ -1,4 +1,4 @@
-/** コースの進行：流儀、煮込む量、休んで回復、引き継ぎ */
+/** コースの進行：初期煮物、煮込む量、休んで回復、引き継ぎ */
 import { describe, expect, test } from 'vitest';
 import { STYLE_IDS } from '../src/core/data/styles.ts';
 import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
@@ -7,7 +7,7 @@ import { newRun } from '../src/core/run.ts';
 import { createStore, type KeyValue } from '../src/platform/save.ts';
 import { camp } from './helpers.ts';
 
-test('流儀の候補は、6種から違う3つ。同じシードなら同じ', () => {
+test('初期煮物の候補は、6種から違う3つ。同じシードなら同じ', () => {
   const seen = new Set<string>();
   for (let s = 0; s < 100; s++) {
     const o = offerStyles(s);
@@ -18,7 +18,7 @@ test('流儀の候補は、6種から違う3つ。同じシードなら同じ', 
   expect(seen.size).toBe(STYLE_IDS.length);
 });
 
-test('流儀は、候補から1回だけ選べる', () => {
+test('初期煮物は、候補から1回だけ選べる', () => {
   const c = { ...emptyCourse(), offer: offerStyles(1) };
   expect(chooseStyle(c, STYLE_IDS.find((s) => !c.offer.includes(s))!)).toBe(false);
   expect(chooseStyle(c, c.offer[0]!)).toBe(true);
@@ -71,7 +71,7 @@ describe('次の煮', () => {
     expect(carryCount(p.course, DEFAULT_TUNE)).toBe(0);
   });
 
-  test('拳の流儀は枠が5つなので、超えない', () => {
+  test('拳の初期煮物は枠が5つなので、超えない', () => {
     const c = { ...emptyCourse(), style: 'fist' as const, stews: [], chest: camp({}).gear };
     c.stews.push({ win: true, fight: 7, turns: 1, relic: null } as never, { win: true, fight: 7, turns: 1, relic: null } as never);
     expect(carryCount(c, DEFAULT_TUNE)).toBe(2);
@@ -89,7 +89,7 @@ test('煮込む前に閉じても、続きから始められる', () => {
   expect(createStore(() => s).loadRun()).toEqual(run);
 });
 
-test('コースの流儀、候補、引き継ぎ候補を保存して読み直せる', () => {
+test('コースの初期煮物、候補、引き継ぎ候補を保存して読み直せる', () => {
   const map = new Map<string, string>();
   const s: KeyValue = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) };
   const p = emptyProgress();

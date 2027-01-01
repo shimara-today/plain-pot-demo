@@ -66,7 +66,7 @@ class Session {
     return courseDone(this.course) ? [] : this.course.owned;
   }
 
-  /** 流儀を選ぶ所まで進める。コースが終わっていたら、新しいコースにする */
+  /** 初期煮物を選ぶ所まで進める。コースが終わっていたら、新しいコースにする */
   openCourse(seed = newSeed()): void {
     if (courseDone(this.course)) this.progress.course = emptyCourse();
     if (!this.course.style && !this.course.offer.length) this.course.offer = offerStyles(seed);
@@ -74,7 +74,7 @@ class Session {
     this.save();
   }
 
-  /** 流儀を選んで、煮会1を始める */
+  /** 初期煮物を選んで、煮会1を始める */
   chooseStyle(style: StyleId, seed?: number): boolean {
     if (!chooseStyle(this.course, style)) return false;
     this.begin([], seed);
@@ -102,7 +102,7 @@ class Session {
     if (endCourse(this.course)) this.save();
   }
 
-  /** 今のコースを捨てて、流儀を選ぶ所から始める。図鑑は残る */
+  /** 今のコースを捨てて、初期煮物を選ぶ所から始める。図鑑は残る */
   restart(): void {
     this.progress.course = emptyCourse();
     this.run = null;

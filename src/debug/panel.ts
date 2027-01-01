@@ -126,11 +126,11 @@ export function mountDebug(game: Phaser.Game): void {
           session.begin([], seed.valueAsNumber | 0);
         }, 'Road'),
       )),
-      el('label', {}, '流儀 ', style),
+      el('label', {}, '初期煮物 ', style),
       el('label', {}, 'シード ', seed),
       el('small', { textContent: '同じシードなら、同じ敵が同じ順に出る' }),
       el('div', {},
-        button('流儀を選ぶ画面へ', () =>
+        button('初期煮物を選ぶ画面へ', () =>
           change(() => {
             session.progress.course = emptyCourse();
             session.run = null;
@@ -229,7 +229,7 @@ export function mountDebug(game: Phaser.Game): void {
       el('div', {}, button('敵を後半の動きにする', () => change(() => {
         for (const e of run.battle!.enemies) if (ENEMIES[e.k].half) Object.assign(e, { half: true, step: 0 });
       }), !inBattle)),
-      el('div', {}, '流儀 ', (() => {
+      el('div', {}, '初期煮物 ', (() => {
         const select = styleSelect('style', run.style);
         select.onchange = () => change(() => (run.style = session.course.style = select.value as StyleId));
         return select;

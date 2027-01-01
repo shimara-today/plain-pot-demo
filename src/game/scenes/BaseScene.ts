@@ -2,17 +2,23 @@ import Phaser from 'phaser';
 import { t, tr } from '../../i18n/index.ts';
 import { KEEP_JAR_FROM, REFORGE, recipeOf, type BaseGearId, type GearId } from '../../core/data/gear.ts';
 import { mixPlus, traitPlus } from '../../core/camp.ts';
-import { countOf, type RelicId } from '../../core/data/relics.ts';
+import { countOf } from '../../core/data/relics.ts';
 import type { Tune } from '../../core/data/tune.ts';
 import type { StyleId } from '../../core/data/styles.ts';
-import { gearNumbers } from '../../core/style.ts';
-import { MAT_IDS, MAT_PAIRS, TRAIT_IDS, type MatId } from '../../core/types.ts';
+import { gearNumbers, statsOf } from '../../core/style.ts';
+import { revivesLeft } from '../../core/battle.ts';
+import { isExtra, STEWS } from '../../core/data/extra.ts';
+import { usedSlots } from '../../core/progress.ts';
+import { MAT_IDS, MAT_PAIRS, TRAIT_IDS, type Gear, type MatId, type Run } from '../../core/types.ts';
 import { session } from '../session.ts';
 import { C, H, PAD, W, css, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile, type TileOpts } from '../ui/Tile.ts';
 import { rich } from '../ui/rich.ts';
-import { button, matArt, panel, relicAbout, relicsText, shortWords } from '../ui/widgets.ts';
+import { arrow, button, gearAbout, matArt, panel, relicAbout, relicsText, shortWords } from '../ui/widgets.ts';
+
+/** コース全体の遊び方 */
+const courseHelp = (): string[] => [tr('help.title0'), tr('help.title1'), tr('help.title2'), tr('help.title3', { fights: session.tune.fights, stews: STEWS }), tr('help.title4'), tr('help.title5', { n: STEWS })];
 
 /**
  * 状態から画面全体を描き直す方式の土台。
@@ -122,108 +128,174 @@ export abstract class BaseScene extends Phaser.Scene {
     });
   }
 
-  /** 作成と合成でできる装備の図。無限煮会の強化鍛錬と変わり種も下に並べる */
+  /** 作成、合成、強化と変わり種の図。上のボタンでページを替える */
   protected openChart(tune: Tune, style: StyleId | null): void {
-    const mat = (x: number, y: number, k: MatId) => matArt(this, x, y, k, 56);
-    const gear = (x: number, y: number, k: GearId, detail = true) => {
-      art(this, x + 40, y, `gear_${k}`, 72);
-      const name = label(this, x + 90, y, t(`gear.${k}`));
-      if (!detail) return;
-      rich(this, name.x + name.width + 28, y, shortWords(gearNumbers(tune, style, k)).join(' '), { color: C.mut });
+    const pages = ['craft', 'reforge', 'extraPage'] as const;
+    let page: (typeof pages)[number] = 'craft';
+    const mat = (x: number, y: number, k: MatId, size = 84) => matArt(this, x, y, k, size);
+    const gear = (x: number, y: number, k: GearId) => {
+      art(this, x, y, `gear_${k}`, 100);
+      label(this, x + 70, y - 28, t(`gear.${k}`), { size: SIZE.body });
+      rich(this, x + 70, y + 30, shortWords(gearNumbers(tune, style, k)).join(' '), { color: C.mut });
+    };
+    const draw = {
+      craft: () =>
+        MAT_PAIRS.forEach(([a, b], i) => {
+          const y = 390 + i * 210;
+          mat(520, y, a, 120);
+          label(this, 620, y, t('plus'), { size: SIZE.lead, ox: 0.5 });
+          mat(720, y, b, 120);
+          arrow(this, 870, y);
+          gear(1020, y, recipeOf(a, b)!);
+        }),
+      // 元の装備から、入れる素材ごとに枝を分ける
+      reforge: () =>
+        (Object.entries(REFORGE) as [BaseGearId, NonNullable<(typeof REFORGE)[GearId]>][]).forEach(([from, base], i) => {
+          const to: Partial<Record<MatId, GearId>> = from === KEEP_JAR_FROM.gear ? { ...base, [KEEP_JAR_FROM.mat]: 'keepJar' } : base;
+          const x = 100 + (i % 2) * 900;
+          const y = 400 + Math.floor(i / 2) * 235;
+          const mats = MAT_IDS.filter((m) => to[m]);
+          const line = this.add.graphics().lineStyle(6, C.line);
+          art(this, x + 70, y - 24, `gear_${from}`, 110);
+          label(this, x + 70, y + 62, t(`gear.${from}`), { ox: 0.5 });
+          mats.forEach((m, n) => {
+            const row = y + (n - (mats.length - 1) / 2) * 112;
+            line.lineBetween(x + 145, y, x + 200, y).lineBetween(x + 200, y, x + 200, row).lineBetween(x + 200, row, x + 400, row);
+            mat(x + 290, row, m);
+            art(this, x + 445, row, `gear_${to[m]!}`, 90);
+            label(this, x + 505, row - 26, t(`gear.${to[m]!}`), { size: SIZE.body });
+            rich(this, x + 505, row + 28, shortWords(gearNumbers(tune, style, to[m]!)).join(' '), { color: C.mut });
+          });
+        }),
+      extraPage: () => {
+        rich(this, 130, 330, tr('help.extra.mix'), { color: C.mut });
+        MAT_PAIRS.forEach(([a, b], i) => {
+          const x = 180 + i * 580;
+          const [key, n] = mixPlus(tune, a, b)!;
+          mat(x, 430, a);
+          mat(x + 96, 430, b);
+          rich(this, x + 170, 430, tr(`plus.${key}`, { n }), { size: SIZE.body });
+        });
+        rich(this, 130, 580, tr('help.extra.fine'), { color: C.mut });
+        TRAIT_IDS.forEach((k, i) => {
+          const [key, n] = traitPlus(tune, k);
+          const x = 180 + (i % 3) * 580;
+          const y = 680 + Math.floor(i / 3) * 120;
+          art(this, x, y, `trait_${k}`, 84);
+          rich(this, x + 64, y, `${t(`trait.${k}`)}　${tr(`plus.${key}`, { n })}`, { size: SIZE.body });
+        });
+      },
     };
     this.openOverlay(() => {
       panel(this, 30, 16, W - 60, H - 32);
-      label(this, W / 2, 64, t('chartButton'), { display: true, size: SIZE.body, ox: 0.5 });
-
-      label(this, 90, 128, t('chart.craft'), { color: C.ok });
-      MAT_PAIRS.forEach(([a, b], i) => {
-        const x = 90 + i * 610;
-        mat(x + 30, 200, a);
-        mat(x + 96, 200, b);
-        gear(x + 140, 200, recipeOf(a, b)!);
+      pages.forEach((p, i) => {
+        const text = p === 'extraPage' ? t('chart.extraPage') : t(p);
+        button(this, { id: `chart_${p}`, x: W / 2 + (i - 1) * 540, y: 110, w: 510, h: 130, text, primary: p === page, onTap: () => {
+          page = p;
+          this.redraw();
+        } });
       });
-
-      label(this, 90, 280, t('chart.reforge'), { color: C.change });
-      (Object.entries(REFORGE) as [BaseGearId, NonNullable<(typeof REFORGE)[GearId]>][]).forEach(([from, base], i) => {
-        const to: Partial<Record<MatId, GearId>> = from === KEEP_JAR_FROM.gear ? { ...base, [KEEP_JAR_FROM.mat]: 'keepJar' } : base;
-        const x = 90 + (i % 2) * 910;
-        const y = 356 + Math.floor(i / 2) * 176;
-        const mats = MAT_IDS.filter((m) => to[m]);
-        // 元の装備は、できる物の縦の中央に置く
-        gear(x, y + 42, from, false);
-        mats.forEach((m, n) => {
-          const row = y + (mats.length > 1 ? n * 84 : 42);
-          mat(x + 320, row, m);
-          gear(x + 370, row, to[m]!);
-        });
-      });
-
-      rich(this, 90, 884, tr('chart.extra'), { color: C.gold });
-      MAT_PAIRS.forEach(([a, b], i) => {
-        const x = 90 + i * 610;
-        const [key, n] = mixPlus(tune, a, b)!;
-        mat(x + 30, 944, a);
-        mat(x + 96, 944, b);
-        rich(this, x + 144, 944, tr(`plus.${key}`, { n }));
-      });
-      TRAIT_IDS.forEach((k, i) => {
-        const [key, n] = traitPlus(tune, k);
-        const x = 90 + i * 352;
-        art(this, x + 28, 1012, `trait_${k}`, 52);
-        rich(this, x + 64, 1012, `${t(`trait.${k}`)} ${tr(`plus.${key}`, { n })}`);
-      });
-    });
+      if (page !== 'extraPage') label(this, W / 2, 232, t(`chart.${page}`), { ox: 0.5, color: C.mut });
+      draw[page]();
+      label(this, W / 2, H - 50, t('closeHint'), { ox: 0.5, color: C.mut });
+    }, true);
   }
 
   /** 煮物か図鑑を見るボタン。図鑑が空なら押せない。戻ると、今の画面になる */
   protected relicsButton(at: { x: number; y: number; w: number; h: number }): void {
     const seen = session.progress.codex.length;
-    const text = session.owned.length ? relicsText(session.course.equipped.length, session.stew) : t('codexButton', { n: seen });
+    const text = session.owned.length ? relicsText(usedSlots(session.course), session.stew) : t('codexButton', { n: seen });
     button(this, { ...at, id: 'relics', text, onTap: session.hasRelics ? () => this.scene.start('Relics', { from: this.scene.key }) : null });
   }
 
-  protected helpButton(x: number, y: number, onTap: () => void): void {
-    button(this, { id: 'help', x, y, w: 130, h: 130, text: t('help'), size: SIZE.lead, onTap });
+  /** 右上の「？」と歯車。help がなければ、タイトルと同じ遊び方を出す */
+  protected corner(help: () => void = () => this.openHowto()): void {
+    button(this, { id: 'help', x: W - PAD - 215, y: 84, w: 130, h: 130, text: t('help'), size: SIZE.lead, onTap: help });
+    const gear = new Tile(this, { id: 'settings', x: W - PAD - 65, y: 84, w: 130, h: 130, onTap: () => this.openSettings() });
+    gear.add(art(this, 0, 0, 'icon_gear', 76));
+  }
+
+  protected openHowto(): void {
+    this.openHelp(courseHelp(), true);
+  }
+
+  /** 設定へ。戻ると、今の画面になる */
+  protected openSettings(): void {
+    this.scene.start('Settings', { from: this.scene.key });
   }
 
   /** この煮会で効いている煮物の絵。押すと効果を出す。x は左端。onTap があれば、そちらを行う */
-  protected relicStrip(x: number, y: number, relics: readonly RelicId[], extra = false, onTap?: () => void): void {
-    const ids = [...new Set(relics)];
+  protected relicStrip(x: number, y: number, run: Run, onTap?: () => void): void {
+    const ids = [...new Set(run.relics)];
     if (!ids.length && !onTap) return;
     // 4つからは小さくして、2段に並べる
     const small = ids.length > 3;
     const cols = small ? Math.ceil(ids.length / 2) : Math.max(1, ids.length);
     const step = small ? 60 : 72;
     const w = cols * step + 24;
-    const strip = new Tile(this, { id: 'using', x: x + w / 2, y, w, h: 130, color: C.panel, onTap: onTap ?? (() => this.openRelics(relics, extra)) });
+    const strip = new Tile(this, { id: 'using', x: x + w / 2, y, w, h: 130, color: C.panel, onTap: onTap ?? (() => this.openRelics(run)) });
     ids.forEach((id, i) => {
       const at = ((i % cols) - (cols - 1) / 2) * step;
       const row = small ? (i < cols ? -28 : 28) : 0;
-      const n = countOf(relics, id);
-      // 重ねた数がある物は、絵を左上に寄せて、数と重ならないようにする
-      const shift = n > 1 ? (small ? 6 : 8) : 0;
-      strip.add(art(this, at - shift, row - shift, `relic_${id}`, (small ? 48 : 60) - shift));
-      if (n > 1) strip.add(label(this, at + step / 2 + 4, row + (small ? 12 : 24), small ? `${n}` : t('times', { n }), { ox: 1, color: C.ok }).setStroke(css(C.deep), 10));
+      // 賢者の丸薬は、残りの回数を出し、使い切ったら暗くする
+      const pill = id === 'mix3';
+      const n = pill ? revivesLeft(run) : countOf(run.relics, id);
+      const num = pill || n > 1;
+      // 数がある物は、絵を左上に寄せて、数と重ならないようにする
+      const shift = num ? (small ? 6 : 8) : 0;
+      strip.add(art(this, at - shift, row - shift, `relic_${id}`, (small ? 48 : 60) - shift).setAlpha(n ? 1 : 0.3));
+      if (num) strip.add(label(this, at + step / 2 + 4, row + (small ? 12 : 24), small || pill ? `${n}` : t('times', { n }), { ox: 1, color: n ? C.ok : C.dim }).setStroke(css(C.deep), 10));
     });
   }
 
-  private openRelics(relics: readonly RelicId[], extra: boolean): void {
-    const ids = [...new Set(relics)];
+  private openRelics(run: Run): void {
+    const ids = [...new Set(run.relics)];
     const many = ids.length > 4;
     this.openOverlay(() => {
       panel(this, many ? 60 : 260, 100, W - (many ? 120 : 520), 880);
       label(this, W / 2, 170, t('relicsUsing'), { display: true, size: SIZE.body, ox: 0.5 });
       ids.forEach((id, i) => {
-        const n = countOf(relics, id);
+        const n = countOf(run.relics, id);
         const name = n > 1 ? t('join.items', { a: t(`relic.${id}`), b: t('times', { n }) }) : t(`relic.${id}`);
         const x = many ? 110 + (i % 2) * 870 : 310;
         const y = 290 + (many ? Math.floor(i / 2) * 132 : i * 150);
         art(this, x + 55, y, `relic_${id}`, 100);
         label(this, x + 126, y - 30, name, { size: SIZE.body });
-        rich(this, x + 126, y + 30, relicAbout(id, n, extra), { color: C.mut, tips: false });
+        rich(this, x + 126, y + 30, relicAbout(id, n, isExtra(run.stew)), { color: C.mut, tips: false });
       });
       label(this, W / 2, 940, t('closeHint'), { ox: 0.5, color: C.mut });
     });
+  }
+
+  /** 壺の中身の一覧 */
+  protected openInside(run: Run, jar: Gear): void {
+    const list = jar.inside ?? [];
+    this.openOverlay(() => {
+      const h = 250 + Math.max(1, list.length) * 130;
+      const top = (H - h) / 2;
+      panel(this, 260, top, W - 520, h);
+      label(this, W / 2, top + 70, t(`gear.${jar.k}`), { display: true, size: SIZE.body, ox: 0.5 });
+      if (!list.length) label(this, W / 2, top + 180, t('jarEmpty'), { ox: 0.5, size: SIZE.body, color: C.mut });
+      list.forEach((g, i) => {
+        const y = top + 180 + i * 130;
+        art(this, 360, y, `gear_${g.k}`, 100);
+        label(this, 440, y - 30, t(`gear.${g.k}`), { size: SIZE.body });
+        rich(this, 440, y + 28, gearAbout(statsOf(run.tune, run.style, run.stew, g), t('durabilityOf', { d: g.d, max: g.max })), { color: C.mut, tips: false });
+      });
+      label(this, W / 2, top + h - 44, t('closeHint'), { ox: 0.5, color: C.mut });
+    });
+  }
+
+  /** 無限煮会の新しい要素の説明。go があれば、読んでから進むボタンを置く */
+  protected openExtraGuide(go?: () => void): void {
+    const rows = [tr('help.extra.road'), tr('help.extra.fine'), tr('help.extra.mix'), tr('help.extra.brew'), tr('help.extra.jar'), tr('help.extra.relic'), tr('help.extra.end')];
+    this.openOverlay(() => {
+      panel(this, 160, 60, W - 320, 960);
+      label(this, W / 2, 140, t('extraGuide'), { display: true, size: SIZE.lead, ox: 0.5 });
+      rows.forEach((s, i) => rich(this, 230, 250 + i * 86, s));
+      if (go) button(this, { id: 'extra_go', x: W / 2, y: 920, w: 660, h: 140, text: t('extraGuide.go'), primary: true, size: SIZE.lead, onTap: go });
+      else label(this, W / 2, 950, t('closeHint'), { ox: 0.5, color: C.mut });
+    }, true);
   }
 
   /** 2回押すと実行するボタン */

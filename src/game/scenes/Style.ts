@@ -8,7 +8,7 @@ import { Tile } from '../ui/Tile.ts';
 import { button, styleAbout } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
-/** コースの最初に、流儀を選ぶ */
+/** コースの最初に、初期煮物を選ぶ */
 export class Style extends BaseScene {
   private selected: StyleId | null = null;
 
@@ -24,7 +24,7 @@ export class Style extends BaseScene {
   protected draw(): void {
     const { offer } = session.course;
     label(this, W / 2, 96, t('styleTitle'), { display: true, size: SIZE.head, ox: 0.5 });
-    this.backButton(t('toTitle'));
+    this.corner();
     offer.forEach((s, i) => {
       const x = W / 2 + (i - (offer.length - 1) / 2) * 600;
       const on = this.selected === s;

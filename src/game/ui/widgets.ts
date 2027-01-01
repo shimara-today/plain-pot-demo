@@ -4,6 +4,7 @@ import { isExtra } from '../../core/data/extra.ts';
 import { isJar, type GearId } from '../../core/data/gear.ts';
 import { relicSlots, relicValue, type RelicId, type Series } from '../../core/data/relics.ts';
 import type { StyleId } from '../../core/data/styles.ts';
+import { DEEP_STEW, type TitleId } from '../../core/data/titles.ts';
 import type { GearNumbers, Tune } from '../../core/data/tune.ts';
 import { lvOf, statsOf } from '../../core/style.ts';
 import { fineCount } from '../../core/cauldron.ts';
@@ -92,8 +93,14 @@ export function lvTip(tune: Tune, stew: number, k: GearId, gear: Gear | null): [
 /** 壺の使い方 */
 export const jarAbout = (k: 'keepJar' | 'oddJar', tune: Tune): string => `${tr(`jar.${k}`, { size: tune.extra.jarSize, pick: jarLimit(tune, k) })}\n${t('jar.about')}`;
 
+/** 壺の中身を並べた文。壺でないか、空なら空 */
+export const insideText = (g: Gear | null): string => joinItems((g?.inside ?? []).map((x) => `${t(`gear.${x.k}`)} ${x.d}/${x.max}`));
+
 /** 煮汁の効果 */
 export const brewAbout = (plus: Plus): string => joinItems(PLUS_KEYS.filter((k) => plus[k]).map((k) => tr(`brew.${k}`, { n: plus[k]! })));
+
+/** 補正を短い言葉で並べる */
+export const plusWords = (plus: Plus): string => joinItems(PLUS_KEYS.filter((k) => plus[k]).map((k) => tr(`plus.${k}`, { n: plus[k]! })));
 
 /** 付けている煮物の数 */
 export const relicsText = (n: number, stew: number): string => t('relicsButton', { n, all: relicSlots(stew) });
@@ -123,7 +130,18 @@ export function styleAbout(style: StyleId, { style: s }: Tune): string {
   }
 }
 
-/** 流儀の小さな印。乗せるかタッチすると説明が出る */
+/** 煮汁を飲んでいる印。乗せるかタッチすると効果が出る */
+export function brewBadge(scene: Phaser.Scene, x: number, y: number, brew: Plus | null): void {
+  if (!brew) return;
+  const badge = scene.add.container(x, y, [art(scene, 0, 0, 'icon_brew', 68)]);
+  badge.setSize(72, 90).setInteractive();
+  bindTip(scene, badge, [t('brew'), tr('drinkAbout', { list: brewAbout(brew) })], true);
+}
+
+/** 右向きの矢印。矢印の字はフォントにない */
+export const arrow = (scene: Phaser.Scene, x: number, y: number, color: number = C.mut): Phaser.GameObjects.Polygon => scene.add.polygon(x, y, [0, 0, 18, 14, 0, 28], color);
+
+/** 初期煮物の小さな印。乗せるかタッチすると説明が出る */
 export function styleBadge(scene: Phaser.Scene, x: number, y: number, style: StyleId | null, tune: Tune): void {
   if (!style) return;
   const badge = scene.add.container(x, y, [art(scene, 0, 0, `style_${style}`, 68)]);
@@ -131,13 +149,33 @@ export function styleBadge(scene: Phaser.Scene, x: number, y: number, style: Sty
   bindTip(scene, badge, [t(`style.${style}`), styleAbout(style, tune)], true);
 }
 
+/**
+ * 残りの耐久の印。最大5までは丸を並べる。6からは、丸1、菱形5、大きい菱形10で残りを表し、最大を数で添える。
+ * 残り1なら赤い丸になる
+ */
 function pips(scene: Phaser.Scene, y: number, g: Gear, w: number): Phaser.GameObjects.GameObject[] {
-  if (g.max > 6) return [label(scene, 0, y, `${g.d}/${g.max}`, { ox: 0.5, color: C.gold })];
-  const step = Math.min(34, w / g.max);
-  return Array.from({ length: g.max }, (_, i) => {
-    const c = scene.add.circle((i - (g.max - 1) / 2) * step, y, 11, C.gold);
-    return i < g.d ? c : c.setFillStyle(C.deep).setStrokeStyle(3, C.mut);
-  });
+  const last = g.d === 1 ? C.danger : C.gold;
+  if (g.max <= 5) {
+    return Array.from({ length: g.max }, (_, i) => {
+      const c = scene.add.circle((i - (g.max - 1) / 2) * 34, y, 11, last);
+      return i < g.d ? c : c.setFillStyle(C.deep).setStrokeStyle(3, C.mut);
+    });
+  }
+  const diamond = (r: number) => scene.add.polygon(0, 0, [r, 0, 2 * r, r, r, 2 * r, 0, r], C.gold);
+  const parts: [Phaser.GameObjects.Shape | Phaser.GameObjects.Text, number][] = [
+    ...Array.from({ length: Math.floor(g.d / 10) }, () => [diamond(19), 42] as [Phaser.GameObjects.Shape, number]),
+    ...Array.from({ length: Math.floor((g.d % 10) / 5) }, () => [diamond(13), 30] as [Phaser.GameObjects.Shape, number]),
+    ...Array.from({ length: g.d % 5 }, () => [scene.add.circle(0, 0, 9, last), 21] as [Phaser.GameObjects.Shape, number]),
+  ];
+  const all = label(scene, 0, 0, `/${g.max}`, { ox: 0.5, color: C.mut });
+  parts.push([all, all.width + 8]);
+  const wide = parts.reduce((n, [, step]) => n + step, 0);
+  let x = -wide / 2;
+  for (const [part, step] of parts) {
+    part.setPosition(x + step / 2, 0);
+    x += step;
+  }
+  return [scene.add.container(0, y, parts.map(([part]) => part)).setScale(Math.min(1, w / wide))];
 }
 
 export const CARD_W = 248;
@@ -185,8 +223,6 @@ export function gearCard(
       : words.length > 2
         ? words.reduce<string[]>((rows, w, i) => (i % 2 ? [...rows.slice(0, -1), `${rows.at(-1)} ${w}`] : [...rows, w]), [])
         : effectLines(n);
-  // 次の一回で壊れる装備は、目盛りだけでなく言葉でも知らせる
-  if (o.g?.d === 1) lines.push(t('lastUse'));
   const tall = lines.length > 2;
   tile.add([
     art(scene, 0, tall ? -108 : -96, `gear_${k}`, tall ? 84 : 104),
@@ -195,13 +231,13 @@ export function gearCard(
   ]);
   const lv = o.g ? o.g.lv : lvOf(o.stew, null);
   if (lv) tile.add(label(scene, CARD_W / 2 - 14, -CARD_H / 2 + 34, t('lvShort', { n: lv + 1 }), { ox: 1, color: C.ok }));
-  const tip: [string, string] | null = isJar(k) ? [t(`gear.${k}`), jarAbout(k, o.tune)] : lvTip(o.tune, o.stew, k, o.g);
+  const tip: [string, string] | null = isJar(k) ? [t(`gear.${k}`), [jarAbout(k, o.tune), insideText(o.g)].filter(Boolean).join('\n')] : lvTip(o.tune, o.stew, k, o.g);
   const word = n.thorns ? 'thorns' : n.block ? 'block' : null;
   if (tip) {
     if (!o.onTap) tile.setInteractive();
     bindTip(scene, tile, tip);
   } else if (!broken && word && o.onTap) bindTip(scene, tile, [t(word), t(`${word}.about`)]);
-  if (o.g) tile.add(pips(scene, 136, o.g, CARD_W - 40));
+  if (o.g) tile.add(pips(scene, 136, o.g, CARD_W - 20));
   if (o.hint) tile.add(label(scene, -CARD_W / 2 + 16, -CARD_H / 2 + 34, o.hint, { color: C.mut }));
   // できることの印は、左上に丸で並べる
   o.tags?.forEach(([text, color], i) => {
@@ -243,4 +279,25 @@ export function relicKind(scene: Phaser.Scene, x: number, y: number, series: Ser
 
 export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, color: number = C.panel): Phaser.GameObjects.Polygon {
   return box(scene, x + w / 2, y + h / 2, w, h, color);
+}
+
+/** 手に入れた称号を知らせる。2つからは、名前を並べる */
+export function titleNews(scene: Phaser.Scene, y: number, titles: readonly TitleId[]): void {
+  if (titles.length) label(scene, 960, y, t('gotTitle', { name: joinSlash(titles.map((id) => t(`honor.${id}`))) }), { ox: 0.5, color: C.gold });
+}
+
+/** 称号の条件と効果 */
+export function titleAbout(id: TitleId, { title }: Tune): [how: string, effect: string] {
+  switch (id) {
+    case 'bare':
+      return [tr('honor.bare.how'), tr('honor.bare.eff', { n: title.bareAtk })];
+    case 'unhurt':
+      return [tr('honor.unhurt.how'), tr('honor.unhurt.eff', { n: title.unhurtBlock })];
+    case 'keeper':
+      return [tr('honor.keeper.how'), tr('honor.keeper.eff', { n: title.keeperHp })];
+    case 'plain':
+      return [tr('honor.plain.how'), tr('honor.plain.eff', { n: title.plainMats })];
+    case 'deep':
+      return [tr('honor.deep.how', { stew: DEEP_STEW }), tr('honor.deep.eff', { n: title.deepHp })];
+  }
 }

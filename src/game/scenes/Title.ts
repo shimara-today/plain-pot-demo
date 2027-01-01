@@ -54,10 +54,15 @@ export class Title extends BaseScene {
       button(this, { ...at, id: 'start', x: W / 2, w: 640, text: course.offer.length ? t('styleTitle') : t('start'), primary: true, size: SIZE.lead, onTap: openStyle });
     }
 
-    const y = 740;
-    const seen = session.hasRelics;
-    button(this, { id: 'settings', x: seen ? W / 2 - 290 : W / 2, y, w: 540, h: 140, text: t('settings'), onTap: () => this.scene.start('Settings') });
-    if (seen) this.relicsButton({ x: W / 2 + 290, y, w: 540, h: 140 });
+    // 下の段：設定、煮物か図鑑、記録から始める。ある物だけを並べる
+    const row = [
+      (x: number, w: number) => button(this, { id: 'settings', x, y: 740, w, h: 140, text: t('settings'), onTap: () => this.openSettings() }),
+      ...(session.hasRelics ? [(x: number, w: number) => this.relicsButton({ x, y: 740, w, h: 140 })] : []),
+      ...(progress.records.length ? [(x: number, w: number) => button(this, { id: 'records', x, y: 740, w, h: 140, text: t('records'), onTap: () => this.scene.start('Records') })] : []),
+    ];
+    const w = row.length > 2 ? 500 : 540;
+    row.forEach((put, i) => put(W / 2 + (i - (row.length - 1) / 2) * (w + 40), w));
+    if (progress.title) label(this, W / 2, 880, t(`honor.${progress.title}`), { ox: 0.5, color: C.gold });
     if (!session.canSave) label(this, W / 2, 1000, t('noSave'), { ox: 0.5, color: C.hot });
   }
 }

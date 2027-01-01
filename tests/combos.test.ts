@@ -1,4 +1,4 @@
-/** 煮物、流儀、状況の組み合わせを、シードで決まるでたらめな行動で流し、毎回、破れてはいけない決まりを確かめる */
+/** 煮物、初期煮物、状況の組み合わせを、シードで決まるでたらめな行動で流し、毎回、破れてはいけない決まりを確かめる */
 import { afterAll, expect, test } from 'vitest';
 import { incoming, planOf } from '../src/core/battle.ts';
 import { gainJar, haveMat, makeGear } from '../src/core/camp.ts';

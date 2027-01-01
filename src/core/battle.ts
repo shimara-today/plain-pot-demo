@@ -91,6 +91,9 @@ function heal(run: Run, amount: number, out: GameEvent[]): void {
 
 /** 壺から1ターンに使える装備の数。壺の耐久は、中身を1つ使うたびに1減る */
 export const jarPicks = (run: Run, jar: Gear): number => Math.min(jar.d, jar.inside?.length ?? 0, jarLimit(run.tune, jar.k));
+/** 賢者の丸薬で、あと何回起き上がれるか */
+export const revivesLeft = (run: Run): number => Math.max(0, countOf(run.relics, 'mix3') - run.revived);
+
 export const jarLimit = (tune: Tune, k: GearId): number => (k === 'keepJar' ? tune.extra.jarPick : 1);
 
 /** 使って耐久がなくなった装備を数える */
@@ -164,7 +167,7 @@ function swing(run: Run, b: Battle, gear: Gear | null, cardId: number, targetId:
   hero.weak = 0;
   out.push({ type: 'useGear', gearId: cardId, k: gear ? gear.k : 'fist', d: gear ? gear.d : 0, ...(weak ? { weak } : {}) });
 
-  // 散り際の流儀：壊れる一振りは、効果がすべて大きくなる
+  // 散り際の初期煮物：壊れる一振りは、効果がすべて大きくなる
   const mult = gear && gear.d === 0 && run.style === 'last' ? run.tune.style.lastMult : 1;
   const attacks = !!(def.atk || def.all);
   const boost = attacks && b.fresh ? relicValue('fang3', countOf(run.relics, 'fang3')) : 1;
@@ -211,7 +214,7 @@ function enemyPhase(run: Run, b: Battle, used: Gear | null, out: GameEvent[]): v
         out.push({ type: 'weaken', enemyId: e.id, amount: total });
       }
       if (a.t === 'bite' && used && used.d > 0) bite(run, used, out);
-      if (!hero.hp && run.revived < countOf(run.relics, 'mix3')) {
+      if (!hero.hp && revivesLeft(run)) {
         run.revived++;
         hero.hp = Math.ceil(hero.max / 2);
         out.push({ type: 'revive', hp: hero.hp });

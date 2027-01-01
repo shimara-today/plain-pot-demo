@@ -1,9 +1,9 @@
-import { t } from '../../i18n/index.ts';
+import { t, tr } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label, SIZE } from '../theme.ts';
 import { rich } from '../ui/rich.ts';
 import { art } from '../ui/art.ts';
-import { button, matRow, panel, relicAbout, relicKind, stewName } from '../ui/widgets.ts';
+import { button, matRow, panel, relicAbout, relicKind, stewName, titleNews } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 export class Result extends BaseScene {
@@ -28,8 +28,11 @@ export class Result extends BaseScene {
       rich(this, W / 2 - 300, 628, text, { size: SIZE.body });
     } else label(this, W / 2, 540, t('potNothing'), { ox: 0.5, size: SIZE.body });
 
-    label(this, W / 2, 750, t('stats', r.stats), { ox: 0.5, color: C.mut });
-    const y = 920;
+    label(this, W / 2, 740, t('stats', r.stats), { ox: 0.5, color: C.mut });
+    if (r.bonusHp) rich(this, W / 2, 806, tr('hpUp', { n: r.bonusHp }), { ox: 0.5, color: C.ok });
+    titleNews(this, 806 + (r.bonusHp ? 54 : 0), r.titles);
+    const y = 930;
+    this.corner();
     button(this, { id: 'title', x: W / 2 - 600, y, w: 460, h: 160, text: t('toTitle'), onTap: () => this.back() });
     if (r.last) button(this, { id: 'final', x: W / 2, y, w: 660, h: 160, text: t('toFinal'), primary: true, size: SIZE.lead, onTap: () => this.scene.start('Final') });
     else {

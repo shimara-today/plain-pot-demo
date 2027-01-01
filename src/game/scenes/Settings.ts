@@ -1,5 +1,5 @@
-import { STEWS } from '../../core/data/extra.ts';
-import { t, tr } from '../../i18n/index.ts';
+import { activeStyle } from '../../core/progress.ts';
+import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, H, W, label, SIZE } from '../theme.ts';
 import { openCustom } from '../../custom/panel.ts';
@@ -15,10 +15,21 @@ export class Settings extends BaseScene {
   /** 歯車を続けて押した回数と、最後に押した時刻 */
   private taps = 0;
   private tapped = 0;
+  /** 戻る先の画面 */
+  private from = 'Title';
   private closeCustom: (() => void) | null = null;
 
   constructor() {
     super('Settings');
+  }
+
+  init(data: { from?: string }): void {
+    // 称号の画面から戻った時は、前の戻り先のまま
+    if (data.from) this.from = data.from;
+  }
+
+  protected override back(): void {
+    this.scene.start(this.from);
   }
 
   override create(): void {
@@ -30,11 +41,13 @@ export class Settings extends BaseScene {
   protected draw(): void {
     label(this, W / 2, 150, t('settings'), { display: true, size: SIZE.top, ox: 0.5 });
     this.backButton();
-    const { fights } = session.tune;
-    const lines = () => [tr('help.title0'), tr('help.title1'), tr('help.title2'), tr('help.title3', { fights, stews: STEWS }), tr('help.title4'), tr('help.title5', { n: STEWS })];
-    const at = { x: W / 2, w: 700, h: 160, size: SIZE.lead };
-    button(this, { ...at, id: 'howto', y: 420, text: t('howto'), onTap: () => this.openHelp(lines(), true) });
-    button(this, { ...at, id: 'chart', y: 620, text: t('chartButton'), onTap: () => this.openChart(session.tune, session.course.style) });
+    const at = { w: 700, h: 160, size: SIZE.lead };
+    const [left, right] = [W / 2 - 370, W / 2 + 370];
+    button(this, { ...at, id: 'howto', x: left, y: 390, text: t('howto'), onTap: () => this.openHowto() });
+    button(this, { ...at, id: 'chart', x: right, y: 390, text: t('chartButton'), onTap: () => this.openChart(session.tune, activeStyle(session.course)) });
+    button(this, { ...at, id: 'titles', x: left, y: 580, text: t('titles'), onTap: () => this.scene.start('Titles') });
+    button(this, { ...at, id: 'guide', x: right, y: 580, text: t('extraGuide'), onTap: () => this.openExtraGuide() });
+    if (this.from !== 'Title') button(this, { ...at, id: 'title', x: W / 2, y: 800, text: t('toTitle'), onTap: () => this.scene.start('Title') });
     const gear = new Tile(this, { id: 'custom', x: W - 90, y: H - 90, w: 130, h: 130, onTap: () => this.tapGear() });
     gear.add(art(this, 0, 0, 'icon_gear', 64));
     if (this.taps > 2) label(this, W - 180, H - 90, t('custom.left', { n: CUSTOM_TAPS - this.taps }), { color: C.mut, ox: 1 });

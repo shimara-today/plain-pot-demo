@@ -1,4 +1,4 @@
-import { canChoose, oddPotCost, springAmount } from '../../core/road.ts';
+import { canChoose, canGoBack, oddPotCost, springAmount } from '../../core/road.ts';
 import { ENEMIES } from '../../core/data/enemies.ts';
 import { EVENTS, type EventOption, type Road as RoadChoice } from '../../core/data/road.ts';
 import { slotsOf } from '../../core/style.ts';
@@ -33,12 +33,12 @@ export class Road extends BaseScene {
     const { run } = this;
     const hero = run.heroes[0]!;
     label(this, PAD, 84, t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.phase === 'event' ? run.fight : run.fight + 1, all: run.path.length }) }), { display: true, size: SIZE.body });
-    label(this, PAD + 500, 86, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });
-    new HpBar(this, PAD + 780, 88, 90, hero.hp, hero.max, C.ok);
+    label(this, PAD + 522, 86, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });
+    new HpBar(this, PAD + 796, 88, 80, hero.hp, hero.max, C.ok);
     styleBadge(this, PAD + 920, 84, run.style, run.tune);
-    this.relicStrip(1000, 84, run.relics, true, run.phase === 'road' ? () => this.scene.start('Relics', { from: 'Road' }) : undefined);
+    this.relicStrip(1000, 84, run, run.phase === 'road' ? () => this.scene.start('Relics', { from: 'Road' }) : undefined);
     matRow(this, 1300, 84, run.mats, 44, run.fine, 300);
-    this.backButton(t('toTitle'));
+    this.corner(() => this.openHelp([tr('help.extra.road'), tr('help.extra.fine'), tr('help.extra.relic'), tr('help.extra.end')], false, { tune: run.tune, style: run.style }));
 
     if (run.phase === 'event') this.drawEvent();
     else this.drawChoices();
@@ -52,10 +52,11 @@ export class Road extends BaseScene {
   }
 
   private drawChoices(): void {
-    label(this, W / 2, 180, t('roadTitle'), { display: true, size: SIZE.lead, ox: 0.5 });
+    if (canGoBack(this.run)) button(this, { id: 'to_camp', x: PAD + 180, y: 176, w: 360, h: 130, text: t('backToCamp'), onTap: () => this.toCamp() });
+    label(this, W / 2, 190, t('roadTitle'), { display: true, size: SIZE.lead, ox: 0.5 });
     this.run.road.forEach((road, i) => {
       const x = W / 2 + (i ? 440 : -440);
-      const tile = new Tile(this, { id: `road${i}`, x, y: 462, w: 840, h: 460, color: C.panel, onTap: () => this.go(i) });
+      const tile = new Tile(this, { id: `road${i}`, x, y: 478, w: 840, h: 460, color: C.panel, onTap: () => this.go(i) });
       this.fillChoice(tile, road);
     });
   }
@@ -136,6 +137,11 @@ export class Road extends BaseScene {
   private choose(id: number): void {
     this.chosen = id === this.chosen ? 0 : id;
     this.redraw();
+  }
+
+  private toCamp(): void {
+    session.act({ type: 'backToCamp' });
+    this.scene.start(sceneFor(this.run));
   }
 
   private go(i: number): void {

@@ -74,7 +74,7 @@ function readCourse(v: unknown): Course {
     counts: Object.fromEntries(owned.map((id) => [id, Math.max(1, count(counts[id]))])),
     ended: o.ended === true,
     style: styleList([o.style])[0] ?? null,
-    // 以前のコースの流儀は、付けている初期煮物として読む
+    // 以前のコースの初期煮物は、付けている初期煮物として読む
     styleOn: o.styleOn !== false,
     bonusHp: count(o.bonusHp),
     titled: titleList(o.titled),

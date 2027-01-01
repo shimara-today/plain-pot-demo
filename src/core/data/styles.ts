@@ -1,6 +1,6 @@
 import type { GearId } from './gear.ts';
 
-/** 初期煮物：コースの最初にだけ選べる煮物（以前の名前は流儀）。枠を1つ使い、外せる。数値は tune.ts の style */
+/** 初期煮物：コースの最初にだけ選べる煮物（以前の名前は初期煮物）。枠を1つ使い、外せる。数値は tune.ts の style */
 export type StyleId = 'guard' | 'blood' | 'staff' | 'smith' | 'fist' | 'last';
 export const STYLE_IDS: readonly StyleId[] = ['guard', 'blood', 'staff', 'smith', 'fist', 'last'];
 /** 一度に出る候補の数 */

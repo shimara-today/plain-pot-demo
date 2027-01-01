@@ -1,4 +1,4 @@
-/** 合成、流儀、装備を手放した時の回復 */
+/** 合成、初期煮物、装備を手放した時の回復 */
 import { describe, expect, test } from 'vitest';
 import { GEAR_IDS, GEAR_MATS, REFORGE } from '../src/core/data/gear.ts';
 import { STYLE_GEAR, STYLE_IDS, type StyleId } from '../src/core/data/styles.ts';
@@ -57,7 +57,7 @@ describe('合成する', () => {
   });
 });
 
-describe('流儀', () => {
+describe('初期煮物', () => {
   test.each(STYLE_IDS)('%s：最初の装備が変わり、枠に収まる', (style) => {
     const r = newRun(1, [], PLAIN, 1, { style });
     expect(r.gear.map((g) => g.k)).toEqual(STYLE_GEAR[style]);

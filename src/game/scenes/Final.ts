@@ -4,7 +4,7 @@ import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
-import { button, panel, stewName } from '../ui/widgets.ts';
+import { button, panel, stewName, titleNews } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 /** コースが終わった時の成績 */
@@ -29,7 +29,7 @@ export class Final extends BaseScene {
     const choose = canExtend(session.course);
     const n = stews.length;
     const title = choose ? t('finalChoose', { stew: stewName(n) }) : n > STEWS ? t('finalExtra', { stew: stewName(n), wins }) : t('finalTitle', { all: STEWS, wins });
-    label(this, W / 2, 130, title, { display: true, size: SIZE.top, ox: 0.5, color: choose || wins === STEWS ? C.ok : C.ink });
+    label(this, W / 2, 130, title, { display: true, size: n > STEWS ? SIZE.head : SIZE.top, ox: 0.5, color: choose || wins === STEWS ? C.ok : C.ink });
     if (session.course.custom) label(this, 40, 60, t('custom'), { size: SIZE.body, color: C.mut });
     if (best > STEWS) label(this, W / 2, 210, t('bestRecord', { n: stewName(best) }), { ox: 0.5, color: C.mut });
 
@@ -49,10 +49,14 @@ export class Final extends BaseScene {
     });
 
     label(this, W / 2, 780, choose ? t('finalChooseNote') : t('finalNote', { n: codex.length }), { ox: 0.5, color: C.mut });
+    this.corner();
+    // 負けた時は、結果の画面を通らない
+    const { result } = session;
+    if (result && !result.win) titleNews(this, 830, result.titles);
     const y = 930;
     button(this, { id: 'title', x: W / 2 - 600, y, w: 460, h: 160, text: t('toTitle'), onTap: () => this.back() });
     if (choose) {
-      button(this, { id: 'extra', x: W / 2, y, w: 660, h: 160, text: t('toExtra'), primary: true, size: SIZE.lead, onTap: () => this.scene.start('Carry') });
+      button(this, { id: 'extra', x: W / 2, y, w: 660, h: 160, text: t('toExtra', { stew: stewName(n + 1) }), primary: true, size: SIZE.lead, onTap: () => this.scene.start('Carry') });
       this.confirmButton({
         id: 'end', x: W / 2 + 600, y, w: 460, h: 160, text: t('endHere'), sure: t('endSure'),
         onTap: () => {
