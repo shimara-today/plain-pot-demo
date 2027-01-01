@@ -11,8 +11,8 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
                     保存（platform）      GameEvent[] → EventPlayer（戦闘の演出）→ 画面を描き直す
 ```
 
-- **`act(run, action)` が、煮の中の操作の入口。** できない行動なら、何も変えずに `null` を返す
-- 煮をまたぐ記録（コース、図鑑）は `progress.ts` が扱う。大釜で煮込むと `settle()` が1煮を終える
+- **`act(run, action)` が、煮会の中の操作の入口。** できない行動なら、何も変えずに `null` を返す
+- 煮会をまたぐ記録（コース、図鑑）は `progress.ts` が扱う。大釜で煮込むと `settle()` が1つの煮会を終える
 - 乱数の状態は `run.r` にある。**同じシードと同じ行動なら、必ず同じ結果になる**
 - 画面は、差分を更新せず、状態から全体を描き直す（`BaseScene.redraw()`）
 
@@ -26,7 +26,8 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `src/platform/` | 保存。公開先で変わる物はここに置く |
 | `src/i18n/` | 画面の文章（CSV） |
 | `src/assets/` | 絵の登録と、仮素材 |
-| `src/debug/` | デバッグ画面。開発中か `?debug=1` の時だけ読み込む |
+| `src/custom/` | 数値を変える欄（`form.ts`）と、カスタムゲームの画面（`panel.ts`）。HTML の入力欄で作る |
+| `src/debug/` | デバッグ画面。欄は `src/custom/form.ts` を使い回す。開発中か `?debug=1` の時だけ読み込む |
 | `tests/` | ルール、保存、文章、素材のテスト |
 | `tools/` | 自動プレイ、通しプレイ、文章とフォントの生成 |
 
@@ -34,12 +35,12 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 
 | ファイル | 内容 |
 |---|---|
-| `types.ts` | `Run`（1煮の全状態）、`Action`（できる操作）、`GameEvent`（起きたこと） |
-| `run.ts` | `newRun()` で煮を始め、`act()` で操作を受ける |
+| `types.ts` | `Run`（1煮会の全状態）、`Action`（できる操作）、`GameEvent`（起きたこと） |
+| `run.ts` | `newRun()` で煮会を始め、`act()` で操作を受ける |
 | `battle.ts` | 戦闘。`useGear()`、敵の予告 `intent()`、敵の強さ `scaleOf()` |
-| `camp.ts` | 小釜。鍛錬、合成、作成、混ぜ鍛錬、捨てる、並べ替え |
+| `camp.ts` | 小釜。鍛錬、合成、作成、強化鍛錬、煮汁、壺、捨てる、並べ替え |
 | `cauldron.ts` | 大釜。素材の数から煮物を決める |
-| `roll.ts`、`road.ts` | 追い煮の行き先の抽選と、行き先、出来事を選ぶこと |
+| `roll.ts`、`road.ts` | 無限煮会の行き先の抽選と、行き先、出来事を選ぶこと |
 | `style.ts` | 流儀、Lv、補正を足した装備の数値 `statsOf()` |
 | `progress.ts` | コースの進行、引き継ぎ、煮物の重ね、最高記録 |
 | `rng.ts` | シード付きの乱数 |
@@ -47,9 +48,9 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 `run.phase` が、今いる場所を表す。
 
 ```
-最初の3煮：battle → camp → battle → … → battle（ドラゴン）→ pot
-追い煮　　：road → battle か event → camp → road → … → battle（ドラゴン）→ pot
-負けた時　：どこからでも pot（3煮目以降は、画面では大釜を通らず成績へ）
+最初の3つの煮会：battle → camp → battle → … → battle（ドラゴン）→ pot
+無限煮会　　　　：road → battle か event → camp → road → … → battle（ドラゴン）→ pot
+負けた時　　　　：どこからでも pot（煮会3以降は、画面では大釜を通らず成績へ）
 ```
 
 ### 計算を二重に書かないための関数
@@ -59,12 +60,15 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | 知りたいこと | 使う関数 |
 |---|---|
 | 装備の実際の効果 | `statsOf()` |
+| 選んだ装備を使うと、自分の番に起きること | `planOf()`。写した `Run` で実際に使ってみる |
+| 煮汁の効果 | `brewPlus()` |
 | 敵の次の行動と攻撃の数 | `intent()`。予告と実際の攻撃が、同じ値を使う |
 | 煮物を重ねた時の効果の大きさ | `relicValue()`（`data/relics.ts`） |
-| 鍛錬、合成、作成した後の装備 | `afterRepair()`、`afterMix()`、`afterReforge()`、`crafted()` |
+| 鍛錬、合成、作成した後の装備 | `afterRepair()`、`afterMix()`、`afterReforge()`、`crafted()`。変わり種の補正は `traitPlus()` |
 | 大釜に入れられる素材の数 | `potMats()` |
-| 次の煮へ持っていく物 | `startOf()`、`relicsFor()` |
-| 追い煮かどうか | `isExtra(stew)` |
+| 次の煮会へ持っていく物 | `startOf()`、`relicsFor()` |
+| 付けられる煮物の数 | `relicSlots(stew)`（煮会の番号と同じ。3〜9） |
+| 無限煮会かどうか | `isExtra(stew)` |
 
 ## 画面（src/game）
 
@@ -74,30 +78,36 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `scenes/` | `Boot` `Title` `Style` `Battle` `Camp` `Road`（行き先と出来事）`Pot` `Result` `Carry` `Final` `Relics` `Settings` |
 | `scenes/BaseScene.ts` | 画面の土台。描き直し、キー操作、重ねて出す説明、2回押しのボタン |
 | `scenes/flow.ts` | `run.phase` から、開く画面を決める |
-| `ui/` | `Tile`（押せる四角）、`widgets`（札や棒）、`art`（絵か仮素材）、`EnemyView`、`tip`（説明） |
+| `ui/` | `Tile`（押せる四角）、`widgets`（札や棒）、`art`（絵か仮素材）、`rich`（数字の強調、用語の説明、♡）、`EnemyView`、`tip`（説明） |
 | `fx/EventPlayer.ts` | 起きたことを順に見せる。タップで早送り |
 | `theme.ts` | 色、文字、余白 |
 
 - 文字は40px以上、主なボタンは高さ130px以上を目安にする。スマホの横画面では約0.36倍に縮む
 - 画面を作り直す時は、物を1つずつ `destroy()` する。`children.removeAll()` は並びから外すだけで、見えない物が押せるまま残る
 - `canvas.dataset.screen`（例 `Battle:1-0-0`）は、通しプレイが画面の状態を待つための目印。`mark()` を変えたら `tools/e2e.ts` も直す
+- `canvas.dataset.tiles` には、今押せる `Tile` の名前と場所が入る。通しプレイは `g.press('act')` のように名前で押す
+- **押すと選ぶだけ、実行は必ずボタン。** 装備や素材の札を押しただけで、物を消費しない
 
 ## 保存（src/platform/save.ts）
 
 | localStorage の名前 | 中身 |
 |---|---|
 | `plain-pot/progress` | 図鑑、回数、最高記録、今のコース |
-| `plain-pot/run` | 途中の煮 |
+| `plain-pot/run` | 途中の煮会 |
+| `plain-pot/custom-tune` | カスタムゲームの数値（変えた所だけ） |
 | `plain-pot/debug-tune` | デバッグ画面で変えた数値（変えた所だけ） |
 
 - `Run` の形を変えたら `RUN_VERSION` を上げる。古い途中経過は捨て、図鑑とコースは残す
 - `Progress` の形を変えたら、古い記録も読めるように `readProgress()` で補い、`tests/save.test.ts` に例を足す
+- カスタムゲームの数値は、コース（`Course.custom`）にも写す。これがあるコースは、図鑑、回数、最高記録に入れない
 - 保存できない環境では、閉じるまでの間だけ覚えておく
 
 ## 文章（src/i18n）
 
 `texts/*.csv` → `tools/textsCsv.ts` → `texts.gen.ts`（自動で作るので直さない）→ `t('名前', { n: 3 })`。
 
+- `t()` は普通の文字、`tr()` は数字と用語に印の付いた文を返す。`tr()` の文は `rich()` で描く
+- `名前.about` の行がある用語は、`tr()` の文の中で色が付き、説明が出る
 - 名前や `{n}` の書き忘れは、型検査で分かる
 - フォントは、使う文字だけを抜き出して同梱している。新しい文字を使ったら `npm run texts`
 
@@ -108,7 +118,7 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 | 物 | 役割 |
 |---|---|
 | `npm test` | ルール、保存、文章、素材。数秒で終わる |
-| `tests/run.test.ts` の固定の値 | 300煮の結果をまとめた値。**最初の3煮のルールが、知らないうちに変わっていないか**を見張る。わざとルールを変えた時だけ更新する |
+| `tests/run.test.ts` の固定の値 | 煮会300回の結果をまとめた値。**最初の3つの煮会のルールが、知らないうちに変わっていないか**を見張る。わざとルールを変えた時だけ更新する |
 | `tests/helpers.ts` の `PLAIN` | テスト用の数値。調整でテストが壊れないよう、初期値とは別に決めてある |
 | `tools/simulate.ts` | 自動プレイ。[TUNING.md](TUNING.md) |
 | `tools/e2e.ts` | 実ブラウザの通しプレイと撮影。`npm run e2e -- [保存先] [検査の名前…]` で一部だけ走らせられる |
@@ -119,9 +129,11 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 
 | 足す物 | 触る場所 |
 |---|---|
-| 敵 | `data/enemies.ts`、出る場所（`data/levels.ts`、追い煮は `data/road.ts`）、`terms.csv`、`manifest.ts` |
+| 敵 | `data/enemies.ts`、出る場所（`data/levels.ts`、無限煮会は `data/road.ts`）、`terms.csv`、`manifest.ts` |
 | 装備 | `data/gear.ts`（作り方か合成元、鍛錬の素材）、`data/tune.ts`（数値）、`terms.csv`、`manifest.ts` |
 | 流儀 | `data/styles.ts`、`data/tune.ts`、`style.ts` か `battle.ts`、`widgets.ts` の `styleAbout()`、`debug/panel.ts`、CSV、`manifest.ts` |
+| 変わり種の性質 | `types.ts` の `TRAIT_IDS`、`data/extra.ts` の `TRAIT_PLUS`、落とす敵（`data/enemies.ts`）、`tune.ts`、`terms.csv`、`manifest.ts` |
+| 調整できる数値 | `data/tune.ts` と、欄の名前（`ui.csv` の `tune.…`。なければ型検査で分かる） |
 | 煮物の効果 | `data/relics.ts` の `relicValue()`、効く場所（`battle`、`camp`、`run`、`style`）、`rules.csv`、`PLAYTEST.md` の表 |
 | 出来事 | `data/road.ts`、`road.ts`、`scenes/Road.ts`、CSV、`manifest.ts`、`simulate.ts` の `eventMove()` |
 | 敵の行動の種類 | `data/enemies.ts`、`battle.ts`、`types.ts` の `GameEvent`、`EventPlayer.ts`、`EnemyView.ts` |
@@ -133,7 +145,7 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 
 | 案 | 変える所 |
 |---|---|
-| 分岐マップ | 追い煮の行き先（`roll.ts`、`road.ts`、`Road.ts`）を広げる |
+| 分岐マップ | 無限煮会の行き先（`roll.ts`、`road.ts`、`Road.ts`）を広げる |
 | 複数の狩人 | `run.heroes` は配列にしてある。今は先頭の1人だけを使う |
 | PC版 | `platform/` に保存の実装を足す |
 | 英語 | CSVの en の列を埋め、`i18n/index.ts` で切り替える |

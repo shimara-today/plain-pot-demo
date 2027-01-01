@@ -94,6 +94,21 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 | `gear/blaze.png` | `gear_blaze` | 炎の剣 | `A huge greatsword engulfed in fierce flames, much wider than the flame sword, diagonal.` |
 | `gear/blood.png` | `gear_blood` | 癒しの壺 | ★ `The same round jar, now with fang decorations around the rim and deep red liquid brimming over.` |
 
+### 壺（256×256）
+
+中に装備を入れる壺。癒しの壺、血の壺と並ぶので、形で見分けられるようにする。
+
+| ファイル | キー | 被写体 |
+|---|---|---|
+| `gear/keep_jar.png` | `gear_keepJar` | `A tall clay storage jar tightly covered with a tan hide lid tied by rope, a sword hilt poking out from under the lid.` |
+| `gear/odd_jar.png` | `gear_oddJar` | `A mysterious violet glazed jar with an uneven twisted shape and a strange eye pattern, faint glow from its mouth.` |
+
+### 印（256×256）
+
+| ファイル | キー | 被写体 |
+|---|---|---|
+| `icons/gear.png` | `icon_gear` | `One single bold cogwheel, pale grey green, flat and very simple shape.` |
+
 ### 素材（256×256）
 
 画面では一番小さい（約36px）。形と色だけで見分けられるようにし、細部は描かない。
@@ -104,13 +119,15 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 | `mats/hide.png` | `mat_hide` | `One single stretched tan animal hide, very simple shape.` |
 | `mats/core.png` | `mat_core` | `One single faceted glowing coral red gemstone orb, very simple shape.` |
 
-上質な素材は、普通の素材の絵を参照画像にして、輪郭を保ったまま金色を足す。小さくても普通の物と見分けられるようにする。
+変わり種は、普通の素材の絵の右下に、次の印を重ねて表す。画面では約20pxなので、丸い地に、太い記号を1つだけ描く。
 
 | ファイル | キー | 被写体 |
 |---|---|---|
-| `mats/fine_fang.png` | `fine_fang` | `The same curved ivory fang with a golden band at its root and one large sparkle.` |
-| `mats/fine_hide.png` | `fine_hide` | `The same stretched tan hide with a thick golden edge and one large sparkle.` |
-| `mats/fine_core.png` | `fine_core` | `The same glowing coral red orb inside a golden ring with one large sparkle.` |
+| `mats/trait_sharp.png` | `trait_sharp` | `A round badge, salmon red, with one bold simple blade tip symbol.` |
+| `mats/trait_hard.png` | `trait_hard` | `A round badge, light blue, with one bold simple hexagonal rock symbol.` |
+| `mats/trait_heal.png` | `trait_heal` | `A round badge, soft green, with one bold simple heart symbol.` |
+| `mats/trait_thorn.png` | `trait_thorn` | `A round badge, teal, with one bold simple thorn symbol.` |
+| `mats/trait_burst.png` | `trait_burst` | `A round badge, bright yellow, with one bold simple starburst symbol.` |
 
 ### 出来事（256×256）
 
@@ -197,7 +214,7 @@ flat storybook illustration with thick dark outlines, empty space in the upper t
 | `sfx/bite.mp3` | かじる | `Creature biting down on metal, crunchy chomp, 0.4 seconds.` |
 | `sfx/roar.mp3` | 威嚇、ドラゴンの怒り | `Short monster growl rising into a roar, 1 second.` |
 | `sfx/tap.mp3` | ボタン | `Soft wooden click, very short, 0.1 seconds, user interface.` |
-| `sfx/win.mp3` | 煮の成功 | `Short cheerful victory jingle with marimba and flute, 2 seconds.` |
+| `sfx/win.mp3` | 煮会の成功 | `Short cheerful victory jingle with marimba and flute, 2 seconds.` |
 | `sfx/lose.mp3` | 力尽きる | `Short somber falling jingle with low strings, 2 seconds.` |
 
 ## BGM（M3で鳴らす仕組みを作る）

@@ -62,7 +62,7 @@
    mv public/assets/events/oddPot.png public/assets/events/odd_pot.png
    ```
 
-3. `kama_assets_all/manifest_entries.ts` の、`//` で始まらない51行を `ASSETS` に写す。`event_oddPot` の `path` を `events/odd_pot.png` に直す（**キーは `event_oddPot` のまま**）
+3. `kama_assets_all/manifest_entries.ts` の、`//` で始まらない51行のうち、`fine_` の3行を除く48行を `ASSETS` に写す（`fine_` は M2.8 で使わなくなった）。`event_oddPot` の `path` を `events/odd_pot.png` に直す（**キーは `event_oddPot` のまま**）
 4. `npm run fonts`。登録の文の「自」がフォントになく、そのままではテストが落ちる
 5. `npm run check`、続けて `npm run e2e`。撮った画像を目で見る
 
@@ -134,8 +134,10 @@
 | `gear/needle.png` | 針山の大盾 | | | |
 | `gear/blaze.png` | 炎の大剣 | | | |
 | `gear/blood.png` | 血の壺 | | | |
+| `gear/keep_jar.png` | 保存の壺（キーは `gear_keepJar`） | | | |
+| `gear/odd_jar.png` | 不思議な壺（キーは `gear_oddJar`） | | | |
 
-下の9つは合成した後の装備。元の装備と形をそろえ、素材の色を足すと分かりやすい。
+革巻きの剣から血の壺までの9つは、合成した後の装備。元の装備と形をそろえ、素材の色を足すと分かりやすい。
 
 ### 流儀の印（256×256）
 
@@ -159,13 +161,17 @@
 | `mats/fang.png` | 牙（白系） | | | |
 | `mats/hide.png` | 皮（茶系） | | | |
 | `mats/core.png` | 核（赤系） | | | |
-| `mats/fine_fang.png` | 上質な牙（金色の輝きを足す） | | | |
-| `mats/fine_hide.png` | 上質な皮 | | | |
-| `mats/fine_core.png` | 上質な核 | | | |
+| `mats/trait_sharp.png` | 変わり種の印：鋭い | | | |
+| `mats/trait_hard.png` | 同：硬い | | | |
+| `mats/trait_heal.png` | 同：癒しの | | | |
+| `mats/trait_thorn.png` | 同：棘の | | | |
+| `mats/trait_burst.png` | 同：弾ける | | | |
+
+変わり種は、普通の素材の絵の右下に、この印を小さく重ねて表す。以前の `fine_fang` `fine_hide` `fine_core` は使わなくなった。
 
 ### 出来事（256×256）
 
-追い煮の行き先の札と、出来事の画面に出る。
+無限煮会の行き先の札と、出来事の画面に出る。
 
 | ファイル | 絵 | 作者 | ライセンス | 入手元 |
 |---|---|---|---|---|
@@ -190,6 +196,12 @@
 | `relics/mix1.png` | ごった煮 | | | |
 | `relics/mix2.png` | 錬金術師の隠し味 | | | |
 | `relics/mix3.png` | 賢者の丸薬 | | | |
+
+### 印（256×256）
+
+| ファイル | 絵 | 作者 | ライセンス | 入手元 |
+|---|---|---|---|---|
+| `icons/gear.png` | 歯車（設定画面。キーは `icon_gear`） | | | |
 
 ### 背景（1920×1080、透過なし）
 
