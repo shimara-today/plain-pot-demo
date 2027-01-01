@@ -7,19 +7,22 @@ import { t, tr } from '../../i18n/index.ts';
 import { audio } from '../audio.ts';
 import { EventPlayer, type Stage } from '../fx/EventPlayer.ts';
 import { session } from '../session.ts';
-import { C, PAD, W, label, SIZE } from '../theme.ts';
+import { C, H, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
 import { brewBadge, button, effectLines, gearAbout, gearCard, HpBar, joinItems, joinSlash, panel, stewName, styleBadge } from '../ui/widgets.ts';
+import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
 /** 敵を並べる幅。右は、行動の欄 */
 const FIELD = 1400;
 const PLAN = { x: 1440, y: 160, w: 440, h: 546 };
+/** ここから下は、自分の体力と手持ちを置く暗い面 */
+const FLOOR = 630;
 
 export class Battle extends BaseScene {
   private target = 0;
@@ -54,6 +57,10 @@ export class Battle extends BaseScene {
     return [...this.run.gear].sort((a, b) => Number(a.d <= 0) - Number(b.d <= 0));
   }
 
+  protected override backdrop(): Backdrop {
+    return 'field';
+  }
+
   protected draw(): void {
     const { run } = this;
     const b = run.battle!;
@@ -64,10 +71,12 @@ export class Battle extends BaseScene {
     this.corner(() => this.openHelp([tr('help.battle1'), tr('help.battle2')], true, { tune: run.tune, style: run.style }), true);
 
     this.views.clear();
-    const gap = 20;
+    this.add.rectangle(W / 2, (FLOOR + H) / 2, W, H - FLOOR, C.deep);
+    const gap = 10;
+    const { plan } = this;
     b.enemies.forEach((e, i) => {
       const x = (PAD + FIELD) / 2 + (i - (b.enemies.length - 1) / 2) * (ENEMY_W + gap);
-      const view = new EnemyView(this, x, 390, e, intent(run, e), e.id === this.target, () => this.aim(e.id));
+      const view = new EnemyView(this, x, 392, e, intent(run, e), e.id === this.target, () => this.aim(e.id), plan?.run.battle!.enemies[i]!.hp);
       this.views.set(e.id, view);
     });
 
@@ -77,7 +86,7 @@ export class Battle extends BaseScene {
     const hpText = label(this, PAD + 100, y - 4, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });
     const bar = new HpBar(this, PAD + 380, y, 200, hero.hp, hero.max, C.ok, 36);
     // 予告のとおりに受けると減る分を、赤くする。装備を選んでいれば、使った後で数える
-    const after = this.plan?.run ?? run;
+    const after = plan?.run ?? run;
     bar.set(hero.hp, hero.max, after.heroes[0]!.hp - incoming(after));
     styleBadge(this, PAD + 630, y, run.style, run.tune);
     brewBadge(this, PAD + 710, y, run.brew);
@@ -92,7 +101,7 @@ export class Battle extends BaseScene {
     const touch = this.sys.game.device.input.touch;
     this.order().forEach((g, i) => {
       const broken = g.d <= 0;
-      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, ring: this.chosen === g.id ? C.ink : undefined, dim: broken, onTap: broken ? null : () => this.choose(g.id) }));
+      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, ring: this.chosen === g.id ? C.ink : undefined, dim: broken, breaks: !g.inside && g.d > 0 && after.gear.find((x) => x.id === g.id)?.d === 0, onTap: broken ? null : () => this.choose(g.id) }));
     });
     this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', ring: this.chosen === 0 ? C.ink : undefined, onTap: () => this.choose(0) }));
     this.drawPlan();

@@ -4,6 +4,7 @@ import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label, SIZE } from '../theme.ts';
 import { button, cardX, gearCard, stewName, styleBadge } from '../ui/widgets.ts';
+import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -19,6 +20,10 @@ export class Carry extends BaseScene {
     session.result = null;
     this.picked = [];
     super.create();
+  }
+
+  protected override backdrop(): Backdrop {
+    return 'camp';
   }
 
   protected draw(): void {

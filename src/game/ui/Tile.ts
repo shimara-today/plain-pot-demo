@@ -10,6 +10,8 @@ export interface TileOpts {
   w: number;
   h: number;
   color?: number;
+  /** 板を描かない。背景の上に直接置く物に使う */
+  bare?: boolean;
   /** 選択中などを示す枠 */
   ring?: number;
   onTap?: (() => void) | null;
@@ -25,7 +27,7 @@ export class Tile extends Phaser.GameObjects.Container {
     super(scene, o.x, o.y);
     this.id = o.id;
     this.onTap = o.onTap ?? null;
-    const bg = box(scene, 0, 0, o.w, o.h, o.color ?? C.panel2);
+    const bg = box(scene, 0, 0, o.w, o.h, o.color ?? C.panel2).setVisible(!o.bare);
     // 暗い面は背景と同じ色なので、線で囲んで場所を示す
     if (o.color === C.deep) bg.setStrokeStyle(4, C.line);
     if (o.ring !== undefined) bg.setStrokeStyle(8, o.ring);

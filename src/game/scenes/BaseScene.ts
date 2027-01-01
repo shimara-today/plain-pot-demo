@@ -16,6 +16,7 @@ import { Fx } from '../fx/Fx.ts';
 import { session } from '../session.ts';
 import { C, H, PAD, W, css, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
+import { BackdropView, type Backdrop } from '../ui/backdrop.ts';
 import { Tile, type TileOpts } from '../ui/Tile.ts';
 import { lineCount, rich } from '../ui/rich.ts';
 import { logBlocks, logPages, type LogRow } from '../ui/logText.ts';
@@ -38,6 +39,7 @@ export abstract class BaseScene extends Phaser.Scene {
   private under = 0;
   /** 2回押しのボタンで、1回押された物 */
   private armed: string | null = null;
+  private scenery: BackdropView | null = null;
   /** 操作を止めて見せている演出 */
   private fx: Fx | null = null;
 
@@ -57,6 +59,10 @@ export abstract class BaseScene extends Phaser.Scene {
   protected music(): BgmKey | null | undefined {
     return 'bgm_hunt';
   }
+  /** この画面の背景。null なら敷かない */
+  protected backdrop(): Backdrop | null {
+    return null;
+  }
   private setMark(value: string): void {
     this.game.canvas.dataset.screen = value;
   }
@@ -69,6 +75,8 @@ export abstract class BaseScene extends Phaser.Scene {
     this.overlay = null;
     this.armed = null;
     this.fx = null;
+    const kind = this.backdrop();
+    this.scenery = kind && new BackdropView(kind);
     const music = this.music();
     if (music !== undefined) audio.music(music);
     this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, (e: KeyboardEvent) => {
@@ -92,6 +100,7 @@ export abstract class BaseScene extends Phaser.Scene {
     for (const c of [...this.children.list]) c.destroy();
     this.cameras.main.setBackgroundColor(C.bg);
     this.draw();
+    this.scenery?.lay(this, [...this.children.list]);
     this.under = this.children.length;
     if (this.overlay) {
       this.add

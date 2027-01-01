@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ASSETS, SOUNDS } from '../../assets/manifest.ts';
+import { ASSETS, BG_KEYS, SOUNDS } from '../../assets/manifest.ts';
 import { audio } from '../audio.ts';
 import { FONT } from '../theme.ts';
 
@@ -20,6 +20,8 @@ export class Boot extends Phaser.Scene {
 
   create(): void {
     audio.start(this.game);
+    // 20倍に広げるので、どの描き方でも粒の形を残す
+    for (const k of BG_KEYS) this.textures.get(`bg_${k}`).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.scene.launch('Title');
     // 曲は大きいので、タイトルを出してから読む。届くまで audio は待つ
     for (const a of SOUNDS) if (a.key.startsWith('bgm_')) this.load.audio(a.key, a.path);

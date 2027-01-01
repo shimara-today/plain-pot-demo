@@ -6,6 +6,7 @@ import { C, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile } from '../ui/Tile.ts';
 import { button, stewName, titleNews } from '../ui/widgets.ts';
+import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 
 /** コースが終わった時の成績 */
@@ -21,6 +22,10 @@ export class Final extends BaseScene {
 
   protected override mark(): string {
     return canExtend(session.course) ? 'choose' : '';
+  }
+
+  protected override backdrop(): Backdrop {
+    return 'wall';
   }
 
   protected draw(): void {

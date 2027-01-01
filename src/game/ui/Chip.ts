@@ -17,14 +17,16 @@ export class Chip extends Phaser.GameObjects.Container {
   private readonly value: Phaser.GameObjects.Text;
   private readonly kind: Keyword;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, kind: Keyword) {
+  /** small は、敵の横に置く小さい物 */
+  constructor(scene: Phaser.Scene, x: number, y: number, kind: Keyword, small = false) {
     super(scene, x, y);
     this.kind = kind;
     const [points, color] = SHAPE[kind];
-    this.value = label(scene, -8, -2, '', { size: SIZE.body, color });
-    this.add([box(scene, 0, 0, 180, 68, C.deep), scene.add.polygon(-46, 0, points, color), this.value]);
+    const w = small ? 130 : 180;
+    this.value = label(scene, small ? -14 : -8, -2, '', { size: small ? SIZE.note : SIZE.body, color });
+    this.add([box(scene, 0, 0, w, 68, C.deep), scene.add.polygon(small ? -38 : -46, 0, points, color), this.value]);
     // 見た目より縦に大きくして、指でも押せるようにする
-    this.setSize(190, 90).setInteractive();
+    this.setSize(w + 10, 90).setInteractive();
     scene.add.existing(this);
     bindTip(scene, this, [t(kind), t(`${kind}.about`)], true);
     this.show(0);

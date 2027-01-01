@@ -5,6 +5,9 @@ import type { EventId } from '../core/data/road.ts';
 import type { StyleId } from '../core/data/styles.ts';
 import type { MatId, TraitId } from '../core/types.ts';
 
+/** 背景の、地になる2枚と、上に置く部品 */
+export const BG_KEYS = ['forest', 'wall', 'tree_near', 'tree_far', 'tree_small', 'moon', 'tent', 'campfire', 'cauldron'] as const;
+
 export type ArtKey =
   | `enemy_${EnemyId}`
   | `gear_${GearId}`
@@ -17,9 +20,7 @@ export type ArtKey =
   | 'icon_gear'
   | 'icon_brew'
   | 'icon_pot'
-  | 'bg_forest'
-  | 'bg_camp'
-  | 'bg_cauldron';
+  | `bg_${(typeof BG_KEYS)[number]}`;
 
 export const SFX_KEYS = [
   'sfx_tap', 'sfx_slash', 'sfx_fire', 'sfx_magic', 'sfx_punch', 'sfx_down', 'sfx_block', 'sfx_thorns', 'sfx_heal', 'sfx_hurt', 'sfx_bite', 'sfx_roar', 'sfx_charge', 'sfx_weaken',
@@ -102,6 +103,7 @@ export const ASSETS: readonly Asset[] = [
   made('icon_pot', 'icons/pot.png'),
   made('icon_gear', 'icons/gear.png'),
   made('icon_brew', 'icons/brew.png'),
+  ...BG_KEYS.map((k) => made(`bg_${k}`, `bg/${k}.png`)),
 ];
 
 /** 使う音。SFX_KEYS の音は、すべてここに登録する */

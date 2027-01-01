@@ -35,12 +35,12 @@ export class HpBar extends Phaser.GameObjects.Container {
   private readonly full: number;
   private readonly high: number;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, w: number, hp: number, max: number, color: number, high = 24) {
+  constructor(scene: Phaser.Scene, x: number, y: number, w: number, hp: number, max: number, color: number, high = 24, loss: number = C.danger) {
     super(scene, x, y);
     this.full = w;
     this.high = high;
     const bar = (c: number) => scene.add.rectangle(0, 0, w, high, c).setOrigin(0, 0.5);
-    this.red = bar(C.danger);
+    this.red = bar(loss);
     this.fill = bar(color);
     this.lost = bar(C.ink).setVisible(false);
     this.add([bar(C.line), this.lost, this.red, this.fill]);
@@ -48,7 +48,7 @@ export class HpBar extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
-  /** left は、敵の番の後に残る体力。減る分は赤くする */
+  /** left は、この後に残る体力。減る分は loss の色にする */
   set(hp: number, max: number, left = hp): void {
     const size = (n: number) => Math.max(0.01, (this.full * n) / max);
     const part = (r: Phaser.GameObjects.Rectangle, n: number) => r.setSize(size(n), this.high).setVisible(n > 0);
@@ -173,10 +173,10 @@ export function matArt(scene: Phaser.Scene, x: number, y: number, k: MatId, size
   return at;
 }
 
-/** 装備の札。g が null で k もなければ、空き枠 */
+/** 装備の札。g が null で k もなければ、空き枠。breaks なら、次に使うと壊れると知らせる */
 export function gearCard(
   scene: Phaser.Scene,
-  o: { tune: Tune; style: StyleId | null; stew: number; id: string; i: number; g: Gear | null; k?: GearId; hint?: string; tags?: [text: string, color: number][]; ring?: number; dim?: boolean; onTap?: (() => void) | null },
+  o: { tune: Tune; style: StyleId | null; stew: number; id: string; i: number; g: Gear | null; k?: GearId; hint?: string; tags?: [text: string, color: number][]; ring?: number; dim?: boolean; breaks?: boolean; onTap?: (() => void) | null },
 ): Tile {
   const k = o.g?.k ?? o.k;
   const broken = !!o.g && o.g.d <= 0;
@@ -218,7 +218,8 @@ export function gearCard(
     if (!o.onTap) tile.setInteractive();
     bindTip(scene, tile, tip);
   } else if (!broken && word && o.onTap) bindTip(scene, tile, [t(word), t(`${word}.about`)]);
-  if (o.g) tile.add(durabilityRing(scene, 0, 124, o.g));
+  if (o.breaks) tile.add(label(scene, 0, 124, t('willBreak'), { ox: 0.5, size: SIZE.body, color: C.hot }));
+  else if (o.g) tile.add(durabilityRing(scene, 0, 124, o.g));
   if (o.hint) tile.add(label(scene, -CARD_W / 2 + 16, -CARD_H / 2 + 34, o.hint, { color: C.mut }));
   // できることの印は、左上に丸で並べる
   o.tags?.forEach(([text, color], i) => {

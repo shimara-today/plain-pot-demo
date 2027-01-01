@@ -8,6 +8,7 @@ import { C, PAD, W, css, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile } from '../ui/Tile.ts';
 import { button } from '../ui/widgets.ts';
+import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 
 const TABS = ['default', 'own'] as const;
@@ -42,6 +43,10 @@ export class Records extends BaseScene {
   private get list(): { name: string; record: CourseRecord }[] {
     if (this.tab === 'default') return PRESET_IDS.map((id) => ({ name: t(`preset.${id}`), record: PRESETS[id] }));
     return session.progress.records.map((record) => ({ name: record.style ? t(`style.${record.style}`) : '', record }));
+  }
+
+  protected override backdrop(): Backdrop {
+    return 'camp';
   }
 
   protected draw(): void {

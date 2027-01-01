@@ -28,13 +28,15 @@ const run = (cmd: string, args: string[], keep: RegExp) =>
 
 const names = process.argv.slice(2);
 const KEEP = /error|Tests |FAIL|✓ built/;
-// npm run check と同じ内容。互いに依存しない3つは同時に回す
-const check = async () =>
-  (await run('node', ['tools/texts.ts'], KEEP)) &&
-  (await Promise.all(['typecheck', 'test', 'build'].map((name) => run('npm', ['run', name], KEEP)))).every(Boolean);
+// npm run check と同じ内容と、通しプレイ。通しプレイに要るのはビルドだけなので、残りは同時に回す
 const ok =
-  (await check()) &&
-  (await run('node', ['tools/e2e.ts', OUT, ...names], /成功|失敗|Error|未満/));
+  (await run('node', ['tools/texts.ts'], KEEP)) &&
+  (await run('npm', ['run', 'build'], KEEP)) &&
+  (await Promise.all([
+    run('npm', ['run', 'typecheck'], KEEP),
+    run('npm', ['test'], KEEP),
+    run('node', ['tools/e2e.ts', OUT, ...names], /成功|失敗|Error|未満/),
+  ])).every(Boolean);
 // 通しプレイが失敗しても、撮れた画像は見たい
 await run('node', ['tools/sheet.ts', OUT], /sheets/);
 console.log(ok ? '確認は成功。一覧画像を目で見る' : `失敗。詳しくは ${LOG}`);

@@ -61,6 +61,8 @@ const SCORE: Record<GearId, number> = {
 };
 
 const PC: BrowserContextOptions = { viewport: { width: 1920, height: 1080 } };
+/** WebGL で描く検査用。GPUなしでは画素の数だけ遅くなるので、小さくする */
+const SMALL: BrowserContextOptions = { viewport: { width: 640, height: 360 } };
 const PHONE: BrowserContextOptions = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 
 interface Saved {
@@ -672,7 +674,7 @@ async function chips(name: string, options: BrowserContextOptions): Promise<stri
   await g.tap(670, 510);
   await g.until('Battle:2-0-');
   const tips: [string, number, number][] = [
-    ['tip', 880, 590],
+    ['tip', 791, 362],
     ['tip_thorns', 1130, 680],
     ['tip_weak', 1330, 680],
     ['tip_style', 670, 680],
@@ -1325,7 +1327,7 @@ async function portrait(): Promise<string> {
 }
 
 const all: Record<string, () => Promise<string>> = {
-  pc: () => oneHunt('pc', PC, true),
+  pc: () => oneHunt('pc', SMALL, true),
   phone: () => oneHunt('phone', PHONE, false),
   course: () => wholeCourse('course', PHONE),
   debug: debugPanel,
@@ -1363,11 +1365,9 @@ async function attempt(name: string, f: () => Promise<string>): Promise<void> {
     log(`${name} ${e}`);
   }
 }
-// GPUなしの WebGL はCPUを使い切るので、先に1つだけで動かす。残りは長い物から6つずつ
-const alone = queue[0]?.[0] === 'pc' ? queue.splice(0, 1) : [];
-for (const [name, f] of alone) await attempt(name, f);
+// 長い物から8つずつ
 await Promise.all(
-  Array.from({ length: 6 }, async () => {
+  Array.from({ length: 8 }, async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       await attempt(...next);
     }

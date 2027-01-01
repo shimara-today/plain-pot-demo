@@ -4,7 +4,7 @@ import { t } from '../../i18n/index.ts';
 import type { GearId } from '../../core/data/gear.ts';
 import { audio } from '../audio.ts';
 import { C, H, W, SIZE } from '../theme.ts';
-import type { EnemyView } from '../ui/EnemyView.ts';
+import { ENEMY_BODY_Y, type EnemyView } from '../ui/EnemyView.ts';
 import type { Tile } from '../ui/Tile.ts';
 import { CARD_H, CARD_W } from '../ui/widgets.ts';
 import { Fx } from './Fx.ts';
@@ -47,7 +47,7 @@ export class EventPlayer extends Fx {
     this.sound('sfx_down');
     this.move(v.body, { scale: 0, alpha: 0 }, 200, 'Back.easeIn');
     this.move(v.tile, { alpha: 0.3 }, 260);
-    this.burst(v.tile.x, v.tile.y - 62, [C.ink, C.dim, C.hot], 8, { w: 120, h: 120, fall: 180, ms: 420 });
+    this.burst(v.tile.x, v.tile.y + ENEMY_BODY_Y, [C.ink, C.dim, C.hot], 8, { w: 120, h: 120, fall: 180, ms: 420 });
   }
 
   private async one(e: GameEvent): Promise<void> {
@@ -68,7 +68,7 @@ export class EventPlayer extends Fx {
         const v = stage.enemy(e.enemyId);
         this.hits.push(e);
         // 当たった瞬間に、少しだけ止める
-        if (e.dmg) this.shine(v.body, v.tile.x, v.tile.y - 62, 170);
+        if (e.dmg) this.shine(v.body, v.tile.x, v.tile.y + ENEMY_BODY_Y, 170);
         await this.wait(again ? 20 : 60);
         v.setHp(e.hp);
         v.setGuard(e.guard);

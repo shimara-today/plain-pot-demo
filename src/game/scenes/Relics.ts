@@ -10,6 +10,7 @@ import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
 import { bindTip } from '../ui/tip.ts';
 import { relicAbout, relicKind, relicsText, styleAbout } from '../ui/widgets.ts';
+import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 
 export class Relics extends BaseScene {
@@ -28,6 +29,10 @@ export class Relics extends BaseScene {
 
   protected override back(): void {
     this.scene.start(this.from);
+  }
+
+  protected override backdrop(): Backdrop {
+    return 'wall';
   }
 
   protected draw(): void {

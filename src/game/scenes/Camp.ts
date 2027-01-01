@@ -18,6 +18,7 @@ import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
 import { CARD_H, CARD_W, CARD_Y, cardX, arrow, brewAbout, brewBadge, button, effectLines, gearTitle, gearAbout, gearCard, joinItems, matArt, matName, panel, plusLine, relicAbout, relicKind, shortWords } from '../ui/widgets.ts';
+import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 import { enemyName } from '../ui/words.ts';
@@ -87,6 +88,10 @@ export class Camp extends BaseScene {
     const count = new Map<string, number>();
     for (const name of [...loot.map((m) => matName(m)), ...lootFine.map((m) => matName(m.mat, m.trait))]) count.set(name, (count.get(name) ?? 0) + 1);
     return count.size ? t('gotMats', { list: joinItems([...count].map(([name, n]) => `${name}${t('times', { n })}`)) }) : '';
+  }
+
+  protected override backdrop(): Backdrop {
+    return 'camp';
   }
 
   protected draw(): void {
