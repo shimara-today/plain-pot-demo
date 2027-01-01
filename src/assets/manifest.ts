@@ -21,9 +21,16 @@ export type ArtKey =
   | 'bg_camp'
   | 'bg_cauldron';
 
-/** 使う絵の記録。クレジット画面と、Steamの生成AI開示にも使う */
-export interface Asset {
-  key: ArtKey;
+export const SFX_KEYS = [
+  'sfx_tap', 'sfx_slash', 'sfx_fire', 'sfx_magic', 'sfx_punch', 'sfx_down', 'sfx_block', 'sfx_thorns', 'sfx_heal', 'sfx_hurt', 'sfx_bite', 'sfx_roar', 'sfx_charge', 'sfx_weaken',
+  'sfx_revive', 'sfx_break', 'sfx_clear', 'sfx_win', 'sfx_lose', 'sfx_repair', 'sfx_great', 'sfx_reforge', 'sfx_craft', 'sfx_drink', 'sfx_stuff', 'sfx_brew', 'sfx_relic', 'sfx_title',
+] as const;
+export type SfxKey = (typeof SFX_KEYS)[number];
+export type BgmKey = 'bgm_hunt' | 'bgm_boss';
+
+/** 使う素材の記録。クレジット画面と、Steamの生成AI開示にも使う */
+export interface Asset<K extends string = ArtKey> {
+  key: K;
   /** public/assets/ からの相対パス */
   path: string;
   origin: 'free' | 'ai' | 'self';
@@ -34,6 +41,43 @@ export interface Asset {
 
 /** 絵が決まったら、ここに1件ずつ足す。ない間は PLACEHOLDER で描く */
 export const ASSETS: readonly Asset[] = [];
+
+/** コードで作った、仮の音 */
+const made = <K extends SfxKey | BgmKey>(key: K, path: string): Asset<K> => ({ key, path, origin: 'ai', author: 'Claude', license: '自作の仮素材', url: '' });
+
+/** 使う音。無い音は STAND_IN で補う */
+export const SOUNDS: readonly Asset<SfxKey | BgmKey>[] = [
+  made('sfx_tap', 'sfx/tap.mp3'),
+  made('sfx_slash', 'sfx/slash.mp3'),
+  made('sfx_fire', 'sfx/fire.mp3'),
+  made('sfx_magic', 'sfx/magic.mp3'),
+  made('sfx_block', 'sfx/block.mp3'),
+  made('sfx_thorns', 'sfx/thorns.mp3'),
+  made('sfx_heal', 'sfx/heal.mp3'),
+  made('sfx_hurt', 'sfx/hurt.mp3'),
+  made('sfx_bite', 'sfx/bite.mp3'),
+  made('sfx_roar', 'sfx/roar.mp3'),
+  made('sfx_break', 'sfx/break.mp3'),
+  made('sfx_win', 'sfx/win.mp3'),
+  made('sfx_lose', 'sfx/lose.mp3'),
+  made('sfx_repair', 'sfx/repair.mp3'),
+  made('sfx_reforge', 'sfx/reforge.mp3'),
+  made('sfx_craft', 'sfx/craft.mp3'),
+  made('sfx_brew', 'sfx/brew.mp3'),
+  made('sfx_relic', 'sfx/relic.mp3'),
+  made('bgm_hunt', 'bgm/hunt.mp3'),
+  made('bgm_boss', 'bgm/boss.mp3'),
+];
+
+/** まだ登録していない音の代わり。ここにも無ければ鳴らさない */
+export const STAND_IN: Partial<Record<SfxKey, SfxKey>> = {
+  sfx_punch: 'sfx_block',
+  sfx_charge: 'sfx_roar',
+  sfx_revive: 'sfx_heal',
+  sfx_great: 'sfx_reforge',
+  sfx_drink: 'sfx_heal',
+  sfx_stuff: 'sfx_repair',
+};
 
 /** 仮素材：色付きの丸と1文字 */
 export const PLACEHOLDER: Record<Exclude<ArtKey, `bg_${string}`>, [glyph: string, color: number]> = {

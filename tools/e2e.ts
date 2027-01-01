@@ -21,7 +21,7 @@ import { headlessShell } from './browser.ts';
 const out = process.argv[2] ?? 'dist-e2e';
 mkdirSync(out, { recursive: true });
 
-const MIME: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png' };
+const MIME: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.mp3': 'audio/mpeg' };
 const server = createServer((req, res) => {
   // itch.io と同じく、サブフォルダで配信する
   const path = decodeURIComponent(new URL(req.url!, 'http://x').pathname).replace(/^\/html\/123\//, '');
@@ -458,7 +458,117 @@ async function settingsAfterWin(): Promise<string> {
   await g.press('back');
   await g.until('Camp:');
   await g.done();
-  return '勝った直後の設定：成功';
+
+  // 演出のどの時点で開いても、消えた画面の物に触らない
+  const b = await openGame('settings_mid', PC, false, '', making([], 1, (r) => {
+    startBattle(r, ['turtle', 'turtle']);
+    r.fight = 1;
+    r.heroes[0]!.hp = r.heroes[0]!.max = 300;
+    for (const e of r.battle!.enemies) e.hp = e.max = 200;
+  }));
+  await b.press('resume');
+  let uses = 0;
+  for (const ms of [0, 60, 120, 180, 240, 330, 420, 520, 640]) {
+    await b.until(`Battle:1-${uses++}-`);
+    await b.press('fist', 'act');
+    await b.page.waitForTimeout(ms);
+    await b.press('settings');
+    await b.until('Settings:');
+    await b.press('back');
+  }
+  await b.done();
+  return '勝った直後と、演出の途中の設定：成功';
+}
+
+/** 演出の途中を、続けて撮る。n は約0.05秒ごとの回数で、3回に1枚を残す */
+async function film(g: Game, what: string, n: number): Promise<void> {
+  for (let i = 0; i < n; i++) {
+    if (i % 3 === 1) await g.shot(`${what}${String(i).padStart(2, '0')}`);
+    else await g.page.waitForTimeout(40);
+  }
+}
+
+/** 音量と揺れの設定、曲の切り替え、壊れる、小釜、大釜の演出。連打しても、行動は1回だけ */
+async function feel(name: string, options: BrowserContextOptions): Promise<string> {
+  const g = await openGame(name, options, false, '', making(['fang1'], 2, (r) => {
+    r.phase = 'camp';
+    r.mats = { fang: 4, hide: 2, core: 2 };
+    r.gear[0]!.d = 1;
+    r.gear.pop();
+  }));
+  const data = (k: 'bgm' | 'sfx') => g.page.evaluate((x) => document.querySelector('canvas')!.dataset[x] ?? '', k);
+  const count = async (key: string) => (await data('sfx')).split(' ').filter((x) => x === key).length;
+  const bgm = (want: string) =>
+    g.page.waitForFunction((w) => (document.querySelector('canvas')!.dataset.bgm ?? '') === w, want, { timeout: 8000 }).catch(async () => {
+      throw new Error(`失敗：${name} の曲が「${want}」にならない（今は「${await data('bgm')}」）`);
+    });
+  const saved = () => g.page.evaluate(() => localStorage.getItem('plain-pot/settings'));
+  check(!(await data('bgm')), '画面を押すまで、曲は始まらない');
+  await g.press('settings');
+  await bgm('bgm_hunt');
+  await g.press('sfx_up', 'bgm_down', 'bgm_down', 'bgm_down', 'shake');
+  await bgm('');
+  await g.shot('settings');
+  check((await saved()) === '{"sfx":4,"bgm":0,"shake":false}', `設定が保存される（今は ${await saved()}）`);
+  await g.load();
+  await g.press('settings', 'bgm_up', 'shake');
+  check((await saved()) === '{"sfx":4,"bgm":1,"shake":true}', '読み直しても、設定が残る');
+  await bgm('bgm_hunt');
+  await g.press('back', 'resume');
+
+  // 作成。演出の間に何度押しても、1つだけできる
+  await g.until('Camp:1-0-0-', true);
+  const mats = (await g.run())!.mats;
+  await g.press('mat_fang', 'mat_hide', 'craft');
+  await film(g, 'craft', 16);
+  await g.until('Camp:1-0-1-', true);
+  const made = (await g.run())!;
+  check(made.gear.length === 4 && made.mats.fang === mats.fang - 1 && (await count('sfx_craft')) === 1, '作成は1回だけ');
+  await g.press('mat_fang', 'mat_fang', 'gear0', 'repair');
+  await film(g, 'repair', 5);
+  await g.until('Camp:1-1-1-', true);
+  await g.press('mat_core', 'mat_core', 'gear0', 'reforge');
+  for (let i = 0; i < 4; i++) await g.tap(960, 400);
+  await g.until('Camp:1-2-1-', true);
+  const r = (await g.run())!;
+  check(r.stats.reforge === 1 && r.mats.core === 0 && (await count('sfx_reforge')) === 1, '早送りしても、合成は1回だけ');
+  await bgm('bgm_hunt');
+  await g.done();
+
+  // 最後の戦。壊れる装備で勝ち、大釜へ
+  const b = await openGame(`${name}_boss`, options, false, '', making(['fang1'], 2, (run) => {
+    startBattle(run, ['dragon']);
+    run.fight = run.path.length;
+    run.mats = { fang: 5, hide: 1, core: 1 };
+    run.gear[0]!.d = 1;
+    run.heroes[0]!.hp = run.heroes[0]!.max;
+  }));
+  const song = async (want: string) => void (await b.page.waitForFunction((w) => (document.querySelector('canvas')!.dataset.bgm ?? '') === w, want, { timeout: 8000 }));
+  const start = (await b.run())!;
+  await b.press('resume');
+  await song('bgm_boss');
+  await b.press(`gear${start.gear[0]!.id}`, 'act');
+  await film(b, 'break', 22);
+  await b.until(`Battle:${start.fight}-1-`);
+  // とどめの前に読み直す
+  await b.page.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('plain-pot/run')!);
+    s.run.battle.enemies[0].hp = 1;
+    localStorage.setItem('plain-pot/run', JSON.stringify(s));
+  });
+  await b.load();
+  await b.press('resume', 'fist', 'act');
+  await b.until('Pot:');
+  await song('');
+  await b.press('brew');
+  await film(b, 'brew', 26);
+  await b.until('Result:');
+  check((await b.progress()).course.stews.length === 2, '煮会が1回だけ記録される');
+  const heard = (await b.page.evaluate(() => document.querySelector('canvas')!.dataset.sfx))!.split(' ');
+  for (const k of ['sfx_win', 'sfx_brew', 'sfx_relic']) check(heard.filter((x) => x === k).length === 1, `${k} が1回だけ鳴る（${heard.join(' ')}）`);
+  await song('bgm_hunt');
+  await b.done();
+  return `${name}：音、設定、演出：成功`;
 }
 
 /** 心臓炉：素材1つで鍛錬、合成。同じ素材の2つ目も入るが、使うのは1つ。装備の編集と回復も見る */
@@ -1172,6 +1282,8 @@ const all: Record<string, () => Promise<string>> = {
   debug: debugPanel,
   revive,
   settings: settingsAfterWin,
+  pc_feel: () => feel('pc_feel', PC),
+  phone_feel: () => feel('phone_feel', PHONE),
   pc_furnace: () => furnace('pc_furnace', PC),
   phone_furnace: () => furnace('phone_furnace', PHONE),
   pc_chips: () => chips('pc_chips', PC),

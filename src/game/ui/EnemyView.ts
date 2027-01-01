@@ -80,7 +80,7 @@ export class EnemyView {
   }
 
   setHp(hp: number): void {
-    this.bar.set(hp, this.max);
+    this.bar.drop(hp, this.max);
     this.hpText.setText(`${hp}/${this.max}`);
   }
 

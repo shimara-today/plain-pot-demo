@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../audio.ts';
 import { C, box } from '../theme.ts';
 
 export interface TileOpts {
@@ -47,9 +48,15 @@ export class Tile extends Phaser.GameObjects.Container {
       })
       .on(E.GAMEOBJECT_POINTER_UP, () => {
         this.setScale(1);
-        if (down) this.onTap!();
+        if (down) this.press();
         down = false;
       });
+  }
+
+  /** 押した音を鳴らして、決めた動作をする */
+  press(): void {
+    audio.play('sfx_tap', 0.5);
+    this.onTap?.();
   }
 
   setFocus(on: boolean): void {

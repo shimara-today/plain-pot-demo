@@ -13,6 +13,9 @@ export class Titles extends BaseScene {
     super('Titles');
   }
 
+  /** 開く前の曲を続ける */
+  protected override music(): undefined {}
+
   protected override back(): void {
     this.scene.start('Settings');
   }

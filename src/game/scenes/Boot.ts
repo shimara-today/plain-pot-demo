@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { ASSETS } from '../../assets/manifest.ts';
+import { ASSETS, SOUNDS } from '../../assets/manifest.ts';
+import { audio } from '../audio.ts';
 import { FONT } from '../theme.ts';
 
 export class Boot extends Phaser.Scene {
@@ -14,9 +15,11 @@ export class Boot extends Phaser.Scene {
       this.load.font(`${FONT.body} ${part}`, `fonts/zen_kaku_gothic_new_${part}.woff2`, 'woff2', { weight: '700' });
     }
     for (const a of ASSETS) this.load.image(a.key, a.path);
+    for (const a of SOUNDS) this.load.audio(a.key, a.path);
   }
 
   create(): void {
+    audio.start(this.game);
     this.scene.start('Title');
   }
 }

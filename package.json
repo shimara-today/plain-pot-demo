@@ -18,6 +18,7 @@
     "texts": "node tools/texts.ts && node tools/fonts.ts",
     "prepare": "node tools/texts.ts",
     "e2e": "node tools/e2e.ts",
+    "sounds": "node tools/sounds.ts",
     "verify": "node tools/verify.ts"
   },
   "dependencies": {

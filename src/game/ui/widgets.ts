@@ -30,6 +30,8 @@ export function button(scene: Phaser.Scene, o: TileOpts & { text: string; primar
 export class HpBar extends Phaser.GameObjects.Container {
   private readonly fill: Phaser.GameObjects.Rectangle;
   private readonly red: Phaser.GameObjects.Rectangle;
+  /** 減った分。少し残ってから縮む */
+  private readonly lost: Phaser.GameObjects.Rectangle;
   private readonly full: number;
   private readonly high: number;
 
@@ -40,16 +42,29 @@ export class HpBar extends Phaser.GameObjects.Container {
     const bar = (c: number) => scene.add.rectangle(0, 0, w, high, c).setOrigin(0, 0.5);
     this.red = bar(C.danger);
     this.fill = bar(color);
-    this.add([bar(C.line), this.red, this.fill]);
+    this.lost = bar(C.ink).setVisible(false);
+    this.add([bar(C.line), this.lost, this.red, this.fill]);
     this.set(hp, max);
     scene.add.existing(this);
   }
 
   /** left は、敵の番の後に残る体力。減る分は赤くする */
   set(hp: number, max: number, left = hp): void {
-    const part = (r: Phaser.GameObjects.Rectangle, n: number) => r.setSize(Math.max(0.01, (this.full * n) / max), this.high).setVisible(n > 0);
+    const size = (n: number) => Math.max(0.01, (this.full * n) / max);
+    const part = (r: Phaser.GameObjects.Rectangle, n: number) => r.setSize(size(n), this.high).setVisible(n > 0);
     part(this.red, hp);
     part(this.fill, Math.min(hp, left));
+  }
+
+  /** 演出の中で体力を変える。減った分が、少し遅れて縮む */
+  drop(hp: number, max: number): void {
+    const was = this.red.visible ? this.red.width : 0;
+    this.set(hp, max);
+    const now = hp > 0 ? this.red.width : 0;
+    if (was <= now) return;
+    this.scene.tweens.killTweensOf(this.lost);
+    this.lost.setSize(Math.max(was, this.lost.visible ? this.lost.width : 0), this.high).setVisible(true);
+    this.scene.tweens.add({ targets: this.lost, width: now, delay: 60, duration: 240, onUpdate: () => this.lost.setSize(this.lost.width, this.high), onComplete: () => this.lost.setVisible(false) });
   }
 }
 

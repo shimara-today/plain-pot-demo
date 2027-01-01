@@ -10,6 +10,9 @@ import { revivesLeft } from '../../core/battle.ts';
 import { isExtra, STEWS } from '../../core/data/extra.ts';
 import { usedSlots } from '../../core/progress.ts';
 import { MAT_IDS, MAT_PAIRS, TRAIT_IDS, type Gear, type MatId, type Run } from '../../core/types.ts';
+import type { BgmKey } from '../../assets/manifest.ts';
+import { audio } from '../audio.ts';
+import { Fx } from '../fx/Fx.ts';
 import { session } from '../session.ts';
 import { C, H, PAD, W, css, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
@@ -35,6 +38,8 @@ export abstract class BaseScene extends Phaser.Scene {
   private under = 0;
   /** 2回押しのボタンで、1回押された物 */
   private armed: string | null = null;
+  /** 操作を止めて見せている演出 */
+  private fx: Fx | null = null;
 
   /** 今の状態を描く。redraw() から呼ばれる */
   protected abstract draw(): void;
@@ -48,6 +53,10 @@ export abstract class BaseScene extends Phaser.Scene {
   protected mark(): string {
     return '';
   }
+  /** この画面の曲。null なら止め、undefined なら前の画面の曲を続ける */
+  protected music(): BgmKey | null | undefined {
+    return 'bgm_hunt';
+  }
   private setMark(value: string): void {
     this.game.canvas.dataset.screen = value;
   }
@@ -59,9 +68,15 @@ export abstract class BaseScene extends Phaser.Scene {
     this.focusId = null;
     this.overlay = null;
     this.armed = null;
+    this.fx = null;
+    const music = this.music();
+    if (music !== undefined) audio.music(music);
     this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (this.overlay && !(this.modal && e.key !== 'Escape')) {
+      if (this.fx) {
+        this.fx.skip();
+        e.preventDefault();
+      } else if (this.overlay && !(this.modal && e.key !== 'Escape')) {
         this.closeOverlay();
         e.preventDefault();
       } else if ((!this.overlay && this.onKey(e.key)) || this.navigate(e.key)) e.preventDefault();
@@ -72,6 +87,7 @@ export abstract class BaseScene extends Phaser.Scene {
   redraw(): void {
     // 演出中の物が残らないよう、動きも止めてから作り直す
     this.tweens.killAll();
+    this.tweens.timeScale = 1;
     // children.removeAll() は並びから外すだけで、見えない物が押せるまま残る
     for (const c of [...this.children.list]) c.destroy();
     this.cameras.main.setBackgroundColor(C.bg);
@@ -89,6 +105,18 @@ export abstract class BaseScene extends Phaser.Scene {
     this.setMark('busy');
     this.events.off(Phaser.Scenes.Events.UPDATE, this.ready, this);
     this.events.once(Phaser.Scenes.Events.UPDATE, this.ready, this);
+  }
+
+  /** 今の画面の上で演出を見せる。その間は操作を止め、押すかキーで早送りする。途中で画面が変わったら、終わらない */
+  protected async animate(play: (fx: Fx) => Promise<void>): Promise<void> {
+    const fx = new Fx(this);
+    this.fx = fx;
+    this.events.off(Phaser.Scenes.Events.UPDATE, this.ready, this);
+    this.setMark('busy');
+    // 下の物を押せないように、全体を覆う
+    this.add.zone(W / 2, H / 2, W, H).setDepth(100).setInteractive().on(Phaser.Input.Events.GAMEOBJECT_POINTER_DOWN, () => fx.skip());
+    await play(fx);
+    this.fx = null;
   }
 
   private ready(): void {
@@ -382,7 +410,7 @@ export abstract class BaseScene extends Phaser.Scene {
     const tiles = this.tiles();
     const now = tiles.find((x) => x.id === this.focusId);
     if (key === 'Enter' || key === ' ') {
-      if (now) now.onTap!();
+      if (now) now.press();
       else this.onEnter();
       return true;
     }

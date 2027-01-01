@@ -30,7 +30,7 @@ import {
 } from '../core/progress.ts';
 import { newRun } from '../core/run.ts';
 import type { Action, GameEvent, Mats, Run } from '../core/types.ts';
-import { createStore } from '../platform/save.ts';
+import { createStore, type Settings } from '../platform/save.ts';
 
 const store = createStore(() => window.localStorage);
 const newSeed = () => (Math.random() * 2 ** 31) | 0;
@@ -42,6 +42,8 @@ class Session {
   result: StewResult | null = null;
   /** 直近のコースのログ。次のコースを始めるまで残す */
   log: LogEntry[] = store.loadLog();
+  /** 音量と揺れ。端末で動きを減らす設定にしている人は、初めは揺らさない */
+  readonly settings: Settings = store.loadSettings(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   /** デバッグ画面を開いた時だけ、変えた値になる */
   private base: Tune = DEFAULT_TUNE;
 
@@ -214,6 +216,10 @@ class Session {
     this.progress.course = { ...emptyCourse(), custom: changedOnly(this.custom) };
     this.run = null;
     this.openCourse();
+  }
+
+  change(s: Partial<Settings>): void {
+    store.saveSettings(Object.assign(this.settings, s));
   }
 
   save(): void {

@@ -3,17 +3,19 @@ import { potMats, relicOf, type RelicResult } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import type { EnemyId } from '../../core/data/enemies.ts';
 import type { EventId } from '../../core/data/road.ts';
-import { recipeOf } from '../../core/data/gear.ts';
+import { recipeOf, type GearId } from '../../core/data/gear.ts';
 import { canAdd, choicesOf, enough, leftAll, leftOf, plansFor, type Choice, type Picked, type Plan } from '../../core/pick.ts';
 import { slotsOf, statsOf } from '../../core/style.ts';
-import { MAT_IDS, TRAIT_IDS, type Action, type Gear, type MatId, type Run, type TraitId } from '../../core/types.ts';
+import { MAT_IDS, TRAIT_IDS, type Action, type GameEvent, type Gear, type MatId, type Run, type TraitId } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
+import { Fx } from '../fx/Fx.ts';
+import { soundOf } from '../fx/sounds.ts';
 import { session } from '../session.ts';
 import { C, H, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { HpBar, arrow, brewAbout, brewBadge, button, effectLines, gearTitle, gearAbout, gearCard, joinItems, matArt, matName, panel, plusLine, relicAbout, relicKind, shortWords, styleBadge } from '../ui/widgets.ts';
+import { CARD_H, CARD_W, CARD_Y, HpBar, cardX, arrow, brewAbout, brewBadge, button, effectLines, gearTitle, gearAbout, gearCard, joinItems, matArt, matName, panel, plusLine, relicAbout, relicKind, shortWords, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 import { enemyName } from '../ui/words.ts';
@@ -539,7 +541,54 @@ export class Camp extends BaseScene {
     this.act(a);
   }
 
+  /** 素材が小釜に入り、できた装備が自分の枠に収まる */
+  private async showCook(fx: Fx, mats: readonly Picked[], k: GearId, slot: number): Promise<void> {
+    const [x, y] = [PAD + POT_W / 2, 520];
+    panel(this, x - POT_W / 2, 170, POT_W, 530);
+    const pot = art(this, x, y, 'icon_pot', 260);
+    mats.forEach((p, i) => {
+      const o = matArt(this, PAD + 105, 262 + i * 164, p.mat, 112, p.trait);
+      const delay = i * 60;
+      fx.move(o, { x, delay }, 220, 'Linear');
+      fx.move(o, { y: y - 60, scale: 0.4, angle: 200, delay, onComplete: () => o.destroy() }, 220, 'Back.easeIn');
+    });
+    await fx.wait(260);
+    fx.move(pot, { angle: { from: -4, to: 4 }, yoyo: true, repeat: 2 }, 40, 'Sine.easeInOut');
+    fx.steam(x, y - 90, 180, 7);
+    await fx.wait(220);
+    const o = art(this, x, y - 100, `gear_${k}`, 210).setDepth(20);
+    const scale = o.scale;
+    fx.burst(x, 360, [C.gold, C.ink], 10, { w: 90, h: 90, far: 260, fall: 180, ms: 420 });
+    fx.move(o, { y: 340, scale: { from: scale * 0.3, to: scale } }, 130, 'Back.easeOut');
+    await fx.wait(190);
+    fx.move(o, { x: cardX(slot), y: CARD_Y - 96, scale: scale / 2 }, 130, 'Quad.easeIn');
+    await fx.wait(140);
+  }
+
+  /** 描き直した画面の上に重ねる、軽い演出。操作は止めない */
+  private showLight(events: readonly GameEvent[], was: readonly Gear[]): void {
+    const fx = new Fx(this);
+    const at = (id: number) => cardX(this.run.gear.findIndex((g) => g.id === id));
+    for (const e of events) {
+      if (e.type === 'repaired' || e.type === 'mixed') {
+        const strong = e.type === 'mixed' || !!e.great;
+        const x = at(e.gearId);
+        fx.flash(x, CARD_Y, CARD_W, CARD_H, C.ink, strong ? 300 : 180);
+        fx.burst(x, CARD_Y + 124, [C.gold, C.ink], strong ? 16 : 8, { bit: strong ? 30 : 22, far: strong ? 240 : 170, fall: 120, ms: strong ? 520 : 360 });
+        const up = this.run.gear.find((g) => g.id === e.gearId)!.d - (was.find((g) => g.id === e.gearId)?.d ?? 0);
+        if (up > 0) fx.pop(x, CARD_Y + 60, `+${up}`, C.gold, SIZE.head);
+      } else if (e.type === 'reforged' || e.type === 'crafted') fx.flash(at(e.gearId), CARD_Y, CARD_W, CARD_H, C.ink, 260);
+      else if (e.type === 'drunk') fx.steam(1160, 84, 90, 7, C.change);
+      else if (e.type === 'stuffed') {
+        const from = was.findIndex((g) => this.run.gear.every((x) => x.id !== g.id));
+        const o = art(this, cardX(Math.max(0, from)), CARD_Y - 96, `gear_${e.k}`, 104).setDepth(20);
+        fx.move(o, { x: at(e.jarId), scale: o.scale * 0.4, onComplete: () => o.destroy() }, 260, 'Quad.easeIn');
+      }
+    }
+  }
+
   private act(a: Action): void {
+    const was = structuredClone(this.run.gear);
     const events = session.act(a) ?? [];
     const gearName = (id: number) => t(`gear.${this.run.gear.find((g) => g.id === id)!.k}`);
     this.note = '';
@@ -553,7 +602,16 @@ export class Camp extends BaseScene {
       else if (e.type === 'stuffed') this.note = tr('doneStuff', { name: t(`gear.${e.k}`) });
     }
     this.disarm();
-    this.redraw();
+    const finish = () => {
+      this.redraw();
+      this.showLight(events, was);
+    };
+    const fx = new Fx(this);
+    for (const e of events) fx.sound(soundOf(e));
+    const made = events.find((e) => e.type === 'reforged' || e.type === 'crafted');
+    if (!made) return finish();
+    const mats: Picked[] = a.type === 'craft' ? [{ mat: a.a, trait: a.traitA }, { mat: a.b, trait: a.traitB }] : a.type === 'reforge' ? [{ mat: a.mat, trait: a.traits?.[0] }] : [];
+    void this.animate((f) => this.showCook(f, mats, made.k, this.run.gear.findIndex((g) => g.id === made.gearId))).then(finish);
   }
 
   private leave(): void {

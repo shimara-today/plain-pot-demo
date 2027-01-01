@@ -19,6 +19,16 @@ const PROGRESS_KEY = 'plain-pot/progress';
 const RUN_KEY = 'plain-pot/run';
 const TUNE_KEY = 'plain-pot/debug-tune';
 const CUSTOM_KEY = 'plain-pot/custom-tune';
+const SETTINGS_KEY = 'plain-pot/settings';
+
+/** 音量の段。0は鳴らさない */
+export const VOLUME_MAX = 5;
+export interface Settings {
+  sfx: number;
+  bgm: number;
+  /** 画面全体を揺らす */
+  shake: boolean;
+}
 
 export type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -37,6 +47,9 @@ export interface SaveStore {
   /** カスタムゲームの画面で変えた数値。なければ null */
   loadCustom(): Tune | null;
   saveCustom(t: Tune | null): void;
+  /** shake は、まだ選んでいない時の値 */
+  loadSettings(shake: boolean): Settings;
+  saveSettings(s: Settings): void;
   /** 書き込みに失敗していないか */
   readonly ok: boolean;
 }
@@ -164,6 +177,17 @@ export function readLog(text: string | null): LogEntry[] {
   }
 }
 
+export function readSettings(text: string | null, shake = true): Settings {
+  const volume = (v: unknown): number => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= VOLUME_MAX ? (v as number) : 3);
+  let o: Partial<Record<keyof Settings, unknown>> = {};
+  try {
+    o = JSON.parse(text ?? 'null') ?? {};
+  } catch {
+    // 読めなければ、初期値にする
+  }
+  return { sfx: volume(o.sfx), bgm: volume(o.bgm), shake: typeof o.shake === 'boolean' ? o.shake : shake };
+}
+
 /** 保存できない環境では、閉じるまでの間だけ覚えておく */
 export function createStore(getStorage: () => KeyValue): SaveStore {
   const memory = new Map<string, string>();
@@ -203,6 +227,8 @@ export function createStore(getStorage: () => KeyValue): SaveStore {
     saveTune: (t) => writeKey(TUNE_KEY, t),
     loadCustom: () => readKey(CUSTOM_KEY),
     saveCustom: (t) => writeKey(CUSTOM_KEY, t),
+    loadSettings: (shake) => readSettings(get(SETTINGS_KEY), shake),
+    saveSettings: (s) => set(SETTINGS_KEY, JSON.stringify(s)),
     get ok() {
       return ok;
     },

@@ -285,10 +285,13 @@ export function endBattle(run: Run, won: boolean): void {
   else lose(run, []);
 }
 
+/** 煮会の最後の戦か */
+export const lastFight = (run: Run): boolean => run.fight >= run.path.length;
+
 function win(run: Run, b: Battle, out: GameEvent[]): void {
   const hero = run.heroes[0]!;
   // 最後の戦いに勝ったら、小釜を挟まずに大釜へ
-  const boss = run.fight >= run.path.length;
+  const boss = lastFight(run);
   run.loot = b.enemies.flatMap((e) => ENEMIES[e.k].drops);
   for (let i = countOf(run.relics, 'mix2'); i > 0; i--) run.loot.push(pick(run, MAT_IDS));
   for (const k of run.loot) run.mats[k]++;

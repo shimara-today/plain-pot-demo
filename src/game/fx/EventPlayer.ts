@@ -1,9 +1,17 @@
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import type { GameEvent } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
-import { C, H, W, css, label, SIZE } from '../theme.ts';
+import type { GearId } from '../../core/data/gear.ts';
+import { audio } from '../audio.ts';
+import { C, H, W, SIZE } from '../theme.ts';
 import type { EnemyView } from '../ui/EnemyView.ts';
 import type { Tile } from '../ui/Tile.ts';
+import { CARD_H, CARD_W } from '../ui/widgets.ts';
+import { Fx } from './Fx.ts';
+import { soundOf } from './sounds.ts';
+
+/** これ以上のダメージは、数字を大きく出す */
+const BIG = 15;
 
 /** 演出が触ってよい、画面の部品 */
 export interface Stage {
@@ -19,70 +27,55 @@ export interface Stage {
 }
 
 /** 起きたことを順に見せる。タップで残りを早送りする */
-export class EventPlayer {
-  private fast = false;
-  private readonly scene: Phaser.Scene;
+export class EventPlayer extends Fx {
   private readonly stage: Stage;
+  /** 直前に使った装備。攻撃の音は、最初に当たった時だけ鳴らす */
+  private used: GearId = 'fist';
+  private struck = false;
 
   constructor(scene: Phaser.Scene, stage: Stage) {
-    this.scene = scene;
+    super(scene);
     this.stage = stage;
   }
 
-  skip(): void {
-    this.fast = true;
-  }
-
   async play(events: readonly GameEvent[]): Promise<void> {
-    for (const e of events) {
-      if (!this.scene.scene.isActive()) return;
-      await this.one(e);
-    }
+    for (const e of events) await this.one(e);
   }
 
-  private wait(ms: number): Promise<void> {
-    return new Promise((done) => {
-      let left = ms;
-      const step = (_time: number, delta: number) => {
-        left -= this.fast ? delta * 8 : delta;
-        if (left <= 0) end();
-      };
-      const end = () => {
-        this.scene.events.off(Phaser.Scenes.Events.UPDATE, step);
-        this.scene.events.off(Phaser.Scenes.Events.SHUTDOWN, end);
-        done();
-      };
-      this.scene.events.on(Phaser.Scenes.Events.UPDATE, step);
-      this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, end);
-    });
-  }
-
-  private pop(x: number, y: number, text: string, color: number, size: number = SIZE.top): void {
-    const o = label(this.scene, x, y, text, { display: true, size, color, ox: 0.5 }).setDepth(10).setStroke(css(C.deep), 14);
-    this.scene.tweens.add({ targets: o, y: y - 90, alpha: { from: 1, to: 0 }, duration: 700, ease: 'Quad.easeIn', onComplete: () => o.destroy() });
-  }
-
-  private shake(target: object, by = 18): void {
-    this.scene.tweens.add({ targets: target, x: `+=${by}`, duration: 50, yoyo: true, repeat: 2 });
+  /** 倒れた敵が縮んで、かけらになる */
+  private down(v: EnemyView): void {
+    this.sound('sfx_down');
+    this.move(v.body, { scale: 0, alpha: 0 }, 200, 'Back.easeIn');
+    this.move(v.tile, { alpha: 0.3 }, 260);
+    this.burst(v.tile.x, v.tile.y - 62, [C.ink, C.dim, C.hot], 8, { w: 120, h: 120, fall: 180, ms: 420 });
   }
 
   private async one(e: GameEvent): Promise<void> {
-    const { stage, scene } = this;
+    const { stage } = this;
+    const again = e.type === 'hit' && this.struck;
+    // 動きの後に鳴らす物は、それぞれの所で鳴らす
+    if (e.type !== 'enemyAttack' && e.type !== 'gearBroke' && !again) this.sound(soundOf(e, this.used));
     switch (e.type) {
       case 'useGear': {
         const card = stage.card(e.gearId);
-        if (card) scene.tweens.add({ targets: card, y: '-=50', duration: 90, yoyo: true });
+        this.used = e.k;
+        this.struck = false;
+        if (card) this.move(card.setDepth(5), { y: '-=90', yoyo: true, hold: 60 }, 120, 'Quad.easeIn');
         if (e.weak) stage.setWeak(0);
-        return this.wait(130);
+        return this.wait(120);
       }
       case 'hit': {
         const v = stage.enemy(e.enemyId);
+        this.struck = true;
+        // 当たった瞬間に、少しだけ止める
+        if (e.dmg) this.flash(v.tile.x, v.tile.y - 62, 170, 170, C.ink, 120);
+        await this.wait(again ? 20 : 60);
         v.setHp(e.hp);
         v.setGuard(e.guard);
-        this.shake(v.body);
-        this.pop(v.tile.x, v.tile.y - 40, e.dmg ? `${e.dmg}` : t('blocked'), e.dmg ? C.ink : C.block);
-        if (!e.hp) scene.tweens.add({ targets: v.tile, alpha: 0.3, duration: 200 });
-        return this.wait(230);
+        this.wobble(v.body, Math.min(34, 12 + e.dmg));
+        this.pop(v.tile.x, v.tile.y - 40, e.dmg ? `${e.dmg}` : t('blocked'), e.dmg ? C.ink : C.block, e.dmg >= BIG ? SIZE.logo : SIZE.top);
+        if (!e.hp) this.down(v);
+        return this.wait(again ? 150 : 260);
       }
       case 'block':
         stage.setBlock(e.block);
@@ -95,12 +88,20 @@ export class EventPlayer {
         return this.wait(200);
       case 'gearBroke': {
         const card = stage.card(e.gearId);
-        if (card) {
-          this.pop(card.x, card.y - 60, t('broken'), C.hot, SIZE.lead);
-          this.shake(card);
-          scene.tweens.add({ targets: card, alpha: 0.45, duration: 200 });
+        if (!card) {
+          this.sound(soundOf(e));
+          return this.wait(300);
         }
-        return this.wait(350);
+        // 一瞬止めて光らせてから、割る。一番強い演出
+        this.flash(card.x, card.y, CARD_W, CARD_H, C.ink, 260);
+        this.move(card.setDepth(5), { scale: 1.08 }, 80);
+        await this.wait(100);
+        this.sound(soundOf(e));
+        this.quake(0.9, 220);
+        this.burst(card.x, card.y, [C.gold, C.ink, C.panel2, C.danger], 16, { w: CARD_W, h: CARD_H * 0.6, bit: 44, far: 260, fall: 300, ms: 620 });
+        this.move(card, { scale: 0.94, alpha: 0.35, angle: 4 }, 90);
+        this.pop(card.x, card.y - 120, t('broken'), C.hot, SIZE.head);
+        return this.wait(500);
       }
       case 'usedUp': {
         const card = stage.card(e.jarId);
@@ -109,13 +110,14 @@ export class EventPlayer {
       }
       case 'enemyAttack': {
         const v = stage.enemy(e.enemyId);
-        scene.tweens.add({ targets: v.tile, y: '+=60', duration: 90, yoyo: true });
+        this.move(v.tile.setDepth(5), { y: '+=70', yoyo: true, hold: 40 }, 110, 'Quad.easeIn');
         await this.wait(110);
+        this.sound(soundOf(e));
         stage.setHp(e.hp);
         stage.setBlock(e.block);
         if (e.dmg) {
           this.pop(stage.hero.x, stage.hero.y - 30, `-${e.dmg}`, C.hot);
-          scene.cameras.main.shake(120, Math.min(0.012, 0.002 + e.dmg * 0.0007));
+          this.quake(0.17 + e.dmg * 0.06);
         } else this.pop(stage.hero.x, stage.hero.y - 30, t('blocked'), C.block, SIZE.lead);
         return this.wait(260);
       }
@@ -144,9 +146,9 @@ export class EventPlayer {
       case 'thorns': {
         const v = stage.enemy(e.enemyId);
         v.setHp(e.hp);
-        this.shake(v.body);
+        this.wobble(v.body);
         this.pop(v.tile.x + 120, v.tile.y + 20, `${e.dmg}`, C.ok, SIZE.head);
-        if (!e.hp) scene.tweens.add({ targets: v.tile, alpha: 0.3, duration: 200 });
+        if (!e.hp) this.down(v);
         return this.wait(220);
       }
       case 'threaten': {
@@ -159,13 +161,14 @@ export class EventPlayer {
         const card = stage.card(e.gearId);
         if (card) {
           this.pop(card.x, card.y - 120, t('bitten'), C.hot, SIZE.lead);
-          this.shake(card);
+          this.wobble(card);
         }
         return this.wait(320);
       }
       case 'enrage': {
         const v = stage.enemy(e.enemyId);
-        this.shake(v.tile, 30);
+        this.wobble(v.tile, 30);
+        this.quake(0.5, 300);
         this.pop(v.tile.x, v.tile.y - 100, t('enrage'), C.hot, SIZE.head);
         return this.wait(550);
       }
@@ -174,10 +177,13 @@ export class EventPlayer {
         this.pop(stage.hero.x + 200, stage.hero.y - 40, t('revive'), C.ok, SIZE.lead);
         return this.wait(500);
       case 'win':
+        // 最後の戦の曲を止めて、勝った音を聞かせる
+        if (e.boss) audio.music(null);
         stage.setHp(e.hp);
         this.pop(W / 2, H / 2 - 120, t('won'), C.ok, SIZE.logo);
         return this.wait(650);
       case 'lose':
+        audio.music(null);
         this.pop(W / 2, H / 2 - 120, t('lost'), C.hot, SIZE.logo);
         return this.wait(900);
       case 'battleStart':

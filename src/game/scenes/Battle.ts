@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { alive, incoming, intent, jarPicks, planOf } from '../../core/battle.ts';
+import { alive, incoming, intent, jarPicks, lastFight, planOf } from '../../core/battle.ts';
 import { isExtra } from '../../core/data/extra.ts';
+import type { BgmKey } from '../../assets/manifest.ts';
 import { statsOf } from '../../core/style.ts';
 import type { Gear, Run } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
@@ -42,6 +43,10 @@ export class Battle extends BaseScene {
     this.player = null;
     this.input.on(Phaser.Input.Events.POINTER_DOWN, () => this.player?.skip());
     super.create();
+  }
+
+  protected override music(): BgmKey {
+    return lastFight(session.run!) ? 'bgm_boss' : 'bgm_hunt';
   }
 
   /** 使える装備を先に、壊れた装備を右端に並べる */
@@ -100,7 +105,7 @@ export class Battle extends BaseScene {
       gain: { x: PAD + 1000, y },
       setHp: (hp: number) => {
         hpText.setText(t('hpOf', { hp, max: hero.max }));
-        bar.set(hp, hero.max);
+        bar.drop(hp, hero.max);
       },
       setBlock: (n: number) => block.show(n),
       setThorns: (n: number) => thorns.show(n),
@@ -286,7 +291,7 @@ export class Battle extends BaseScene {
     }
     if (/^[0-6]$/.test(key)) {
       const g = key === '0' ? { id: 0, d: 1 } : this.order()[Number(key) - 1];
-      if (g && g.d > 0) this.choose(g.id);
+      if (g && g.d > 0) this.cards.get(g.id)?.press();
       return true;
     }
     const foes = alive(this.run.battle!);

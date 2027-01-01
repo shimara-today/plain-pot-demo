@@ -1,10 +1,11 @@
 import { fineCount, potMats, relicOf } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
-import { wasteBonus } from '../../core/progress.ts';
+import { wasteBonus, type StewResult } from '../../core/progress.ts';
 import { MAT_IDS, type MatId, type Mats, type Run } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
+import type { Fx } from '../fx/Fx.ts';
 import { session } from '../session.ts';
-import { C, W, label, SIZE } from '../theme.ts';
+import { C, H, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { button, panel, joinItems, relicAbout, relicKind, stewName } from '../ui/widgets.ts';
@@ -77,8 +78,44 @@ export class Pot extends BaseScene {
     this.redraw();
   }
 
+  /** 大釜では曲を止めて、煮込む音を聞かせる */
+  protected override music(): null {
+    return null;
+  }
+
+  /** 素材が大釜に入り、煮物が出る。煮物が出る時刻は、音の鐘（0.85秒）に合わせる */
+  private async showBrew(fx: Fx, mats: Mats, { relic, firstSeen }: StewResult): Promise<void> {
+    const [x, y] = [W / 2, 700];
+    this.add.rectangle(W / 2, H / 2, W, H, C.bg);
+    const pot = art(this, x, y, 'icon_pot', 420);
+    fx.sound('sfx_brew', relic ? 0.6 : 1);
+    if (relic) fx.sound('sfx_relic');
+    // 多い時は、種類ごとに6つまで見せる
+    const all = MAT_IDS.flatMap((k, i) => Array.from({ length: Math.min(6, mats[k]) }, (_, n) => ({ k, x: x + (i - 1) * 520 + (n - 2.5) * 46 })));
+    all.forEach((m, i) => {
+      const delay = (i / all.length) * 220;
+      const o = art(this, m.x, 300 + (i % 2) * 50, `mat_${m.k}`, 110);
+      fx.move(o, { x, delay }, 260, 'Linear');
+      fx.move(o, { y: y - 60, scale: o.scale * 0.4, angle: 200, delay, onComplete: () => o.destroy() }, 260, 'Back.easeIn');
+    });
+    await fx.wait(all.length ? 320 : 60);
+    fx.move(pot, { angle: { from: -3, to: 3 }, yoyo: true, repeat: -1 }, 60, 'Sine.easeInOut');
+    fx.move(pot, { scale: pot.scale * 1.12 }, 480, 'Quad.easeIn');
+    fx.steam(x, y - 170, 300, 12);
+    await fx.wait(all.length ? 530 : 400);
+    if (!relic) return;
+    // ★が多いほど、初めての煮物ならさらに、派手にする
+    const power = relic.rank + (firstSeen ? 1 : 0);
+    fx.quake(0.25 * power, 160);
+    fx.burst(x, 320, [C.gold, C.ink, C.hot], 8 + power * 6, { w: 200, h: 200, bit: 30, far: 300 + power * 70, fall: 240, ms: 600 });
+    const o = art(this, x, 320, `relic_${relic.id}`, 380).setDepth(20);
+    fx.move(o, { y: { from: y - 120, to: 320 }, scale: { from: o.scale * 0.2, to: o.scale } }, 220, 'Back.easeOut');
+    await fx.wait(firstSeen ? 500 : 350);
+  }
+
   private brew(): void {
-    session.finish(this.chosen);
-    this.scene.start('Result');
+    const { chosen } = this;
+    session.finish(chosen);
+    void this.animate((fx) => this.showBrew(fx, chosen, session.result!)).then(() => this.scene.start('Result'));
   }
 }

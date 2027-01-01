@@ -4,6 +4,8 @@ import { EVENTS, type EventOption, type Road as RoadChoice } from '../../core/da
 import { slotsOf } from '../../core/style.ts';
 import type { Run } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
+import { audio } from '../audio.ts';
+import { soundOf } from '../fx/sounds.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
@@ -150,7 +152,10 @@ export class Road extends BaseScene {
   }
 
   private pickOption(option: EventOption): void {
-    session.act({ type: 'chooseEvent', option, gearId: this.chosen || undefined });
+    for (const e of session.act({ type: 'chooseEvent', option, gearId: this.chosen || undefined }) ?? []) {
+      const key = soundOf(e);
+      if (key) audio.play(key);
+    }
     this.scene.start(sceneFor(this.run));
   }
 }

@@ -23,6 +23,9 @@ export class Relics extends BaseScene {
     this.from = data.from ?? 'Title';
   }
 
+  /** 開く前の曲を続ける */
+  protected override music(): undefined {}
+
   protected override back(): void {
     this.scene.start(this.from);
   }
