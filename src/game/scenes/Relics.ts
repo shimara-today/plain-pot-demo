@@ -53,7 +53,8 @@ export class Relics extends BaseScene {
           y: 330 + h / 2 + row * (h + 14),
           w,
           h,
-          color: have ? C.panel2 : C.deep,
+          // 付けている物だけを明るくする
+          color: on ? C.panel2 : have ? C.panel : C.deep,
           ring: on ? C.ink : undefined,
           onTap: free ? () => this.toggle(id) : null,
         });
@@ -73,8 +74,8 @@ export class Relics extends BaseScene {
         ]);
         if (count > 1) tile.add(label(this, w / 2 - 12, -50, t('times', { n: count }), { ox: 1, color: C.ok }).setStroke(css(C.deep), 10));
         // 図鑑だけに残っている物は、暗い地に本の印を付ける
-        if (!have) tile.add(this.codexMark(w / 2 - 56, 0).setScale(0.75));
-        else if (!free && !on) tile.setAlpha(0.4);
+        if (!have) tile.add(this.codexMark(w / 2 - 116, -74).setScale(0.75)).setAlpha(0.45);
+        else if (!free && !on) tile.setAlpha(0.6);
       }),
     );
   }
@@ -86,7 +87,7 @@ export class Relics extends BaseScene {
     const on = !!activeStyle(course);
     const free = session.canToggleStyle;
     const w = W - 2 * PAD;
-    const tile = new Tile(this, { id: 'style', x: W / 2, y: 240, w, h: 140, color: style ? C.panel2 : C.deep, ring: on ? C.ink : undefined, onTap: free ? () => this.swapStyle() : null });
+    const tile = new Tile(this, { id: 'style', x: W / 2, y: 240, w, h: 140, color: on ? C.panel2 : style ? C.panel : C.deep, ring: on ? C.ink : undefined, onTap: free ? () => this.swapStyle() : null });
     if (!style) {
       tile.add(label(this, 0, 0, t('stylesNone'), { ox: 0.5, color: C.dim }));
       return;
@@ -97,7 +98,7 @@ export class Relics extends BaseScene {
       rich(this, -w / 2 + 160, 32, styleAbout(style, session.tune).replaceAll('\n', ''), { color: C.mut, tips: false }),
       label(this, w / 2 - 30, -32, t('style'), { ox: 1, color: C.gold }),
     ]);
-    if (!free && !on) tile.setAlpha(0.4);
+    if (!free && !on) tile.setAlpha(0.6);
   }
 
   private swapStyle(): void {

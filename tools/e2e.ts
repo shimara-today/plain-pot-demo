@@ -379,7 +379,7 @@ async function wholeCourse(name: string, options: BrowserContextOptions): Promis
   await g.tap(1560, 930);
   await g.until('Relics:');
   const [series, rank] = [p.codex[0]!.slice(0, -1), Number(p.codex[0]!.slice(-1))];
-  const at = [262 + ['fang', 'hide', 'core', 'mix'].indexOf(series) * 465 + 167, 446 + (rank - 1) * 246] as const;
+  const at = [262 + ['fang', 'hide', 'core', 'mix'].indexOf(series) * 465 + 106, 372 + (rank - 1) * 246] as const;
   await (options.hasTouch ? g.tap(...at) : g.hover(...at));
   await g.page.waitForTimeout(200);
   await g.shot('codex');
@@ -908,6 +908,7 @@ async function records(name: string, options: BrowserContextOptions): Promise<st
   p.records = Array.from({ length: 5 }, (_, i) => ({ ...structuredClone(record), style: (['guard', 'fist', 'blood', 'smith', 'last'] as const)[i]! }));
   p.titles = ['bare', 'keeper', 'deep'];
   p.toldExtra = true;
+  p.codex.push('core2', 'fang3', 'mix2');
   check(bonusHp === 0, '元のコースは増えていない');
   p.course = { ...emptyCourse(), style: 'staff', offer: ['staff'] };
   const g = await openGame(name, options, false, '', { progress: p });
@@ -930,8 +931,9 @@ async function records(name: string, options: BrowserContextOptions): Promise<st
   await g.until('Relics:guard+fang1+hide1+mix3', true);
   await g.press('style');
   await g.until('Relics:fang1+hide1+mix3', true);
+  await g.press('hide1');
   await g.shot('off');
-  await g.press('style', 'back');
+  await g.press('hide1', 'style', 'back');
   await g.until('Carry:', true);
   await g.press('go');
   await g.until('Road:');
