@@ -84,7 +84,7 @@ describe('壺', () => {
 });
 
 describe('煮汁', () => {
-  test('次の戦の間だけ効く。1戦に1杯まで', () => {
+  test('次の戦の間だけ続く。1戦に1杯まで', () => {
     const r = camp({ fang: 2, hide: 1, core: 1 }, [], PLAIN, 4);
     r.path = [[], ['dragon'], ['dragon']];
     r.fight = 1;
@@ -130,7 +130,7 @@ describe('煮物の枠と落とし物', () => {
     return p;
   };
 
-  test('強敵が落とした煮物は、枠が空いていればすぐ効く', () => {
+  test('強敵が落とした煮物は、枠が空いていればすぐ付く', () => {
     const p = course(3);
     for (const id of ['fang1', 'fang2', 'fang3'] as const) gainRelic(p, id);
     const r = newRun(1, p.course.equipped, { ...PLAIN, extra: { ...PLAIN.extra, relicDrop: 100, jarDrop: 100 } }, 4);
@@ -144,7 +144,7 @@ describe('煮物の枠と落とし物', () => {
     expect(r.heroes[0]!.max).toBe(50);
   });
 
-  test('付け替えると途中の煮会に効く。外すと、体力は上限まで下がる', () => {
+  test('付け替えると途中の煮会に反映する。外すと、体力は上限まで下がる', () => {
     const p = course(3);
     gainRelic(p, 'hide1');
     const r = newRun(1, ['hide1'], PLAIN, 4);

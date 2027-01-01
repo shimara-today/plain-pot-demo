@@ -178,14 +178,14 @@ export function readLog(text: string | null): LogEntry[] {
 }
 
 export function readSettings(text: string | null, shake = true): Settings {
-  const volume = (v: unknown): number => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= VOLUME_MAX ? (v as number) : 3);
+  const volume = (v: unknown, fallback: number): number => (Number.isInteger(v) && (v as number) >= 0 && (v as number) <= VOLUME_MAX ? (v as number) : fallback);
   let o: Partial<Record<keyof Settings, unknown>> = {};
   try {
     o = JSON.parse(text ?? 'null') ?? {};
   } catch {
     // 読めなければ、初期値にする
   }
-  return { sfx: volume(o.sfx), bgm: volume(o.bgm), shake: typeof o.shake === 'boolean' ? o.shake : shake };
+  return { sfx: volume(o.sfx, 2), bgm: volume(o.bgm, 3), shake: typeof o.shake === 'boolean' ? o.shake : shake };
 }
 
 /** 保存できない環境では、閉じるまでの間だけ覚えておく */

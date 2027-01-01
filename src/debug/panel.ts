@@ -270,7 +270,7 @@ export function mountDebug(game: Phaser.Game): void {
         const [name, text] = [t(`relic.${id}`), plain(relicAbout(id, Math.max(1, countOf(run.relics, id))))];
         const full = usedSlots(session.course) >= relicSlots(run.stew);
         const check = el('input', { type: 'checkbox', name: id, checked: on, disabled: !on && full, onchange: setRelic(id, !on) });
-        // 重ねた数。効くのは無限煮会だけ
+        // 重ねた数。使われるのは無限煮会だけ
         const times = on
           ? number(`count_${id}`, countOf(run.relics, id), (n) => change(() => {
               const count = Math.min(9, Math.max(1, Math.round(n)));
@@ -281,7 +281,7 @@ export function mountDebug(game: Phaser.Game): void {
           : '';
         return el('div', {}, el('label', {}, check, ` ${name} `, el('small', { textContent: text })), times);
       }),
-      el('small', { textContent: '煮会の最初に効く物（最大体力、最初の素材や装備）は、次の煮会から' }),
+      el('small', { textContent: '煮会の最初に働く物（最大体力、最初の素材や装備）は、次の煮会から' }),
     ];
   }
 
@@ -291,7 +291,7 @@ export function mountDebug(game: Phaser.Game): void {
     panel.replaceChildren(
       el('button', { className: 'close', textContent: '閉じる', onclick: () => { panel.hidden = true; message = armed = ''; } }),
       ...startSection(),
-      el('small', { textContent: '数値の多くはすぐ効く。最大体力、戦の数、枠は次の煮会から、敵の体力は次の戦から' }),
+      el('small', { textContent: '数値の多くはすぐ反映する。最大体力、戦の数、枠は次の煮会から、敵の体力は次の戦から' }),
       ...tuneSection(),
       el('h2', { textContent: '記録' }),
       sure('記録をすべて消す', () => {

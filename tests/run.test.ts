@@ -59,7 +59,7 @@ test('周ごとに敵の体力と攻撃が上がる', () => {
   expect(foe(3)).toEqual([72, { t: 'attack', v: 9 }]);
 });
 
-test('装備の数値を途中で変えると、すぐに効く。元の表は変わらない', () => {
+test('装備の数値を途中で変えると、すぐに反映する。元の表は変わらない', () => {
   const r = newRun(1, [], PLAIN);
   startBattle(r, ['dragon']);
   r.tune.gear.sword.atk = 20;

@@ -23,7 +23,7 @@ const camp = (mats: Partial<Mats>, relics: RelicId[] = [], t = tune(), stew = 4)
 const fight = (foes: [EnemyId, number][], relics: RelicId[] = [], t = tune(), stew = 4): Run => battle(foes, relics, t, stew);
 
 describe('段（Lv）', () => {
-  test('煮会3までは効かない。無限煮会は1段ごとに20%増える', () => {
+  test('煮会3までは増えない。無限煮会は1段ごとに20%増える', () => {
     const atk = (stew: number, lv: number) => statsOf(PLAIN, null, stew, gear('sword', lv)).atk;
     expect([atk(3, 3), atk(4, 0), atk(4, 1), atk(4, 2), atk(9, 5)]).toEqual([6, 6, 7, 8, 12]);
   });

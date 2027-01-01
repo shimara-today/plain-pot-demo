@@ -245,7 +245,7 @@ function enemyPhase(run: Run, b: Battle, used: Gear | null, out: GameEvent[]): v
   }
   // トゲで全滅することがある
   if (!alive(b).length) return win(run, b, out);
-  // 煮汁は、次のターンの始めにも効く
+  // 煮汁は、次のターンの始めにも働く
   hero.block = run.brew?.block ?? 0;
   if (run.brew?.heal) heal(run, run.brew.heal, out);
   b.turn++;

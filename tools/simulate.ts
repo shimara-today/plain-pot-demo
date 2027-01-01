@@ -79,7 +79,7 @@ function battleMoves(r: Run, p: Policy): Action[] {
       for (const inside of uses) out.push({ type: 'useGear', gearId: g.id, targetId: targets[0]!.id, inside });
       continue;
     }
-    // Lv と補正は無限煮会でだけ効くので、それより前は同じ装備とみなす
+    // Lv と補正は無限煮会でだけ使われるので、それより前は同じ装備とみなす
     const key = g ? `${g.k}${g.d}${isExtra(r.stew) ? `${g.lv}${JSON.stringify(g.plus)}` : ''}` : 'fist';
     if ((g && (g.d <= 0 || !value(r, p, g))) || seen.has(key)) continue;
     seen.add(key);
@@ -95,7 +95,7 @@ function score(r: Run, p: Policy): number {
   const fighting = r.phase === 'battle';
   const foes = fighting ? alive(r.battle!).reduce((s, e) => s + e.hp + 6, 0) : 0;
   const gear = r.gear.reduce((s, g) => s + worth(r, p, g), 0);
-  // トゲは戦の間ずっと効くので、読み切れない先の分を足す
+  // トゲは戦の間ずっと続くので、読み切れない先の分を足す
   return hero.hp * 1.5 - foes * 1.5 + gear * 0.6 + (fighting ? hero.thorns * 2 : 0);
 }
 

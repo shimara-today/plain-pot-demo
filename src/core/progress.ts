@@ -239,7 +239,7 @@ export function carried(c: Course, tune: Tune, ids: readonly number[]): Gear[] {
   return c.chest.filter((g) => ids.includes(g.id)).slice(0, carryCount(c, tune));
 }
 
-/** 次の煮会を始める時に、前の煮会から持ってくる物。ids は、引き継ぎで選んだ装備の番号。無限煮会へは全部持っていく。称号はカスタムゲームでは効かない */
+/** 次の煮会を始める時に、前の煮会から持ってくる物。ids は、引き継ぎで選んだ装備の番号。無限煮会へは全部持っていく。称号はカスタムゲームでは使わない */
 export const startOf = (c: Course, tune: Tune, ids: readonly number[] = [], title: TitleId | null = null): Start => ({
   style: activeStyle(c),
   starter: c.style,
@@ -271,7 +271,7 @@ export function toggleStyle(c: Course, tune: Tune, gear: number, stew = stewNo(c
   return true;
 }
 
-/** 無限煮会の小釜と行き先の画面では、付け替えた煮物がすぐ効く */
+/** 無限煮会の小釜と行き先の画面では、付け替えた煮物がすぐ反映される */
 export const canSwapRelics = (run: Run): boolean => isExtra(run.stew) && (run.phase === 'camp' || run.phase === 'road');
 
 /** 付けている煮物を、途中の煮会に反映する。最大体力は変わるが、増えた分は回復しない */
@@ -296,7 +296,7 @@ export function play(p: Progress, run: Run, a: Action): GameEvent[] | null {
   return events;
 }
 
-/** 戦で拾った煮物を受け取る。枠が空いていれば、すぐ効く */
+/** 戦で拾った煮物を受け取る。枠が空いていれば、すぐ付く */
 export function collect(p: Progress, run: Run): void {
   if (!run.foundRelics.length) return;
   for (const id of run.foundRelics) gainRelic(p, id, run.stew);

@@ -143,7 +143,7 @@ describe('装備の編集', () => {
   });
 });
 
-describe('狩りの始まりと小釜に効く煮物', () => {
+describe('狩りの始まりと小釜を変える煮物', () => {
   test('12種ある', () => expect(new Set(RELIC_IDS).size).toBe(12));
   test('皮1：最大体力+6', () => expect(newRun(1, ['hide1']).heroes[0]).toMatchObject({ hp: 50, max: 50 }));
   test('皮2：牙、皮、核を1つずつ', () => expect(newRun(1, ['hide2']).mats).toEqual({ fang: 1, hide: 1, core: 1 }));

@@ -515,10 +515,10 @@ async function feel(name: string, options: BrowserContextOptions): Promise<strin
   await g.press('sfx_up', 'bgm_down', 'bgm_down', 'bgm_down', 'shake');
   await bgm('');
   await g.shot('settings');
-  check((await saved()) === '{"sfx":4,"bgm":0,"shake":false}', `設定が保存される（今は ${await saved()}）`);
+  check((await saved()) === '{"sfx":3,"bgm":0,"shake":false}', `設定が保存される（今は ${await saved()}）`);
   await g.load();
   await g.press('settings', 'bgm_up', 'shake');
-  check((await saved()) === '{"sfx":4,"bgm":1,"shake":true}', '読み直しても、設定が残る');
+  check((await saved()) === '{"sfx":3,"bgm":1,"shake":true}', '読み直しても、設定が残る');
   await bgm('bgm_hunt');
   await g.press('back', 'resume');
 
@@ -769,7 +769,7 @@ async function extra(name: string, options: BrowserContextOptions): Promise<stri
   await g.until('Road:');
   let r = (await g.run())!;
   check(r.stew === 4 && r.gear.length === 5 && r.gear.every((x) => x.d === x.max), '装備を全部持って、全回復して始まる');
-  check(r.relics.filter((x) => x === 'fang1').length === 2, '煮物は重ねた数だけ効く');
+  check(r.relics.filter((x) => x === 'fang1').length === 2, '煮物は重ねた数だけ働く');
   await roam(g, name);
   await brew(g, 'pot');
   await g.shot('result');
@@ -1189,9 +1189,9 @@ async function debugPanel(): Promise<string> {
   r = (await g.run())!;
   check(!r.stats.uses, '入力欄の数字がゲームに渡らない');
   const { tune } = r;
-  check(tune.winHeal === 3 && tune.repairCost === 1 && tune.repairBonus === 2 && tune.rank2 === 3 && tune.rank3 === 5 && tune.rageAfter === 8, '数値が今の煮会に効く');
-  check(tune.stews[1]!.hp === 2 && tune.stews[1]!.atk === 1.5 && tune.gear.flame.atk === 9 && tune.gear.spike.thorns === 4, '倍率と装備の数値が効く');
-  check(tune.discardHeal === 0 && tune.stewHeal === 50 && tune.carry[0] === 3 && tune.style.fistAtk === 9, '回復、引き継ぎ、初期煮物の数値が効く');
+  check(tune.winHeal === 3 && tune.repairCost === 1 && tune.repairBonus === 2 && tune.rank2 === 3 && tune.rank3 === 5 && tune.rageAfter === 8, '数値が今の煮会に反映する');
+  check(tune.stews[1]!.hp === 2 && tune.stews[1]!.atk === 1.5 && tune.gear.flame.atk === 9 && tune.gear.spike.thorns === 4, '倍率と装備の数値が反映する');
+  check(tune.discardHeal === 0 && tune.stewHeal === 50 && tune.carry[0] === 3 && tune.style.fistAtk === 9, '回復、引き継ぎ、初期煮物の数値が反映する');
   // 日本語フォントのない環境でも、撮った画像で文字を読めるようにする
   const font = readFileSync('node_modules/@fontsource/zen-kaku-gothic-new/files/zen-kaku-gothic-new-japanese-700-normal.woff2').toString('base64');
   await page.addStyleTag({ content: `@font-face { font-family: shot; src: url(data:font/woff2;base64,${font}); } #debug, #debug * { font-family: sans-serif, shot !important; }` });
@@ -1251,7 +1251,7 @@ async function debugPanel(): Promise<string> {
   await press('煮会3');
   await g.until('Battle:1-0-');
   r = (await g.run())!;
-  check(r.stew === 3 && r.path.length === 4 && r.heroes[0]!.max === 60 && r.style === 'smith', '戦の数と最大体力は次の煮会から効く');
+  check(r.stew === 3 && r.path.length === 4 && r.heroes[0]!.max === 60 && r.style === 'smith', '戦の数と最大体力は次の煮会から反映する');
   await press('負ける');
   await g.until('Final:');
 

@@ -32,7 +32,7 @@ describe('初期煮物', () => {
     expect([r.style, r.gear.map((g) => g.k)]).toEqual([null, ['sword', 'shield', 'wand', 'wand']]);
   });
 
-  test('無限煮会の途中で外すと、すぐ効かなくなる', () => {
+  test('無限煮会の途中で外すと、すぐ効果がなくなる', () => {
     const c = won(3).course;
     c.style = 'blood';
     const r = newRun(1, [], PLAIN, 4, startOf(c, PLAIN));
@@ -209,7 +209,7 @@ describe('称号', () => {
     expect([s.phase, q.titles]).toEqual(['pot', []]);
   });
 
-  test('無限煮会7に勝つ。カスタムゲームでは取れず、効かない', () => {
+  test('無限煮会7に勝つ。カスタムゲームでは取れず、付かない', () => {
     for (const custom of [null, {}]) {
       const p = won(6);
       p.course.custom = custom;

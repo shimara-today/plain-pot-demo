@@ -71,7 +71,7 @@ help.extra.fine,無限煮会の説明,・[fine]：性質の付いた素材。使
 help.extra.mix,無限煮会の説明,・[mixForge]：違う素材2つで、装備をもっと強くする,,,
 help.extra.brew,無限煮会の説明,・[brew]：素材2つを飲むと、次の[fight]だけ強くなる,,,
 help.extra.jar,無限煮会の説明,・[jar]：装備をしまって使う。その分、枠が空く,,,
-help.extra.relic,無限煮会の説明,・[relic]：重ねた数だけ効く。×2は枠を2つ使う。[camp]と[road]で付け替えられる,,,
+help.extra.relic,無限煮会の説明,・[relic]：重ねるほど強くなる。×2は枠を2つ使う。[camp]と[road]で付け替えられる,,,
 help.extra.end,無限煮会の説明,・1回負けたら終わり。装備は全部持っていき、[stew]ごとに全回復する,,,
 honor.bare.how,称号の条件,ドラゴンに、素手でとどめを刺す,,,
 honor.bare.eff,称号の効果,素手の攻撃+{n},,,

@@ -32,7 +32,7 @@ export abstract class BaseScene extends Phaser.Scene {
   protected focusId: string | null = null;
   /** 画面の上に重ねる説明。どこかを押すと閉じる */
   private overlay: (() => void) | null = null;
-  /** 重ねた画面の中で選ぶ物がある。キー操作は、重ねた物だけに効く */
+  /** 重ねた画面の中で選ぶ物がある。キー操作は、重ねた物だけが受ける */
   private modal = false;
   /** 重ねた画面より下にある物の数 */
   private under = 0;
@@ -271,7 +271,7 @@ export abstract class BaseScene extends Phaser.Scene {
     matRow(this, x, 84, run.mats, 44, run.fine, (o.right ?? 1600) - x);
   }
 
-  /** この煮会で効いている煮物の絵。押すと効果を出す。x は左端。onTap があれば、そちらを行う。置いた幅を返す */
+  /** この煮会で付けている煮物の絵。押すと効果を出す。x は左端。onTap があれば、そちらを行う。置いた幅を返す */
   private relicStrip(x: number, y: number, run: Run, onTap?: () => void): number {
     const ids = [...new Set(run.relics)];
     if (!ids.length) {

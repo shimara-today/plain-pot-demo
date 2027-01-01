@@ -129,7 +129,7 @@ assets/icons/（拡大後）、native/icons/（16×16）、確認画像、描い
 - 終わりは自然に消す。プツッという雑音を残さない
 - 声、歌、既存の曲やゲームに似た旋律は使わない
 - スマホの小さなスピーカーでも聞こえるよう、低音だけの音にしない
-- tap、punch、down、weaken は何度も鳴る。短く控えめにし、耳に刺さる高音を避ける
+- tap、punch、down、weaken は何度も鳴る。短く控えめにし、耳が痛くなる高音を避ける
 
 ## 作る音
 （下の一覧から、作る行を貼る）
@@ -183,7 +183,7 @@ assets/sfx/、作ったコード（乱数の種を固定し、同じ音を作り
 
 ## BGM（2曲）
 
-置き場所は `public/assets/bgm/`。方針は **暗い、低い、落ち着いている、音数が少ない**。
+置き場所は `public/assets/bgm/`。方針は **暗い、落ち着いている、音数が少ない。低音は控えめ**。
 
 ### 依頼文
 
@@ -192,11 +192,12 @@ assets/sfx/、作ったコード（乱数の種を固定し、同じ音を作り
 狩りで素材を集め、小さな釜で装備を作り、大釜で煮物を作るゲームです。画面は暗い紺色で、静かに考えて遊びます。
 
 ## 目指す感じ
-暗い、低い、落ち着いている、音数が少ない。夜の森で、火の消えかけた釜のそばに1人で座っている感じ。
+暗い、低め、落ち着いている、音数が少ない。夜の森で、火の消えかけた釜のそばに1人で座っている感じ。
 何十分も聞き続けるので、覚えやすい旋律より、気にならないことを優先します。
 - 音と音の間に、しっかり無音か余韻を置く。迷ったら音を減らす
 - 同時に鳴る音は3つまで。細かい刻み、アルペジオ、派手な打楽器は使わない
 - 主な音は A1〜A3（55〜220Hz）、旋律も E4（330Hz）まで
+- 低音の圧を強くしない。長く聞くと耳が疲れる。90Hzより下は削り、300〜900Hzを少し持ち上げる。200Hzより下は、音の強さ全体の半分まで
 - スマホの小さなスピーカーでも分かるよう、低い音には弱い倍音を足し、200〜600Hzにも音を置く
 - 音色は、やわらかい三角波と正弦波が中心。立ち上がりはゆっくり（0.03〜0.3秒）
 - 怖がらせる曲ではない。悲しすぎず、静かで少し温かい
@@ -227,8 +228,8 @@ assets/bgm/（mp3、モノラル、44.1kHz、96kbps）、作ったコードとMI
 
 | ファイル（`bgm/`） | 場面 | 速さと長さ | 内容 |
 |---|---|---|---|
-| `hunt.mp3` | タイトル、ふつうの戦、小釜 | 60BPM、16小節（64秒） | `Instrumental, dark and low minimal ambient for a quiet night in the forest, sparse, one to three notes per bar over a soft low drone, long silences, mellow sine-like synth and muted low strings, no drums, no arpeggios, A minor, 60 BPM, seamless loop.` |
-| `boss.mp3` | ドラゴン戦 | 72BPM、16小節（約53.3秒） | `Instrumental, dark low minimal boss theme, slow and heavy, sparse deep heartbeat-like drum every two beats, low drone and muted low strings, tension from weight and not from speed, A minor, 72 BPM, seamless loop.` |
+| `hunt.mp3` | タイトル、ふつうの戦、小釜 | 60BPM、16小節（64秒） | `Instrumental, dark and low minimal ambient for a quiet night in the forest, sparse, one to three notes per bar over a soft low drone, long silences, mellow sine-like synth and muted low strings, gentle bass that is not boomy, no drums, no arpeggios, A minor, 60 BPM, seamless loop.` |
+| `boss.mp3` | ドラゴン戦 | 72BPM、16小節（約53.3秒） | `Instrumental, dark low minimal boss theme, slow and heavy, sparse deep heartbeat-like drum every two beats, low drone and muted low strings, tension from weight and not from speed, gentle bass that is not boomy, A minor, 72 BPM, seamless loop.` |
 
 ## 背景と紹介用の絵
 
@@ -270,7 +271,7 @@ Plain flat solid magenta (#ff00ff) background. No text, no frame, no watermark.
 | `icons16_m3.py` | `pot`、`gear`、`brew` | `assets/icons/`、`native/icons/` |
 | `icons16_traits.py` | 変わり種の印5点、壺2点 | `assets/`、`native/` |
 
-- **そのほかのアイコン48点を描いたコードは、残っていない。** 手元にあるのは画像だけ。直す時は、PNGを直接直すか、依頼文で描き直す
+- **そのほかのアイコン48点を描いたコードは、まだGitにない。** 公開後に、作者が入れる予定。それまでは画像だけ。直す時は、PNGを直接直すか、依頼文で描き直す
 - `audio.py` を動かすと `brew.mp3` も出るが、使うのは `audio_m3.py` の方
 
 ## 使う前に

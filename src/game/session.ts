@@ -157,7 +157,7 @@ class Session {
     return !run || run.phase === 'pot' || canSwapRelics(run) || !isExtra(run.stew);
   }
 
-  /** 煮物を付け外しする。無限煮会の途中なら、すぐ効く */
+  /** 煮物を付け外しする。無限煮会の途中なら、すぐ反映する */
   toggleRelic(id: RelicId): void {
     if (!this.canToggle || !toggleRelic(this.course, id, this.stew)) return;
     if (this.run && canSwapRelics(this.run)) {
@@ -234,7 +234,7 @@ class Session {
     this.base = store.loadTune() ?? structuredClone(DEFAULT_TUNE);
   }
 
-  /** デバッグ用：数値を変える。今の煮会にも効かせる */
+  /** デバッグ用：数値を変える。今の煮会にも反映する */
   setTune(t: Tune): void {
     if (this.course.custom) this.course.custom = changedOnly(t);
     else {

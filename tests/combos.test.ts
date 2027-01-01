@@ -142,7 +142,7 @@ function step(p: Progress, run: Run, a: Action): string[] {
   if (a.type === 'backToCamp' && json({ ...run, phase: '', road: [] }) !== json({ ...JSON.parse(before), phase: '', road: [] })) out.push('小釜へ戻ると変わる');
   if (usedSlots(p.course) > relicSlots(run.stew)) out.push('煮物の枠');
   if (p.course.equipped.some((id) => countOf(p.course.equipped, id) > stackOf(p.course, id, run.stew))) out.push('持っている数より多く付けた');
-  if (json(relicsFor(p.course, run.stew)) !== json(run.relics)) out.push('付けた煮物と、効く煮物が違う');
+  if (json(relicsFor(p.course, run.stew)) !== json(run.relics)) out.push('付けた煮物と、働く煮物が違う');
   return [...out, ...broken(run)];
 }
 

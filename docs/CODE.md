@@ -157,7 +157,7 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 | 称号 | `data/titles.ts`、`titles.ts`、`data/tune.ts`、`widgets.ts` の `titleAbout()`、CSV |
 | 変わり種の性質 | `types.ts` の `TRAIT_IDS`、`data/extra.ts` の `TRAIT_PLUS`、落とす敵（`data/enemies.ts`）、`tune.ts`、`terms.csv`、`manifest.ts` |
 | 調整できる数値 | `data/tune.ts` と、欄の名前（`ui.csv` の `tune.…`。なければ型検査で分かる） |
-| 煮物の効果 | `data/relics.ts` の `relicValue()`、効く場所（`battle`、`camp`、`run`、`style`）、`rules.csv`、`PLAYTEST.md` の表 |
+| 煮物の効果 | `data/relics.ts` の `relicValue()`、使う場所（`battle`、`camp`、`run`、`style`）、`rules.csv`、`PLAYTEST.md` の表 |
 | 出来事 | `data/road.ts`、`road.ts`、`scenes/Road.ts`、CSV、`manifest.ts`、`simulate.ts` の `eventMove()` |
 | 敵の行動の種類 | `data/enemies.ts`、`battle.ts`、`types.ts` の `GameEvent`、`EventPlayer.ts`、`sounds.ts`、`EnemyView.ts` |
 | 画面 | `scenes/`、`game/index.ts` の一覧、途中で開き直せるなら `flow.ts` |

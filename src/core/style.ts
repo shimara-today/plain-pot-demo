@@ -14,7 +14,7 @@ export function gearNumbers(tune: Tune, style: StyleId | null, k: GearId): GearN
   return n;
 }
 
-/** 効いている段。素手は、無限煮会が1つ進むごとに1段 */
+/** 今の段。素手は、無限煮会が1つ進むごとに1段 */
 export const lvOf = (stew: number, gear: Pick<Gear, 'lv'> | null): number => (!isExtra(stew) ? 0 : gear ? gear.lv : stew - STEWS);
 
 /** 段と補正を足した、実際の効果。戦い、画面、自動プレイは必ずここを通す。gear が null なら素手 */

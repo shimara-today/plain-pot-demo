@@ -38,7 +38,7 @@ export interface Gear {
   max: number;
   /** 鍛錬とごった煮で増えた最大耐久。合成しても残る */
   up: number;
-  /** 鍛錬と合成で上がった段。効くのは無限煮会から */
+  /** 鍛錬と合成で上がった段。使われるのは無限煮会から */
   lv: number;
   plus?: Plus;
   /** 壺の中身。壺だけが持つ */
@@ -105,7 +105,7 @@ export interface Run {
   mats: Mats;
   /** 変わり種の素材。無限煮会でだけ手に入る */
   fine: FineMats;
-  /** 飲んだ煮汁。次の戦が終わるまで効く */
+  /** 飲んだ煮汁。次の戦が終わるまで続く */
   brew: Plus | null;
   /** 枠がいっぱいで、拾ったまま持てずにいる不思議な壺 */
   found: boolean;

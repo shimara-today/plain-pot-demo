@@ -55,7 +55,7 @@ describe('トゲ', () => {
 });
 
 describe('連続攻撃', () => {
-  test('守りは順に減り、防いだ合計が、次の攻撃の1回ごとに効く', () => {
+  test('守りは順に減り、防いだ合計が、次の攻撃の1回ごとに引かれる', () => {
     const r = battle([['dragon', 0]]);
     foe(r).half = true;
     expect(intent(r, foe(r))).toEqual({ t: 'attack', v: 4, times: 3 });
@@ -75,7 +75,7 @@ describe('かじる', () => {
     expect(hero(r).hp).toBe(39);
   });
 
-  test('使って壊れた装備と、素手には効かない', () => {
+  test('使って壊れた装備と、素手は減らない', () => {
     const r = battle([['turtle', 1]]);
     give(r, 'flame', 1);
     expect(use(r, 'flame').some((e) => e.type === 'bite')).toBe(false);

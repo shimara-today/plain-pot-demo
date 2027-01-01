@@ -93,7 +93,7 @@ describe('守りと攻撃低下', () => {
     expect(hero(r).hp).toBe(43);
   });
 
-  test('効くのは次のターンだけ。ためるなら使われずに消える', () => {
+  test('下がるのは次のターンだけ。ためるなら使われずに消える', () => {
     const r = battle([['lizard', 0]]);
     use(r, 'shield');
     expect(foe(r).weak).toBe(6);
@@ -115,7 +115,7 @@ describe('守りと攻撃低下', () => {
   });
 });
 
-describe('戦闘に効く煮物', () => {
+describe('戦闘を変える煮物', () => {
   test('牙1：攻撃+1', () => {
     const r = battle([['dragon', 0]], ['fang1']);
     use(r, 'sword');
