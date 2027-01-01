@@ -121,7 +121,7 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 | `events/peddler.png` | `event_peddler` | `A travelling merchant's big backpack overflowing with rolled hides and small pouches, a little lantern hanging from it.` |
 | `events/spring.png` | `event_spring` | `A clear blue spring bubbling out between mossy rocks, a few droplets in the air.` |
 | `events/forge.png` | `event_forge` | `An old stone forge with a worn anvil and a hammer, faint embers still glowing.` |
-| `events/oddPot.png` | `event_oddPot` | ★ `A suspicious lidded iron pot bubbling with violet steam, lid slightly lifted.` |
+| `events/odd_pot.png` | `event_oddPot` | ★ `A suspicious lidded iron pot bubbling with violet steam, lid slightly lifted.` |
 
 ### 煮物（256×256）
 
@@ -211,29 +211,11 @@ flat storybook illustration with thick dark outlines, empty space in the upper t
 
 ## 差し替え方
 
-### 画像
-
 1. 背景の色を抜いて、PNG（透過）にする。縁に色が残らないか、暗い緑の上で確かめる
 2. 正方形にして、表の寸法へ縮める。余白は少なめ
-3. `public/assets/` の下に、表のファイル名で置く
-4. `src/assets/manifest.ts` の `ASSETS` に、1件ずつ足す
+3. [ASSETS.md](ASSETS.md) の「登録の手順」で、置いて登録する
 
-```ts
-export const ASSETS: readonly Asset[] = [
-  { key: 'enemy_wolf', path: 'enemies/wolf.png', origin: 'ai', author: '使ったツール名', license: '利用規約の名前', url: 'https://…' },
-];
-```
-
-足した物から順に、仮素材（色付きの丸と文字）と入れ替わる。一部だけでも動く。`npm test` は、ファイルの有無と、作者とライセンスの書き忘れを調べる。
-
-**ファイルを置いて知らせてくれれば、登録と見た目の確認は私がやる。**
-
-### 確かめること
-
-- スマホの大きさで、何の絵か分かるか
-- 暗い緑の上で、輪郭が見えるか
-- 敵と狩人の画風がそろっているか
-- 小さく表示した物が、ぎざついて見えないか（見える場合は、コード側で直す）
+効果音とBGMは、`public/assets/sfx/` と `public/assets/bgm/` に置く。鳴らす仕組みは M3 で作る。
 
 ## 使う前に
 

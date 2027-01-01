@@ -48,10 +48,13 @@ npm run build && npm run e2e   # 実ブラウザで最初から最後まで遊�
 
 ## 文書
 
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)：開発の経緯と進め方、わかっている不具合。**初めて読むならここから**
+- [docs/CODE.md](docs/CODE.md)：コードの構造と、何かを足す時に触る場所
+- [docs/TUNING.md](docs/TUNING.md)：数値の調整とレベルデザイン
 - [docs/TERMS.md](docs/TERMS.md)：用語表
 - [docs/BALANCE.md](docs/BALANCE.md)：自動プレイの勝率の記録
 - [docs/PLAYTEST.md](docs/PLAYTEST.md)：デバッグ画面の使い方と、確かめる点
-- [docs/ASSETS.md](docs/ASSETS.md)：必要な絵の一覧
+- [docs/ASSETS.md](docs/ASSETS.md)：素材の扱い方と、必要な絵の一覧
 - [docs/ASSET_PROMPTS.md](docs/ASSET_PROMPTS.md)：画像と音の生成プロンプト
 - [docs/IDEAS.md](docs/IDEAS.md)：後で考える案
 
