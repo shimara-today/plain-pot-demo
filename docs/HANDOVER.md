@@ -1,6 +1,6 @@
 # 次のゲームへの引き継ぎ
 
-「素釜」と同じやり方で、別のリポジトリに新しいゲームを作るための資料。読む人は、作者と、新しいリポジトリで働く Claude。
+「素釜」と同じやり方で、別のリポジトリに新しいゲームを作るための資料。次に作るのは、**題材は同じ（釜、煮ること）で、ジャンルが違うゲーム**を想定している。読む人は、作者と、新しいリポジトリで働く Claude。
 
 このゲームの中身（煮会、装備など）の説明ではない。中身は [CODE.md](CODE.md)、経緯は [DEVELOPMENT.md](DEVELOPMENT.md)。
 
@@ -12,7 +12,7 @@
 4. **数値、文章、素材を、それぞれ1か所に置く。** 人が直接直せて、Claude が探し回らない
 5. **確認をコマンド1つにまとめる。** 人が見るのは、面白さと分かりやすさだけにする
 
-土台から英語版と紹介用の画像まで、2026-12-29 から 2027-01-02 の5日間。試遊は6回。
+土台から9言語での公開まで、2026-12-29 から 2027-01-02 の5日間。試遊は6回。
 
 ## 1つの段階の流れ
 
@@ -27,6 +27,8 @@
 
 - 見た目で迷ったら、**文章で相談せず、想像図を3案並べて選ぶ**。戦闘画面はこれで1回で決まった
 - 細かい直しが続く時は、計画を省いて、言われるたびに直してもよい（M2.9 の後はそうした）
+- 表紙のような1枚の絵は、コードで数案を描いて並べ、選んでもらうと1回で決まった（`tools/cover.ts`）
+- 開発の速さを優先する。段階ごとの確認は日本語と英語だけにし、ほかの言語は大きな更新の前にそろえる
 - 大きな改修の後は、`/code-review` と `/simplify` を1回ずつ。テストが通っていても、毎回なにか見つかった
 
 ### 段階の分け方
@@ -39,7 +41,7 @@
 | M2.x | 試遊と改修の繰り返し。**ここに一番時間を使う** | 人が「中身はこれでよい」と言う |
 | M3 | 音と演出、アイコン | |
 | M4 | 背景、もう1つの言語、初回の説明、クレジット、紹介用の画像 | |
-| M5 | 公開前の自動の確認、ほかの言語、絵の説明書、実機の確認、一般公開 | |
+| M5 | 公開前の自動の確認、ほかの言語、絵の説明書、公開の手順、実機の確認、一般公開 | itch.io に出ている |
 
 中身が固まる前に、絵、音、翻訳、数値の細かい調整をしない。作り直しになる。
 
@@ -53,9 +55,31 @@
 - 絵と音の作り方、使う色（素釜は18色だけ）、フォント
 - AIを使ったことを、どう書くか
 
+## ジャンルが変わる時に、見直すこと
+
+素釜はターン制で、画面はボタンと札でできている。下は、**別のジャンルでは試していない考え**。M0 の前に決める。
+
+| 素釜の作り | そのままでよいか |
+|---|---|
+| `act(run, 操作)` が状態を変え、起きたことを返す | 手番のある遊び（パズル、経営、カード）はそのまま。時間で動く遊び（アクション、放置）は、`step(state, 入力, 経過時間)` を固定の刻みで呼ぶ形にする。乱数にシードを持たせる所は同じ |
+| 画面を、状態から丸ごと描き直す | 毎フレーム動く画面には向かない。動く物は作ったまま、位置だけを更新する |
+| 部品の名前で押す通しプレイ | 押す所が少ない遊びでは、「この入力の列を流すと、この状態になる」という検査にする。ゲームの時計を1コマずつ進めると、撮る速さに左右されない（`tools/promo.ts` のGIF） |
+| 3手先まで読む自動プレイ | 打ち方は作り直す。画面なしで何千回も回して難しさを測る、という考えは同じ |
+| 横 1920×1080、押せる所は高さ130以上 | スマホで縦に持つ遊びにするなら、大きさの決まりを作り直す |
+
+### 題材が同じなので、使える物
+
+| 物 | 中身 |
+|---|---|
+| `tools/assets/` | 背景、アイコン、効果音、BGMを描いて鳴らすコード。大釜、焚き火、煮る音がある（アイコン48点のコードはない） |
+| `tools/cover.ts` | 大釜に寄った表紙の絵 |
+| `public/assets/` の絵と音 | 同じ作者（Claude が書いたコード）なので、写してそのまま使える。見た目が素釜と似るので、続き物にしないなら色か形を変える |
+
+**素釜のルール、呼び名（煮会、小釜、煮物など）、数値は持ち込まない。** 呼び名は、新しいゲームの用語表で決め直す。
+
 ## 新しいリポジトリの作り方
 
-2027-01-02 に空のフォルダで試し、下の「直す所」を直せば、型検査、テスト、ビルドが通って画面に文字とボタンが出ることを確かめた。
+2027-01-02 に空のフォルダで試した。下の「直す所」を直すと、型検査、テスト、ビルドが通る（今回は画面を開いて見ていない）。
 
 ### 1. そのまま写す
 
@@ -65,13 +89,15 @@
 OLD=../plain-pot-demo
 for f in tsconfig.json vite.config.ts .gitignore index.html package.json \
   .github/workflows/{ci,release}.yml .claude/skills/check-changes/SKILL.md \
-  tools/{browser,serve,sheet,verify,textsCsv,texts,translate,chars,fonts,subset-font.d,png,gif,sounds}.ts \
+  tools/{browser,serve,sheet,verify,textsCsv,texts,translate,chars,fonts,subset-font.d,png,gif,sounds,cover}.ts \
   src/core/rng.ts src/i18n/{index,langs}.ts src/assets/credits.ts \
   src/game/{theme,lang,audio}.ts src/game/scenes/Boot.ts \
-  src/game/ui/{lines,rich,tip,Tile,art,spots,spill,backdrop,fitting,tuck}.ts \
-  tests/{boundary,design,gif,i18n,lines,assets,credits}.test.ts \
+  src/game/ui/{lines,rich,tip,Tile,art,spots,spill,fitting,tuck}.ts \
+  tests/{boundary,design,gif,i18n,assets,credits,fitting}.test.ts \
+  docs/RELEASE.md \
   public/assets/licenses/phaser.txt docs/{TERMS,TESTING}.md
 do mkdir -p "$(dirname "$f")" && cp "$OLD/$f" "$f"; done
+cp -r "$OLD/tools/assets" tools/
 mkdir -p public/assets/fonts src/i18n/texts src/platform
 npm install
 ```
@@ -83,8 +109,9 @@ npm install
 | `tools/fonts.ts`、`chars.ts` | 使う文字だけのフォントを作る |
 | `ui/lines.ts`、`rich.ts`、`tip.ts` | 日本語と英語の折り返し、数字の強調、用語の説明 |
 | `ui/Tile.ts`、`theme.ts` | 押せる札、色の役割、文字の大きさの段 |
-| `ui/spots.ts`、`backdrop.ts` | 文字とぶつからない背景 |
-| `ui/spill.ts` | 文字のはみ出しと重なりを見つける |
+| `ui/spill.ts`、`spots.ts` | 文字のはみ出しと重なりを見つける |
+| `ui/tuck.ts`、`fitting.ts` | 枠に入らない文字を縮める。長い言語を足しても崩れにくい |
+| `docs/RELEASE.md` | 自動の確認と、itch.io の登録画面の項目 |
 | `audio.ts` | 効果音と曲。曲は1つだけで、画面が変わっても続く |
 | `tools/gif.ts`、`png.ts` | 紹介用のGIFと、コードで描いた絵の書き出し |
 | `tests/boundary`、`design`、`i18n` など | 置き場所の決まり、色と文字の大きさ、言葉のぶれを見張る |
@@ -93,7 +120,7 @@ npm install
 
 | ファイル | 中身 |
 |---|---|
-| `src/i18n/texts/` の `terms`、`rules`、`ui`、`story`.csv | 1行目は `名前,使う場面,ja,ja監修,en,en監修`。最初は `title`、`rotate` と、使う文だけ |
+| `src/i18n/texts/` の `terms`、`rules`、`ui`、`story`.csv | 1行目は `名前,使う場面,ja,ja監修,en,en監修`。最初は `title`、`rotate`、`set.lang`（ja も en も「言語 / Language」）と、使う文だけ。この3つがないと道具が止まる |
 | `src/assets/manifest.ts` | 形は素釜と同じ。`ArtKey`、`SfxKey`、`BgmKey`、`BG_KEYS`、`ASSETS`、`SOUNDS`、`PLACEHOLDER` |
 | `src/platform/save.ts` | 設定（音量、揺れ、言語）と、途中経過。**最初から版の番号を付ける** |
 | `src/game/session.ts` | 画面をまたぐ状態。行動のたびに保存する |
@@ -106,16 +133,17 @@ npm install
 
 | ファイル | 直す内容 |
 |---|---|
-| `package.json` | `name`。`scripts` のうち、まだない道具（`simulate`、`e2e`、`promo`）の行を外す |
+| `package.json` | `name` と `version`。`scripts` のうち、まだない道具（`simulate`、`e2e`、`guide`、`promo`）の行を外す |
 | `index.html` | 題 |
 | `src/game/audio.ts` | `JINGLE`（鳴り終わるまで曲を止める音）を空にする |
-| `src/game/ui/backdrop.ts` | `SCENES` を自分の背景に。背景がない間は写さなくてよい |
 | `src/assets/credits.ts` | `AUTHOR` |
 | `docs/TERMS.md` | 表の中身。「言い回し」の節は残す。**列の順は変えない**（テストが読む） |
 | `tests/boundary.test.ts` | ファイルの数の下限 |
-| `tests/i18n.test.ts` | 「使わない言葉」の例と `STORY_ONLY` |
-| `tests/lines.test.ts`、`credits.test.ts` | 素釜の文章と素材を見ている所 |
+| `tests/i18n.test.ts` | 「使わない言葉」の例と `STORY_ONLY`。`'guide'` と `readRows('guide')` を外す（説明書を作るまで）。最後の「Endless Stew」のテストを消す |
+| `tests/credits.test.ts` | 素釜の素材を見ている所。素材が入るまで消してよい |
+| `docs/RELEASE.md` | ゲームの名前、貼る文章、タグ、画像の名前 |
 | `.github/workflows/ci.yml` | `tools/e2e.ts` ができるまで、`e2e` の仕事を外す |
+| `tools/cover.ts` | 題は呼ぶ側で足す。絵を変えないならそのまま |
 | `.claude/skills/check-changes/SKILL.md` | 説明の中のゲームの名前と、ない道具 |
 
 ### 4. 手本にして書き直す
@@ -124,6 +152,9 @@ npm install
 
 | 手本 | 使う考え方 |
 |---|---|
+| `src/game/ui/lines.ts` のテスト（`tests/lines.test.ts`） | 日本語と英語の折り返しの決まり。テストは素釜の文章を使っているので、書き直す |
+| `src/game/ui/backdrop.ts` | 文字とぶつからない背景 |
+| `tests/langs.test.ts` | 足した言語の訳の形と、使う字を調べる |
 | `src/game/scenes/BaseScene.ts` | 状態から画面全体を描き直す。矢印キーでの移動、重ねた画面、2回押しのボタン、演出中は操作を止める |
 | `src/core/pick.ts` | 「押せるか」「何ができるか」を、画面でなくルールの側で決める |
 | `src/core/battle.ts` の `planOf()` | 予測は、写した状態で実際に使ってみて出す。別の式を書かない |
@@ -143,6 +174,7 @@ npm install
 - Phaser 4 を使う。Phaserのコードを書く前に node_modules/phaser/skills/ の該当する SKILL.md を読む
 - src/core は Phaser、DOM、保存、Math.random を使わない
 - 数値は src/core/data、文章は src/i18n/texts のCSV、素材は src/assets/manifest.ts に置く
+- 普段の確認は日本語と英語だけ。ほかの言語は大きな更新の前にそろえる
 - 用語は docs/TERMS.md にそろえる。ja と en を必ず両方書く。監修が「済」の文章は勝手に変えない
 - 「押せるか」「何ができるか」の判断は src/core に置き、画面に書かない
 - 不具合は、先に失敗するテストを書いてから直す
@@ -157,8 +189,9 @@ npm install
 
 ````text
 新しいブラウザゲームを作ります。まず ../plain-pot-demo/docs/HANDOVER.md を読んでください。
-同じやり方で進めますが、あのゲームのルールや用語は持ち込まないでください。
+同じやり方で進めます。題材は同じ（釜、煮ること）ですが、ジャンルは変えます。あのゲームのルールや用語は持ち込まないでください。
 
+ジャンル：
 作りたい物：（一言で。何で悩むゲームか）
 1回の長さ：
 v0.1 に入れない物：
@@ -184,6 +217,9 @@ v0.1 に入れない物：
 | 保存の形を変えるたびに、古い記録への対応が要った | 保存する物全部に版の番号を付ける |
 | ボタンが低く、スマホで押しにくかった | 1920×1080 なら、文字40以上、押せる所は高さ130以上。最初から決めておく |
 | 文章がAIらしくなった（「効く」など） | 避ける言葉を用語表に書き、テストで見張る |
+| 9言語にしたら、長い言語があちこちではみ出した | 文を削る前に、縮める仕組み（`tuck.ts`）を入れる。残りだけ訳を短くする |
+| 言語を増やすと確認が遅くなった | 普段は2言語。ほかは大きな更新の時だけ |
+| 公開の手順を公式の説明だけで書いたら、欄の多くが「画面で確かめる」になった | 登録画面をブラウザで保存して渡し、実物の欄に合わせて書く |
 
 ### Phaser 4
 
@@ -201,10 +237,11 @@ v0.1 に入れない物：
 - 「前と同じ結果になるか」を比べる時は、**中身が空でないことも確かめる**。両方とも時間切れで空なのに、「一致」と出たことがある
 - 検査は、わざと壊して落ちることを1回見る
 - itch.io はサブフォルダで配信する。`vite.config.ts` の `base: './'` が要る
+- GitHub の機械は手元より遅い。待つ時間を延ばしておいたので、通しプレイは初回から通った。手元でも、混むとテストが5秒を超えるので、上限は20秒にしてある
 
 ## Claude との進め方で、決めておくとよいこと
 
-- push、公開、外への送信は、頼んだ時だけ
+- push、公開、外への送信は、頼んだ時だけ。公開の段階では「プルリクエスト → 確認 → `main` → タグ → `dist` を保存」までを Claude が行い、itch.io の画面は人が操作する
 - 公開先の鍵は作らない。自動で確かめたビルドを、人が上げる。頻繁に上げるゲームになったら考え直す
 - 人が離れる前に、質問を先に出させ、どこまで進めてよいかを決める
 - 生成した素材は、**作ったコードも一緒に残す**。アイコン48点はコードがなく、同じ物を作り直せない
@@ -215,7 +252,6 @@ v0.1 に入れない物：
 
 素釜は 2027-01-02 に `v0.1.0` を公開した。次の点は、分かってから書き足す。
 
-- itch.io へ上げる手順が、書いたとおりだったか（[RELEASE.md](RELEASE.md)）
 - スマホの実機での動きと音
 - 英語と、足した7言語が自然に読めるか
 - 知らない人が遊んで、説明なしで始められるか
