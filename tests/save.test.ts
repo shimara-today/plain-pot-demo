@@ -20,6 +20,7 @@ test('途中経過と煮物を保存して読み直せる', () => {
     title: 'bare',
     records: [],
     toldExtra: true,
+  tips: ['choose'],
     course: { styleOn: false, bonusHp: 2, titled: [], counts: { fang1: 2 }, ended: false, stews: [{ win: true, fight: 7, turns: 30, relic: 'fang1' }], owned: ['fang1'], equipped: ['fang1'], style: 'guard', offer: ['guard', 'fist', 'last'], lost: 3, chest: [], custom: null },
   };
   a.saveProgress(p);

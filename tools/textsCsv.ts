@@ -18,7 +18,6 @@ export interface Row {
   where: string;
   ja: string;
   jaChecked: boolean;
-  /** 訳していなければ空 */
   en: string;
   enChecked: boolean;
 }
@@ -82,13 +81,15 @@ export function readTexts(): Row[] {
     if (seen.has(key)) throw new Error(`${pathOf(part)}：名前 ${key} が2回ある`);
     seen.add(key);
   }
+  const untold = rows.filter((r) => !r.en).map((r) => r.key);
+  if (untold.length) throw new Error(`en が空：${untold.join('、')}`);
   return rows;
 }
 
 /** 型が文章の中身まで分かるように、as const で書き出す */
 export function codeOf(rows: readonly Row[]): string {
-  const lines = rows.map((r) => `  ${JSON.stringify(r.key)}: ${JSON.stringify(r.ja)},`);
-  return ['// src/i18n/texts/*.csv から自動で作る。直接は直さない（npm run texts）', 'export const ja = {', ...lines, '} as const;', ''].join('\n');
+  const table = (lang: 'ja' | 'en') => [`export const ${lang} = {`, ...rows.map((r) => `  ${JSON.stringify(r.key)}: ${JSON.stringify(r[lang])},`), '} as const;'];
+  return ['// src/i18n/texts/*.csv から自動で作る。直接は直さない（npm run texts）', ...table('ja'), ...table('en'), ''].join('\n');
 }
 
 /** 中身が変わった時だけ書く（dev で、無駄な読み直しを起こさない） */

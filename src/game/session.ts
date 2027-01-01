@@ -30,6 +30,7 @@ import {
   type StewResult,
 } from '../core/progress.ts';
 import { newRun } from '../core/run.ts';
+import type { TipId } from '../core/tips.ts';
 import type { Action, GameEvent, Mats, Run } from '../core/types.ts';
 import { createStore, type Settings } from '../platform/save.ts';
 
@@ -217,6 +218,13 @@ class Session {
     this.progress.course = { ...emptyCourse(), custom: changedOnly(this.custom) };
     this.run = null;
     this.openCourse();
+  }
+
+  /** 初回の説明を見終わった */
+  told(id: TipId | null): void {
+    if (!id || this.progress.tips.includes(id)) return;
+    this.progress.tips.push(id);
+    this.save();
   }
 
   change(s: Partial<Settings>): void {

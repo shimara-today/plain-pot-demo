@@ -4,6 +4,7 @@
  */
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { availableParallelism } from 'node:os';
 import { extname, join } from 'node:path';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
 import { startBattle } from '../src/core/battle.ts';
@@ -17,6 +18,7 @@ import { maxHp, slotsOf } from '../src/core/style.ts';
 import { MAT_IDS, type MatId, type Run } from '../src/core/types.ts';
 import { potMats } from '../src/core/cauldron.ts';
 import { RUN_VERSION } from '../src/platform/save.ts';
+import type { Lang } from '../src/i18n/index.ts';
 import { headlessShell } from './browser.ts';
 
 const out = process.argv[2] ?? 'dist-e2e';
@@ -49,6 +51,8 @@ const started = Date.now();
 /** 撮った画面にあった、指針より低い押せる場所。名前から番号を除き、高さの最小を持つ */
 const low = new Map<string, number>();
 const TOUCH_MIN = 130;
+/** 撮った画面で、はみ出したり重なったりしていた文字 */
+const spilt = new Map<string, string>();
 const log = (s: string) => console.log(`${((Date.now() - started) / 1000).toFixed(1)}秒 ${s}`);
 
 const CARD_X = (i: number) => 156 + i * 264;
@@ -69,10 +73,14 @@ interface Saved {
   run?: Run;
   progress?: Progress;
   tune?: Tune;
+  /** null なら、まだ選んでいない */
+  lang?: Lang | null;
 }
 
 /** ページを開き、画面の座標で押す道具をまとめる */
 async function openGame(name: string, options: BrowserContextOptions, webgl: boolean, query = '', saved: Saved = {}) {
+  // 名前に _en が付く検査は、英語で遊ぶ
+  const lang = saved.lang === undefined ? (name.includes('_en') ? 'en' : 'ja') : saved.lang;
   const page = await open(options, webgl);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
@@ -83,7 +91,14 @@ async function openGame(name: string, options: BrowserContextOptions, webgl: boo
     'plain-pot/run': saved.run && { version: RUN_VERSION, run: saved.run },
     'plain-pot/progress': saved.progress,
     'plain-pot/debug-tune': saved.tune,
+    'plain-pot/settings': lang && { lang },
   };
+  // GPUなしでは、描くだけでCPUを使い切る。演出を撮らない検査では、3回に1回だけ描く。時間の進み方は変わらない
+  if (!name.includes('feel'))
+    await page.addInitScript(() => {
+      const next = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (f) => next(() => next(() => next(f)));
+    });
   await page.addInitScript((entries) => {
     let s = 7;
     Math.random = () => (s = (s * 48271) % 2147483647) / 2147483647;
@@ -94,6 +109,7 @@ async function openGame(name: string, options: BrowserContextOptions, webgl: boo
 
   const read = (key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
   let b = { x: 0, y: 0, width: 0, height: 0 };
+  let first = true;
   const g = {
     page,
     run: async () => ((await read('plain-pot/run'))?.run ?? null) as Run | null,
@@ -124,6 +140,7 @@ async function openGame(name: string, options: BrowserContextOptions, webgl: boo
         const kind = id.replace(/\d+$/, '');
         if (h < TOUCH_MIN) low.set(kind, Math.min(h, low.get(kind) ?? h));
       }
+      for (const s of JSON.parse(await page.evaluate(() => document.querySelector('canvas')?.dataset.spill ?? '[]')) as string[]) if (!spilt.has(s)) spilt.set(s, `${name}_${what}`);
       await page.screenshot({ path: join(out, `${name}_${what}.png`) });
     },
     screen: () => page.evaluate(() => document.querySelector('canvas')?.dataset.screen ?? ''),
@@ -146,9 +163,10 @@ async function openGame(name: string, options: BrowserContextOptions, webgl: boo
     },
     load: async () => {
       await page.goto(url + query);
-      await g.until('Title:');
+      await g.until(first && lang === null ? 'Language:' : 'Title:');
       // 測るのは遅いので、読み込みごとに1回だけ
       b = (await page.locator('canvas').boundingBox())!;
+      first = false;
     },
     /** エラーがないことを確かめて、ブラウザを閉じる。開いたままだと、残りの検査が遅くなる */
     done: async () => {
@@ -321,6 +339,8 @@ async function oneHunt(name: string, options: BrowserContextOptions, webgl: bool
   if ((await g.run())?.phase === 'pot') await brew(g, '11_pot');
   const p = await g.progress();
   check(p.plays === 1 && p.course.stews.length === 1, '煮が1回だけ記録される');
+  // 読み直しても、見た説明は残る。弱い敵では、受ける分がなくて出ない説明もある
+  check(['choose', 'wear'].every((k) => (p.tips as string[]).includes(k)) && new Set(p.tips).size === p.tips.length, `初回の説明が1回ずつ出る（${p.tips.join()}）`);
   await g.until('Result:');
   await g.shot('11_result');
   const id = p.course.owned[0];
@@ -425,8 +445,8 @@ function making(relics: RelicId[], stew: number, f: (r: Run) => void): Saved {
 }
 
 /** 賢者の石：1回だけ起き上がり、2回目は負ける。煮会3なので、そのまま成績へ */
-async function revive(): Promise<string> {
-  const g = await openGame('revive', PC, false, '', making(['mix3', 'fang1'], 3, (r) => {
+async function revive(name: string): Promise<string> {
+  const g = await openGame(name, PC, false, '', making(['mix3', 'fang1'], 3, (r) => {
     startBattle(r, ['dragon']);
     r.heroes[0]!.hp = 1;
   }));
@@ -524,10 +544,10 @@ async function feel(name: string, options: BrowserContextOptions): Promise<strin
   await g.press('sfx_up', 'bgm_down', 'bgm_down', 'bgm_down', 'shake');
   await bgm('');
   await g.shot('settings');
-  check((await saved()) === '{"sfx":3,"bgm":0,"shake":false}', `設定が保存される（今は ${await saved()}）`);
+  check((await saved()) === '{"sfx":3,"bgm":0,"shake":false,"lang":"ja"}', `設定が保存される（今は ${await saved()}）`);
   await g.load();
   await g.press('settings', 'bgm_up', 'shake');
-  check((await saved()) === '{"sfx":3,"bgm":1,"shake":true}', '読み直しても、設定が残る');
+  check((await saved()) === '{"sfx":3,"bgm":1,"shake":true,"lang":"ja"}', '読み直しても、設定が残る');
   await bgm('bgm_hunt');
   await g.press('back', 'resume');
 
@@ -1160,8 +1180,9 @@ async function presets(name: string, options: BrowserContextOptions): Promise<st
     await g.shot(id);
     if (i < PRESET_IDS.length - 1) await g.press('settings', 'title');
   }
+  const { road } = (await g.run())!;
   await g.press('road0');
-  await g.until('Battle:');
+  await g.until('foes' in road[0]! ? 'Battle:' : 'Road:event');
   await g.shot('battle');
   check((await g.progress()).codex.includes('core3'), 'デフォルト記録の煮物は、図鑑に載る');
   await g.done();
@@ -1291,6 +1312,40 @@ async function debugPanel(): Promise<string> {
   return 'デバッグ画面：成功';
 }
 
+/** 初めて開いた時だけ、言語を選ぶ。キーボードでも選べ、後から設定で変えられる */
+async function language(name: string, options: BrowserContextOptions): Promise<string> {
+  const g = await openGame(name, options, false, '', { lang: null });
+  const shown = () => g.page.evaluate(() => `${document.documentElement.lang} ${document.title} ${document.getElementById('rotate')!.textContent}`);
+  await g.shot('choose');
+  if (options.hasTouch) await g.press('lang_en');
+  else for (const k of ['ArrowDown', 'ArrowDown', 'Enter']) await g.page.keyboard.press(k);
+  await g.until('Title:', true);
+  check((await shown()) === 'en Plain Pot Demo Turn your device sideways', `英語になる（今は ${await shown()}）`);
+  await g.shot('title');
+  // 初めての人が、1つ目の装備を選ぶ所まで
+  await begin(g);
+  const sword = (await g.run())!.gear.find((x) => x.k === 'sword')!;
+  await g.press(`gear${sword.id}`);
+  await g.shot('red');
+  check((await g.progress()).tips.join() === 'choose', '装備を選んだら、1つ目の説明が終わる');
+  await g.press('act');
+  await g.until('Battle:1-1-');
+  await g.shot('wear');
+  check((await g.progress()).tips.join() === 'choose,red', '赤い所の説明は、使ったら終わる');
+  await g.load();
+  await g.press('settings', 'lang');
+  check((await shown()) === 'ja 素の釜 横向きにしてください', `日本語になる（今は ${await shown()}）`);
+  await g.shot('settings');
+  await g.press('credits');
+  await g.until('Credits:', true);
+  await g.shot('credits');
+  await g.press('back', 'back');
+  await g.until('Title:', true);
+  await g.load();
+  await g.done();
+  return `${name}：言語の選択と切り替え：成功`;
+}
+
 /** キーボードだけで初期煮物を選んで始め、1手進める。「最初から」は2回押し */
 async function keyboard(): Promise<string> {
   const g = await openGame('key', { viewport: { width: 1280, height: 720 } }, false);
@@ -1340,7 +1395,7 @@ const all: Record<string, () => Promise<string>> = {
   phone_menu: () => menu('phone_menu', PHONE, false),
   course: () => wholeCourse('course', PHONE),
   debug: debugPanel,
-  revive,
+  revive: () => revive('revive'),
   settings: settingsAfterWin,
   pc_feel: () => feel('pc_feel', PC),
   phone_feel: () => feel('phone_feel', PHONE),
@@ -1362,6 +1417,20 @@ const all: Record<string, () => Promise<string>> = {
   custom: () => custom('custom', PHONE),
   keyboard,
   portrait,
+  phone_en: () => oneHunt('phone_en', PHONE, false),
+  phone_en_menu: () => menu('phone_en_menu', PHONE, false),
+  course_en: () => wholeCourse('course_en', PC),
+  phone_en_chips: () => chips('phone_en_chips', PHONE),
+  phone_en_furnace: () => furnace('phone_en_furnace', PHONE),
+  extra_en: () => extra('extra_en', PC),
+  phone_en_extracamp: () => extraCamp('phone_en_extracamp', PHONE),
+  phone_en_jars: () => jars('phone_en_jars', PHONE),
+  events_en: () => events('events_en', PHONE),
+  phone_en_records: () => records('phone_en_records', PHONE),
+  phone_en_presets: () => presets('phone_en_presets', PHONE),
+  revive_en: () => revive('revive_en'),
+  pc_language: () => language('pc_language', PC),
+  phone_language: () => language('phone_language', PHONE),
 };
 const only = process.argv.slice(3);
 const queue = Object.entries(all).filter(([k]) => !only.length || only.includes(k));
@@ -1374,15 +1443,22 @@ async function attempt(name: string, f: () => Promise<string>): Promise<void> {
     log(`${name} ${e}`);
   }
 }
-// 長い物から8つずつ
+// 長い物から順に始める。最後に1つだけ残って待つのを避ける
+const LONG = ['course', 'course_en', 'phone', 'phone_en', 'pc', 'extra', 'extra_en', 'extra_phone'];
+const rank = (k: string) => (LONG.indexOf(k) + LONG.length + 1) % (LONG.length + 1);
+queue.sort(([a], [b]) => rank(a) - rank(b));
 await Promise.all(
-  Array.from({ length: 8 }, async () => {
+  Array.from({ length: Math.max(4, Math.min(14, availableParallelism() - 2)) }, async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       await attempt(...next);
     }
   }),
 );
 if (low.size) log(`高さ${TOUCH_MIN}未満の押せる場所：${[...low].map(([id, h]) => `${id} ${h}`).join('、')}`);
+if (spilt.size) {
+  failed = true;
+  log(`失敗：文字のはみ出しか重なり\n${[...spilt].map(([s, at]) => `  ${at}：${s}`).join('\n')}`);
+}
 await Promise.all(browsers.map((b) => b.close()));
 server.close();
 process.exitCode = failed ? 1 : 0;

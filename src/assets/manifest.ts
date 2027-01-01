@@ -40,8 +40,8 @@ export interface Asset<K extends string = ArtKey> {
   url: string;
 }
 
-/** コードで作った、仮の絵と音 */
-const made = <K extends ArtKey | SfxKey | BgmKey>(key: K, path: string): Asset<K> => ({ key, path, origin: 'ai', author: 'Claude', license: '自作の仮素材', url: '' });
+/** コードで作った絵と音 */
+const made = <K extends ArtKey | SfxKey | BgmKey>(key: K, path: string): Asset<K> => ({ key, path, origin: 'ai', author: 'Claude', license: '自作', url: '' });
 
 /** 絵が決まったら、ここに1件ずつ足す。ない間は PLACEHOLDER で描く */
 export const ASSETS: readonly Asset[] = [

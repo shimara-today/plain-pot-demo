@@ -39,7 +39,7 @@ test('全体への攻撃で、1体目が防いでも、傷を与えた当たり�
 });
 
 test('設定は保存でき、読めない値は初期値に戻る', () => {
-  const first = { sfx: 2, bgm: 3, shake: true };
+  const first = { sfx: 2, bgm: 3, shake: true, lang: null };
   expect(readSettings(null)).toEqual(first);
   for (const text of ['{', '5', '[]', '"x"', '{"sfx":9,"bgm":-1,"shake":"no"}', '{"sfx":1.5,"bgm":null}']) expect(readSettings(text), text).toEqual(first);
   // 端末が動きを減らす設定でも、自分で選んだ方に従う
@@ -48,6 +48,9 @@ test('設定は保存でき、読めない値は初期値に戻る', () => {
 
   const s = memory();
   const store = createStore(() => s);
-  store.saveSettings({ sfx: 0, bgm: 5, shake: false });
-  expect(store.loadSettings(true)).toEqual({ sfx: 0, bgm: 5, shake: false });
+  // 言語がなかった時の設定も、そのまま読める。知らない言語は、選び直してもらう
+  expect(readSettings('{"sfx":1,"bgm":0,"shake":false}')).toEqual({ sfx: 1, bgm: 0, shake: false, lang: null });
+  expect(readSettings('{"lang":"fr"}').lang).toBe(null);
+  store.saveSettings({ sfx: 0, bgm: 5, shake: false, lang: 'en' });
+  expect(store.loadSettings(true)).toEqual({ sfx: 0, bgm: 5, shake: false, lang: 'en' });
 });

@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { isExtra } from '../../core/data/extra.ts';
 import { isJar, type GearId } from '../../core/data/gear.ts';
 import { relicSlots, relicValue, type RelicId, type Series } from '../../core/data/relics.ts';
+import type { TipId } from '../../core/tips.ts';
 import type { StyleId } from '../../core/data/styles.ts';
 import { DEEP_STEW, type TitleId } from '../../core/data/titles.ts';
 import type { GearNumbers, Tune } from '../../core/data/tune.ts';
@@ -207,7 +208,7 @@ export function gearCard(
   const tall = lines.length > 2;
   tile.add([
     art(scene, 0, tall ? -108 : -96, `gear_${k}`, tall ? 84 : 104),
-    label(scene, 0, tall ? -48 : -24, t(`gear.${k}`), { ox: 0.5 }),
+    label(scene, 0, tall ? -48 : -24, t(`gear.${k}`), { ox: 0.5, fit: CARD_W - 20 }),
     rich(scene, 0, tall ? 32 : lines.length > 1 ? 42 : 30, lines.join('\n'), { ox: 0.5, color: C.mut, tips: false, gap: 1.05 }),
   ]);
   const lv = o.g ? o.g.lv : lvOf(o.stew, null);
@@ -260,6 +261,17 @@ export function relicKind(scene: Phaser.Scene, x: number, y: number, series: Ser
   const name = label(scene, 0, 0, t('relicKind', { series: t(`series.${series}`) }), { color });
   const stars = Array.from({ length: rank }, (_, i) => scene.add.star(name.width + 32 + i * 42, 0, 5, 9, 20, color));
   return scene.add.container(x, y, [name, ...stars]);
+}
+
+/** 初回の説明の板。押せる物には重ねない。x と y は指している所で、shift は板だけを横へずらす幅 */
+export function guideBar(scene: Phaser.Scene, x: number, y: number, id: TipId, point: 'left' | 'down', wrap = 900, shift = 0): void {
+  const text = rich(scene, 0, 0, tr(`tip.${id}`), { ox: 0.5, wrap, tips: false });
+  const [w, h] = [text.width + 60, text.height + 32];
+  const [cx, cy] = point === 'left' ? [x + 24 + w / 2, y] : [x + shift, y - 24 - h / 2];
+  const tail = point === 'left' ? [22, 0, 22, 40, 0, 20] : [0, 0, 40, 0, 20, 22];
+  scene.add.polygon(point === 'left' ? x + 13 : x, point === 'left' ? y : y - 13, tail, C.info);
+  box(scene, cx, cy, w, h, C.deep).setStrokeStyle(5, C.info);
+  scene.children.bringToTop(text.setPosition(cx, cy));
 }
 
 export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, color: number = C.panel): Phaser.GameObjects.Polygon {

@@ -1,24 +1,11 @@
 import Phaser from 'phaser';
-import { aboutOf, END, NUM, TERM } from '../../i18n/index.ts';
+import { aboutOf } from '../../i18n/index.ts';
 import { C, FONT, family, label, type LabelOpts } from '../theme.ts';
+import { linesOf, type Line } from './lines.ts';
 import { bindTip } from './tip.ts';
 
 /** 変わる数字の色 */
 const NUM_COLOR = C.gold;
-/** 行の頭に来ない文字 */
-const TAIL = /^[、。）」！？ー]/;
-
-/** 項目の間の空き（join.items） */
-const GAP = '　';
-
-/** 折り返しの途中で切れない、ひとまとまり */
-interface Atom {
-  s: string;
-  w: number;
-  color?: number;
-  term?: string;
-}
-
 export interface RichOpts extends LabelOpts {
   /** 変わる数字の色。塗りの濃いボタンでは、文字と同じ色にする */
   num?: number;
@@ -52,57 +39,23 @@ function heart(scene: Phaser.Scene, x: number, y: number, size: number): Phaser.
   return g.fillPoints(HEART.map(([px, py]) => new Phaser.Math.Vector2(px! * size, py! * size)), true);
 }
 
-function atomsOf(text: string, font: string, size: number, num: number, tips: boolean): Atom[] {
-  const out: Atom[] = [];
-  const put = (s: string, more: Partial<Atom> = {}) => out.push({ s, w: s === '♡' ? size * 0.95 : widthOf(s, font), ...more });
-  const marked = new RegExp(`${NUM}([^${END}]*)${END}|${TERM}([\\w.]+):([^${END}]*)${END}|[A-Za-z0-9+\\-×/.]+|[^]`, 'gu');
-  for (const [all, n, term, word] of text.matchAll(marked)) {
-    if (n !== undefined) put(n, { color: num });
-    else if (term) put(word!, tips ? { term, color: C.info } : {});
-    else put(all);
-  }
-  return out;
-}
-
 /** 折り返した行に分ける */
-function linesOf(text: string, o: RichOpts): { atoms: Atom[]; w: number }[] {
+function layout(text: string, o: RichOpts): Line[] {
   const size = o.size ?? 40;
   const font = `${o.display ? 'normal' : 'bold'} ${size}px ${family(o.display ? FONT.display : FONT.body)}`;
-  const wrap = o.wrap ?? Infinity;
-  const lines: { atoms: Atom[]; w: number }[] = [];
-  for (const row of text.split('\n')) {
-    let line = { atoms: [] as Atom[], w: 0 };
-    lines.push(line);
-    for (const a of atomsOf(row, font, size, o.num ?? NUM_COLOR, o.tips ?? true)) {
-      if (line.w + a.w > wrap && line.atoms.length && !TAIL.test(a.s)) {
-        // 並べた項目の途中では切らず、項目ごと次の行へ送る
-        const at = line.atoms.findLastIndex((x) => x.s === GAP);
-        const rest = at > 0 ? line.atoms.slice(at + 1) : [];
-        const w = rest.reduce((sum, x) => sum + x.w, 0);
-        const move = at > 0 && w + a.w <= wrap;
-        if (move) {
-          line.w -= w + line.atoms[at]!.w;
-          line.atoms.length = at;
-        }
-        lines.push((line = move ? { atoms: rest, w } : { atoms: [], w: 0 }));
-        if (a.s === GAP && !line.atoms.length) continue;
-      }
-      line.atoms.push(a);
-      line.w += a.w;
-    }
-  }
-  return lines;
+  return linesOf(text, o.wrap ?? Infinity, (s) => (s === '♡' ? size * 0.95 : widthOf(s, font)));
 }
 
 /** 描かずに、行の数だけを調べる */
-export const lineCount = (text: string, o: RichOpts = {}): number => linesOf(text, o).length;
+export const lineCount = (text: string, o: RichOpts = {}): number => layout(text, o).length;
 
 /** 高さと幅が分かる、印付きの文 */
 export class Rich extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number, text: string, o: RichOpts = {}) {
     super(scene, x, y);
     const size = o.size ?? 40;
-    const lines = linesOf(text, o);
+    const lines = layout(text, o);
+    const tips = o.tips ?? true;
     const high = size * (o.gap ?? 1.2);
     const w = Math.max(...lines.map((l) => l.w));
     const h = high * lines.length;
@@ -116,14 +69,14 @@ export class Rich extends Phaser.GameObjects.Container {
         const a = line.atoms[n]!;
         let { s, w: aw } = a;
         if (s === '♡') this.add(heart(scene, at + aw / 2, cy, size * 0.82));
-        else if (a.term) this.add(this.termOf(s, at, cy, aw, size, a.term, o));
+        else if (a.term && tips) this.add(this.termOf(s, at, cy, aw, size, a.term, o));
         else {
           // 同じ色の続きは、1つの文字にまとめる
-          for (let next = line.atoms[n + 1]; next && next.s !== '♡' && !next.term && next.color === a.color; next = line.atoms[++n + 1]) {
+          for (let next = line.atoms[n + 1]; next && next.s !== '♡' && !(next.term && tips) && next.num === a.num; next = line.atoms[++n + 1]) {
             s += next.s;
             aw += next.w;
           }
-          this.add(label(scene, at - 2, cy, s, { size, color: a.color ?? o.color, display: o.display }));
+          this.add(label(scene, at - 2, cy, s, { size, color: a.num ? (o.num ?? NUM_COLOR) : o.color, display: o.display }));
         }
         at += aw;
       }

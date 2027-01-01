@@ -1,9 +1,10 @@
 import { activeStyle } from '../../core/progress.ts';
-import { t } from '../../i18n/index.ts';
+import { LANGS, t, type Lang } from '../../i18n/index.ts';
 import type { BgmKey } from '../../assets/manifest.ts';
 import { VOLUME_MAX } from '../../platform/save.ts';
 import { audio } from '../audio.ts';
 import { Fx } from '../fx/Fx.ts';
+import { useLang } from '../lang.ts';
 import { session } from '../session.ts';
 import { C, H, W, label, SIZE } from '../theme.ts';
 import { openCustom } from '../../custom/panel.ts';
@@ -14,7 +15,7 @@ import { BaseScene } from './BaseScene.ts';
 
 const CUSTOM_TAPS = 7;
 
-/** 設定。言語の切り替えは、後でここに足す */
+/** 設定 */
 export class Settings extends BaseScene {
   /** 歯車を続けて押した回数と、最後に押した時刻 */
   private taps = 0;
@@ -66,22 +67,37 @@ export class Settings extends BaseScene {
   protected draw(): void {
     label(this, W / 2, 110, t('settings'), { display: true, size: SIZE.top, ox: 0.5 });
     this.backButton();
-    const at = { w: 700, h: 140, size: SIZE.body };
-    const [left, right] = [W / 2 - 370, W / 2 + 370];
-    this.volume(left, 290, 'sfx');
-    this.volume(right, 290, 'bgm');
-    const { shake } = session.settings;
-    button(this, { ...at, id: 'shake', x: left, y: 460, text: t('set.shake', { on: t(shake ? 'on' : 'off') }), onTap: () => this.setShake(!shake) });
-    button(this, { ...at, id: 'howto', x: right, y: 460, text: t('howto'), onTap: () => this.openHowto() });
-    button(this, { ...at, id: 'chart', x: left, y: 620, text: t('chartButton'), onTap: () => this.openChart(session.tune, activeStyle(session.course)) });
-    button(this, { ...at, id: 'titles', x: right, y: 620, text: t('titles'), onTap: () => this.scene.start('Titles') });
-    button(this, { ...at, id: 'guide', x: left, y: 780, text: t('extraGuide'), onTap: () => this.openExtraGuide() });
-    button(this, { ...at, id: 'log', x: right, y: 780, text: t('log.last'), onTap: session.log.length ? () => this.openLog() : null });
-    if (this.from !== 'Title') button(this, { ...at, id: 'title', x: left, y: 940, text: t('toTitle'), onTap: () => this.scene.start('Title') });
-    button(this, { ...at, id: 'records', x: right, y: 940, text: t('records.own'), onTap: () => this.scene.start('Records', { from: 'Settings', tab: 'own' }) });
+    const { shake, lang } = session.settings;
+    this.volume(W / 2 - 440, 290, 'sfx');
+    this.volume(W / 2 + 460, 290, 'bgm');
+    const rows: [id: string, text: string, onTap: (() => void) | null][][] = [
+      [
+        ['lang', t('set.lang'), () => this.setLang(LANGS[(LANGS.indexOf(lang ?? 'ja') + 1) % LANGS.length]!)],
+        ['shake', t('set.shake', { on: t(shake ? 'on' : 'off') }), () => this.setShake(!shake)],
+        ['titles', t('titles'), () => this.scene.start('Titles')],
+      ],
+      [
+        ['howto', t('howto'), () => this.openHowto()],
+        ['chart', t('chartButton'), () => this.openChart(session.tune, activeStyle(session.course))],
+        ['guide', t('extraGuide'), () => this.openExtraGuide()],
+      ],
+      [
+        ['log', t('log.last'), session.log.length ? () => this.openLog() : null],
+        ['records', t('records.own'), () => this.scene.start('Records', { from: 'Settings', tab: 'own' })],
+        ['credits', t('credits'), () => this.scene.start('Credits')],
+      ],
+    ];
+    rows.forEach((row, r) => row.forEach(([id, text, onTap], n) => button(this, { id, x: W / 2 + (n - 1) * 610, y: 470 + r * 165, w: 580, h: 140, size: SIZE.body, text, onTap })));
+    if (this.from !== 'Title') button(this, { id: 'title', x: W / 2, y: 980, w: 580, h: 140, size: SIZE.body, text: t('toTitle'), onTap: () => this.scene.start('Title') });
     const gear = new Tile(this, { id: 'custom', x: W - 90, y: H - 90, w: 130, h: 130, onTap: () => this.tapGear() });
     gear.add(art(this, 0, 0, 'icon_gear', 66));
     if (this.taps > 2) label(this, W - 180, H - 90, t('custom.left', { n: CUSTOM_TAPS - this.taps }), { color: C.mut, ox: 1 });
+  }
+
+  private setLang(lang: Lang): void {
+    session.change({ lang });
+    useLang(lang);
+    this.redraw();
   }
 
   /** 揺れを入れた時は、どのくらい揺れるかを見せる */

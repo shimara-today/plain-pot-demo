@@ -81,7 +81,7 @@ export class Road extends BaseScene {
       const x = (n - (road.foes.length - 1) / 2) * 280;
       tile.add([
         art(this, x, -96, `enemy_${f.k}`, 180),
-        label(this, x, 24, enemyName(f.k, f.strong), { ox: 0.5, size: SIZE.body, color: f.strong ? C.hot : C.ink }),
+        label(this, x, 24, enemyName(f.k, f.strong), { ox: 0.5, size: SIZE.body, color: f.strong ? C.hot : C.ink, fit: 270 }),
       ]);
     });
     const drops = road.foes.flatMap((f) => ENEMIES[f.k].drops);

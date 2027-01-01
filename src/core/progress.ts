@@ -5,6 +5,7 @@ import { STYLE_IDS, STYLE_OFFER, type StyleId } from './data/styles.ts';
 import type { TitleId } from './data/titles.ts';
 import { readTune, type Tune } from './data/tune.ts';
 import { rnd } from './rng.ts';
+import type { TipId } from './tips.ts';
 import type { Start } from './run.ts';
 import { maxHp, slotsOf, startGear } from './style.ts';
 import { MAT_IDS, type Gear, type Mats, type Run, type Stats } from './types.ts';
@@ -76,6 +77,8 @@ export interface Progress {
   records: CourseRecord[];
   /** 無限煮会の説明を読んだ */
   toldExtra: boolean;
+  /** もう見た、初回の説明 */
+  tips: TipId[];
   course: Course;
 }
 
@@ -99,7 +102,7 @@ export interface StewResult {
 }
 
 export const emptyCourse = (): Course => ({ stews: [], owned: [], equipped: [], counts: {}, ended: false, style: null, styleOn: true, bonusHp: 0, titled: [], offer: [], lost: 0, chest: [], custom: null });
-export const emptyProgress = (): Progress => ({ codex: [], plays: 0, wins: 0, best: 0, titles: [], title: null, records: [], toldExtra: false, course: emptyCourse() });
+export const emptyProgress = (): Progress => ({ codex: [], plays: 0, wins: 0, best: 0, titles: [], title: null, records: [], toldExtra: false, tips: [], course: emptyCourse() });
 
 /** 自分で終えたか、煮会3以降に負けたら、コースは終わり */
 export const courseDone = (c: Course): boolean => c.ended || (c.stews.length >= STEWS && !c.stews[c.stews.length - 1]!.win);

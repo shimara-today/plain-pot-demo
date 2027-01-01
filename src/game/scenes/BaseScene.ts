@@ -17,6 +17,7 @@ import { session } from '../session.ts';
 import { C, H, PAD, W, css, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { BackdropView, type Backdrop } from '../ui/backdrop.ts';
+import { spills } from '../ui/spill.ts';
 import { Tile, type TileOpts } from '../ui/Tile.ts';
 import { lineCount, rich } from '../ui/rich.ts';
 import { logBlocks, logPages, type LogRow } from '../ui/logText.ts';
@@ -131,6 +132,7 @@ export abstract class BaseScene extends Phaser.Scene {
   private ready(): void {
     // 自動検査が、押せる物の場所を知るのに使う
     this.game.canvas.dataset.tiles = JSON.stringify(Object.fromEntries(this.tiles().map((x) => [x.id, [x.x, x.y, x.height]])));
+    this.game.canvas.dataset.spill = JSON.stringify(spills(this.children.list.slice(this.overlay ? this.under : 0)));
     this.setMark(`${this.scene.key}:${this.mark()}${this.overlay ? '?' : ''}`);
   }
 
@@ -266,7 +268,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
   /** 上の帯：場所、体力、煮物、素材の順。どの画面でも同じ位置に置く。戦闘は体力を下に出すので hp を省く */
   protected topBar(run: Run, o: { place: string; hp?: boolean; onRelics?: () => void; mats?: boolean; right?: number }): void {
-    label(this, PAD, 84, o.place, { display: true, size: SIZE.body });
+    label(this, PAD, 84, o.place, { display: true, size: SIZE.body, fit: o.hp ? 500 : 830 });
     if (o.hp) {
       const hero = run.heroes[0]!;
       label(this, 560, 62, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });

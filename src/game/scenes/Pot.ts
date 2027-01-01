@@ -1,6 +1,7 @@
 import { potMats, relicOf } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import { wasteBonus, type StewResult } from '../../core/progress.ts';
+import { tipFor } from '../../core/tips.ts';
 import { MAT_IDS, type MatId, type Mats, type Run } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
 import { audio } from '../audio.ts';
@@ -9,7 +10,7 @@ import { session } from '../session.ts';
 import { C, H, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
-import { button, panel, relicAbout, relicKind, stewName } from '../ui/widgets.ts';
+import { button, guideBar, panel, relicAbout, relicKind, stewName } from '../ui/widgets.ts';
 import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 
@@ -40,6 +41,8 @@ export class Pot extends BaseScene {
     label(this, W / 2, 84, t(run.win ? 'potWin' : 'potLose'), { display: true, size: SIZE.head, ox: 0.5, color: run.win ? C.ok : C.hot });
     // 余りや変わり種の決まりは「？」に置く。増える体力は、減らした時に右へ出る
     label(this, W / 2, 196, t('potTitle'), { ox: 0.5, size: SIZE.body });
+
+    if (tipFor(session.progress, run)) guideBar(this, W / 2 + 570, 266, 'pot', 'down');
 
     MAT_IDS.forEach((k, i) => {
       const x = W / 2 + (i - 1) * 520;
@@ -118,6 +121,7 @@ export class Pot extends BaseScene {
 
   private brew(): void {
     const { chosen } = this;
+    session.told('pot');
     session.finish(chosen);
     const result = session.result!;
     void this.animate((fx) => this.showBrew(fx, chosen, result)).then(() => {

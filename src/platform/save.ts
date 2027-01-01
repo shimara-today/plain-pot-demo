@@ -8,6 +8,8 @@ import { TITLE_IDS, type TitleId } from '../core/data/titles.ts';
 import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
 import { isLogEntry, LOG_MAX, type LogEntry } from '../core/log.ts';
 import { equipRest, emptyProgress, emptyCourse, RECORD_MAX, recordOf, stackOf, usedSlots, type CourseRecord, type StewRecord, type Progress, type Course } from '../core/progress.ts';
+import { LANGS, type Lang } from '../i18n/index.ts';
+import { TIP_IDS } from '../core/tips.ts';
 import { MAT_IDS, PLUS_KEYS, TRAIT_IDS, type Gear, type Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、煮物は残す */
@@ -28,6 +30,8 @@ export interface Settings {
   bgm: number;
   /** 画面全体を揺らす */
   shake: boolean;
+  /** null なら、まだ選んでいない */
+  lang: Lang | null;
 }
 
 export type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -126,7 +130,7 @@ export function readProgress(text: string | null): Progress {
     const codex = relicList([...relicList(o.codex), ...relicList(o.owned), ...relicList(o.stew?.owned), ...course.owned]);
     const titles = titleList(o.titles);
     const title = titles.find((x) => x === o.title) ?? null;
-    return { codex, plays: count(o.plays), wins: count(o.wins), best: count(o.best), titles, title, records: readRecords(o.records), toldExtra: o.toldExtra === true, course };
+    return { codex, plays: count(o.plays), wins: count(o.wins), best: count(o.best), titles, title, records: readRecords(o.records), toldExtra: o.toldExtra === true, tips: idList(TIP_IDS, o.tips), course };
   } catch {
     return emptyProgress();
   }
@@ -185,7 +189,7 @@ export function readSettings(text: string | null, shake = true): Settings {
   } catch {
     // 読めなければ、初期値にする
   }
-  return { sfx: volume(o.sfx, 2), bgm: volume(o.bgm, 3), shake: typeof o.shake === 'boolean' ? o.shake : shake };
+  return { sfx: volume(o.sfx, 2), bgm: volume(o.bgm, 3), shake: typeof o.shake === 'boolean' ? o.shake : shake, lang: LANGS.find((x) => x === o.lang) ?? null };
 }
 
 /** 保存できない環境では、閉じるまでの間だけ覚えておく */

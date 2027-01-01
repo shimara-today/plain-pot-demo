@@ -3,7 +3,9 @@ import { Battle } from './scenes/Battle.ts';
 import { Boot } from './scenes/Boot.ts';
 import { Camp } from './scenes/Camp.ts';
 import { Carry } from './scenes/Carry.ts';
+import { Credits } from './scenes/Credits.ts';
 import { Final } from './scenes/Final.ts';
+import { Language } from './scenes/Language.ts';
 import { Pot } from './scenes/Pot.ts';
 import { Records } from './scenes/Records.ts';
 import { Relics } from './scenes/Relics.ts';
@@ -23,6 +25,6 @@ export function startGame(parent: string): Phaser.Game {
     // 16×16の絵を半端な倍率で出しても、粒の形を残す（WebGLだけ）
     render: { smoothPixelArt: true },
     scale: { parent, mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: W, height: H },
-    scene: [Boot, Title, Style, Battle, Camp, Pot, Result, Carry, Final, Relics, Road, Settings, Titles, Records],
+    scene: [Boot, Language, Title, Style, Battle, Camp, Pot, Result, Carry, Final, Relics, Road, Settings, Titles, Records, Credits],
   });
 }

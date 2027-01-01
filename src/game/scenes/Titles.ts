@@ -22,8 +22,8 @@ export class Titles extends BaseScene {
 
   protected draw(): void {
     const { titles, title } = session.progress;
-    label(this, PAD, 84, t('titles'), { display: true, size: SIZE.head });
-    label(this, PAD + 240, 92, t('titles.note'), { color: C.mut });
+    const head = label(this, PAD, 84, t('titles'), { display: true, size: SIZE.head });
+    label(this, PAD + head.width + 40, 92, t('titles.note'), { color: C.mut });
     this.backButton();
     TITLE_IDS.forEach((id, i) => {
       const have = titles.includes(id);

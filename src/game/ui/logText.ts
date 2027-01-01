@@ -20,12 +20,14 @@ export interface LogBlock {
 }
 
 const gear = (k: string): string => t(`gear.${k}` as 'gear.sword');
+/** 文の中に並べる。印は残す */
+const listOf = (list: readonly string[]): string => (list.length ? list.reduce((a, b) => tr('join.slash', { a, b })) : '');
 const noted = (text: string, notes: (string | false | undefined)[]): string => {
   const list = notes.filter((x): x is string => !!x);
-  return list.length ? tr('log.note', { text, note: list.join('、') }) : text;
+  return list.length ? tr('log.note', { text, note: listOf(list) }) : text;
 };
 const foeName = ({ k, no }: LogFoe): string => `${enemyName(k)}${no ?? ''}`;
-const mats = (list: readonly LogMat[]): string => list.map((m) => matName(m.mat, m.trait) + (m.n > 1 ? t('times', { n: m.n }) : '')).join('、');
+const mats = (list: readonly LogMat[]): string => listOf(list.map((m) => matName(m.mat, m.trait) + times(m.n)));
 const hpBy = (n: number): string => (n ? tr(n > 0 ? 'plus.heal' : 'log.hurt', { n: Math.abs(n) }) : '');
 
 function actText(x: LogAct): string {
@@ -75,12 +77,12 @@ function rowsOf(e: LogEntry): LogRow[] {
       return [
         { kind: 'head', text: tr('log.start', { stew: stewName(e.stew) }) },
         row(tr('hpOf', { hp: e.hp, max: e.max })),
-        row(tr('keywordLine', { name: t('tune.gearTitle'), about: e.gear.map(gear).join('、') })),
-        ...(relics.length ? [row(tr('keywordLine', { name: t('relic'), about: relics.join('、') }))] : []),
+        row(tr('keywordLine', { name: t('tune.gearTitle'), about: listOf(e.gear.map(gear)) })),
+        ...(relics.length ? [row(tr('keywordLine', { name: t('relic'), about: listOf(relics) }))] : []),
       ];
     }
     case 'fight': {
-      const foes = e.foes.map((f) => enemyName(f.k, f.strong)).join('、');
+      const foes = listOf(e.foes.map((f) => enemyName(f.k, f.strong)));
       return [{ kind: 'head', text: placeText(e, foes) }];
     }
     case 'event':

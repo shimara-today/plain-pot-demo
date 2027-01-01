@@ -35,7 +35,7 @@ export class Final extends BaseScene {
     const choose = canExtend(session.course);
     const n = stews.length;
     const title = choose ? t('finalChoose', { stew: stewName(n) }) : n > STEWS ? t('finalExtra', { stew: stewName(n), wins }) : t('finalTitle', { all: STEWS, wins });
-    label(this, W / 2, 130, title, { display: true, size: n > STEWS ? SIZE.head : SIZE.top, ox: 0.5, color: choose || wins === STEWS ? C.ok : C.ink });
+    label(this, W / 2, 130, title, { display: true, size: n > STEWS ? SIZE.head : SIZE.top, ox: 0.5, fit: 1100, color: choose || wins === STEWS ? C.ok : C.ink });
     if (session.course.custom) label(this, 40, 200, t('custom'), { size: SIZE.body, color: C.mut });
     if (best > STEWS) label(this, W / 2, 210, t('bestRecord', { n: stewName(best) }), { ox: 0.5, color: C.mut });
 

@@ -70,10 +70,12 @@ export interface LabelOpts {
   oy?: number;
   wrap?: number;
   align?: 'left' | 'center' | 'right';
+  /** この幅を超えたら、縮めて収める */
+  fit?: number;
 }
 
 export function label(scene: Phaser.Scene, x: number, y: number, text: string, o: LabelOpts = {}): Phaser.GameObjects.Text {
-  return scene.add
+  const at = scene.add
     .text(Math.round(x), Math.round(y), text, {
       fontFamily: family(o.display ? FONT.display : FONT.body),
       fontStyle: o.display ? 'normal' : 'bold',
@@ -84,6 +86,7 @@ export function label(scene: Phaser.Scene, x: number, y: number, text: string, o
       ...(o.wrap ? { wordWrap: { width: o.wrap, useAdvancedWrap: true } } : {}),
     })
     .setOrigin(o.ox ?? 0, o.oy ?? 0.5);
+  return o.fit ? at.setScale(Math.min(1, o.fit / at.width)) : at;
 }
 
 /** 角の欠け1段の大きさ */

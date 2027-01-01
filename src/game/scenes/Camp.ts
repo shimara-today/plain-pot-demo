@@ -7,6 +7,7 @@ import { recipeOf, type GearId } from '../../core/data/gear.ts';
 import { moreMats } from '../../core/log.ts';
 import { canAdd, choicesOf, enough, leftAll, leftOf, plansFor, type Choice, type Picked, type Plan } from '../../core/pick.ts';
 import { slotsOf, statsOf } from '../../core/style.ts';
+import { tipFor } from '../../core/tips.ts';
 import { MAT_IDS, TRAIT_IDS, type Action, type GameEvent, type Gear, type MatId, type Run, type TraitId } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
 import { Fx } from '../fx/Fx.ts';
@@ -17,7 +18,7 @@ import { C, H, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { CARD_H, CARD_W, CARD_Y, cardX, arrow, brewAbout, brewBadge, button, effectLines, gearTitle, gearAbout, gearCard, joinItems, matArt, matName, panel, plusLine, relicAbout, relicKind, shortWords } from '../ui/widgets.ts';
+import { CARD_H, CARD_W, CARD_Y, cardX, arrow, brewAbout, brewBadge, button, effectLines, gearTitle, gearAbout, gearCard, guideBar, joinItems, matArt, matName, panel, plusLine, relicAbout, relicKind, shortWords } from '../ui/widgets.ts';
 import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
@@ -119,7 +120,8 @@ export class Camp extends BaseScene {
     else if (picked.length) this.drawList();
     else {
       if (this.note) rich(this, X, 210, this.note, { size: SIZE.body, color: C.ok, oy: 0, wrap: WIDE });
-      label(this, X, 400, t('campEmpty'), { size: SIZE.body });
+      const empty = label(this, X, 400, t('campEmpty'), { size: SIZE.body });
+      if (tipFor(session.progress, run)) guideBar(this, X + empty.width + 24, 400, 'camp', 'left', 660);
     }
     this.drawMats();
     this.drawForecast();
@@ -617,6 +619,7 @@ export class Camp extends BaseScene {
   }
 
   private leave(): void {
+    session.told('camp');
     session.act({ type: 'leaveCamp' });
     this.scene.start(sceneFor(this.run));
   }

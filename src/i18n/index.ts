@@ -1,12 +1,21 @@
 /** 画面の文章を取り出す。文章は texts/*.csv に書き、texts.gen.ts は自動で作る */
-import { ja } from './texts.gen.ts';
+import { en, ja } from './texts.gen.ts';
 
 export type Key = keyof typeof ja;
-/** 他の言語は、この形を埋める。抜けがあれば型検査で分かる（英語は M4） */
-export type Lang = Record<Key, string>;
+/** 他の言語は、この形を埋める。抜けがあれば型検査で分かる */
+type Table = Record<Key, string>;
+const TABLES = { ja, en } satisfies Record<string, Table>;
+export type Lang = keyof typeof TABLES;
+/** 選ぶ時の名前。どちらの言語の画面でも同じに出すので、CSVには置かない */
+export const LANG_NAMES: Record<Lang, string> = { ja: '日本語', en: 'English' };
+export const LANGS = Object.keys(TABLES) as Lang[];
 
 /** 今の言語の文章 */
-const table: Lang = ja;
+let table: Table = ja;
+/** 言語を替える。画面は、この後で描き直す */
+export function setLang(lang: Lang): void {
+  table = TABLES[lang];
+}
 
 /** 文章の中の {名前} */
 type Vars<S extends string> = S extends `${string}{${infer V}}${infer Rest}` ? V | Vars<Rest> : never;

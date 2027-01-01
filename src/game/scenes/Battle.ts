@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { alive, incoming, intent, jarPicks, lastFight, planOf } from '../../core/battle.ts';
 import type { BgmKey } from '../../assets/manifest.ts';
 import { statsOf } from '../../core/style.ts';
+import { tipFor, type TipId } from '../../core/tips.ts';
 import type { Gear, Run } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
 import { audio } from '../audio.ts';
@@ -13,7 +14,7 @@ import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { brewBadge, button, effectLines, gearAbout, gearCard, HpBar, joinItems, joinSlash, panel, stewName, styleBadge } from '../ui/widgets.ts';
+import { brewBadge, button, CARD_W, CARD_Y, cardX, effectLines, gearAbout, gearCard, guideBar, HpBar, joinItems, joinSlash, panel, stewName, styleBadge } from '../ui/widgets.ts';
 import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
@@ -34,6 +35,8 @@ export class Battle extends BaseScene {
   private views = new Map<number, EnemyView>();
   private cards = new Map<number, Tile>();
   private run!: Run;
+  /** 今出している、初回の説明 */
+  private tip: TipId | null = null;
 
   constructor() {
     super('Battle');
@@ -105,6 +108,7 @@ export class Battle extends BaseScene {
     });
     this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', ring: this.chosen === 0 ? C.ink : undefined, onTap: () => this.choose(0) }));
     this.drawPlan();
+    this.drawTip(incoming(after));
 
     this.stage = {
       enemy: (id: number) => this.views.get(id)!,
@@ -119,6 +123,18 @@ export class Battle extends BaseScene {
       setThorns: (n: number) => thorns.show(n),
       setWeak: (n: number) => weak.show(n),
     };
+  }
+
+  /** 初回の説明。置く所が空いている時だけ出す */
+  private drawTip(loss: number): void {
+    const { run } = this;
+    const id = this.player ? null : tipFor(session.progress, run, this.chosen === null ? null : loss);
+    const room = id === 'red' ? run.battle!.enemies.length === 1 : run.gear.length <= 4;
+    this.tip = room ? id : null;
+    if (!this.tip) return;
+    // 赤い帯の上か、装備の札の右の空き
+    if (this.tip === 'red') guideBar(this, 470, 652, 'red', 'down', 380, -180);
+    else guideBar(this, cardX(run.gear.length) - CARD_W / 2, CARD_Y, this.tip, 'left', 420);
   }
 
   /** 選んだ装備を使った時の見込み */
@@ -238,6 +254,7 @@ export class Battle extends BaseScene {
     const jar = this.run.gear.find((g) => g.id === gearId && g.inside);
     if (jar) return this.openJar(jar);
     if (this.chosen === gearId) return void this.use();
+    if (this.chosen === null) session.told(this.tip);
     this.unpick();
     this.chosen = gearId;
     // 続けて Enter を押すと「行動する」になるように
@@ -250,6 +267,7 @@ export class Battle extends BaseScene {
     if (this.player || this.chosen === null) return;
     const events = session.act({ type: 'useGear', gearId: this.chosen, targetId: this.target, inside: this.inside });
     if (!events) return;
+    session.told(this.tip);
     this.unpick();
     const player = new EventPlayer(this, this.stage);
     this.player = player;

@@ -51,7 +51,7 @@ export class Records extends BaseScene {
 
   protected draw(): void {
     const { course } = session.progress;
-    label(this, PAD, 84, t('records'), { display: true, size: SIZE.lead });
+    label(this, PAD, 84, t('records'), { display: true, size: SIZE.lead, fit: 530 });
     TABS.forEach((tab, i) => {
       const on = this.tab === tab;
       button(this, { id: `tab_${tab}`, x: 820 + i * 480, y: 84, w: 460, h: 130, text: t(`records.${tab}`), color: on ? C.panel2 : C.deep, ring: on ? C.ink : undefined, onTap: () => this.open(tab) });
@@ -66,7 +66,7 @@ export class Records extends BaseScene {
       const tile = new Tile(this, { id: `record${i}`, x: W / 2, y: 262 + i * 142, w, h: 130, color: on ? C.panel2 : C.panel, ring: on ? C.ink : undefined, onTap: () => this.select(i) });
       let x = -w / 2 + 60;
       if (r.style) {
-        tile.add([art(this, x, 0, `style_${r.style}`, 90).setAlpha(r.styleOn ? 1 : 0.4), label(this, x + 60, 0, name, { size: SIZE.body })]);
+        tile.add([art(this, x, 0, `style_${r.style}`, 90).setAlpha(r.styleOn ? 1 : 0.4), label(this, x + 60, 0, name, { size: SIZE.body, fit: 330 })]);
       }
       x += 440;
       r.owned.forEach((id, n) => {
