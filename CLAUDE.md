@@ -9,6 +9,8 @@
 - 文章のCSVを変えたら npm run texts、仮素材の文字を変えたら npm run fonts でフォントを作り直す
 - 変更後は npm run check（型検査、テスト、ビルド）を通す
 - 画面を変えたら npm run e2e（通しプレイと画面の撮影）も通す
+- 「押せるか」「何ができるか」の判断は src/core に置き、画面に書かない。テストの足し方は docs/TESTING.md
+- 不具合は、先に失敗するテストを書いてから直す
 - 改修の後の確認は check-changes スキルの手順で行う（まとめて実行するのは npm run verify）
 - ルールを変えたら npm run simulate の結果を docs/BALANCE.md に残す
 - 特殊なレリックを変えたら docs/PLAYTEST.md の表も確かめる
