@@ -2,7 +2,7 @@
 
 GitHub Actions で、変更を確かめ、タグを付けると itch.io へ送る。手元の確認は [check-changes](../.claude/skills/check-changes/SKILL.md)。
 
-**まだ一度も GitHub の上では動かしていない**（2027-01-02）。手元で確かめたのは、ワークフローの書式（actionlint）と、新しく写したリポジトリを2コアに絞って動かした `npm ci`、`npm run check`、通しプレイの4分の1。itch.io への送信は試していない。最初の push の後、Actions のタブで結果を見る。
+**まだ一度も GitHub の上では動かしていない**（2027-01-02）。手元で確かめたのは、ワークフローの書式（actionlint）と、新しく写したリポジトリを2コアに絞って動かした `npm ci`、`npm run check`、通しプレイの4組のうち2組。itch.io への送信は試していない。最初の push の後、Actions のタブで結果を見る。
 
 ## いつ、何が動くか
 
