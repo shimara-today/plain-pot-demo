@@ -39,10 +39,11 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `run.ts` | `newRun()` で煮会を始め、`act()` で操作を受ける |
 | `battle.ts` | 戦闘。`useGear()`、敵の予告 `intent()`、敵の強さ `scaleOf()` |
 | `camp.ts` | 小釜。鍛錬、合成、作成、強化鍛錬、煮汁、壺、捨てる、並べ替え |
-| `pick.ts` | 小釜に入れた素材と選んだ装備から、できることと送る行動を決める。小釜の画面は、ここの結果に文章と位置を付けるだけ |
+| `pick.ts` | 小釜に入れた素材と選んだ装備から、できることと送る行動を決める（`choicesOf()`）。逆に、装備からできることは `plansFor()`。小釜の画面は、ここの結果に文章と位置を付けるだけ |
 | `cauldron.ts` | 大釜。素材の数から煮物を決める |
 | `roll.ts`、`road.ts` | 無限煮会の行き先の抽選と、行き先、出来事を選ぶこと |
 | `style.ts` | 初期煮物、Lv、補正を足した装備の数値 `statsOf()`。最大体力 `maxHp()` と、最大耐久の上限 `maxDurability()` |
+| `log.ts` | コースのログ。行動の前後と `GameEvent` から `logOf()` で作る。文章は持たない |
 | `titles.ts` | 称号の条件 `titlesFor()` と効果 |
 | `progress.ts` | コースの進行、引き継ぎ、煮物と初期煮物の付け外し、煮会3に勝った時の記録、最高記録 |
 | `rng.ts` | シード付きの乱数 |
@@ -70,7 +71,7 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | 鍛錬、合成、作成した後の装備 | `afterRepair()`、`afterMix()`、`afterReforge()`、`crafted()`。変わり種の補正は `traitPlus()` |
 | 大釜に入れられる素材の数 | `potMats()` |
 | 次の煮会へ持っていく物 | `startOf()`、`relicsFor()` |
-| 付けられる煮物の数 | `relicSlots(stew)`（煮会の番号と同じ3〜9に、初期煮物の分の1つを足す）。使っている数は `usedSlots()` |
+| 付けられる煮物の数 | `relicSlots(stew)`（煮会の番号と同じ3〜9に、初期煮物の分の1つを足す）。使っている数は `usedSlots()`。無限煮会では、重ねた数だけ `course.equipped` に同じ物が並ぶ |
 | 付けている初期煮物 | `activeStyle(course)`。`course.style` は選んだ物で、外しても残る |
 | 大釜に入れなかった素材で増える最大体力 | `wasteBonus()` |
 | 上限からあふれた耐久の回復 | `repairHeal()`、`reforgeHeal()`。小釜の画面は `Choice.heal` を使う |
@@ -84,9 +85,9 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 |---|---|
 | `session.ts` | 画面をまたぐ状態。行動のたびに保存する |
 | `scenes/` | `Boot` `Title` `Style` `Battle` `Camp` `Road`（行き先と出来事）`Pot` `Result` `Carry` `Final` `Relics` `Settings` `Titles`（称号）`Records`（記録から始める） |
-| `scenes/BaseScene.ts` | 画面の土台。描き直し、キー操作、右上の「？」と歯車 `corner()`、重ねて出す説明、2回押しのボタン |
+| `scenes/BaseScene.ts` | 画面の土台。描き直し、キー操作、右上の「？」と歯車 `corner()`、重ねて出す説明、ログ `openLog()`、2回押しのボタン |
 | `scenes/flow.ts` | `run.phase` から、開く画面を決める |
-| `ui/` | `Tile`（押せる四角）、`widgets`（札や棒）、`art`（絵か仮素材）、`rich`（数字の強調、用語の説明、♡）、`EnemyView`、`tip`（説明） |
+| `ui/` | `Tile`（押せる四角）、`widgets`（札や棒）、`art`（絵か仮素材）、`rich`（数字の強調、用語の説明、♡）、`EnemyView`、`tip`（説明）、`words`（名前や並べた文。Phaser を使わない）、`logText`（ログを行とページにする） |
 | `fx/EventPlayer.ts` | 起きたことを順に見せる。タップで早送り |
 | `theme.ts` | 色の役割 `C`（共通の18色だけ）、文字の段 `SIZE`、角を段に欠いた板 `box()` |
 

@@ -21,15 +21,15 @@ export function capped(run: Run, now: number, want: number): { max: number; over
   return { max, over: want - max };
 }
 
-/** あふれた耐久の分だけ、体力を回復する */
-export function healOver(run: Run, over: number, out: GameEvent[]): void {
-  const amount = overHeal(run, over);
-  if (!amount) return;
+/** 体力を回復する。0なら何も起きない */
+export function gainHp(run: Run, amount: number): GameEvent[] {
+  if (!amount) return [];
   const h = run.heroes[0]!;
   h.hp += amount;
-  out.push({ type: 'heal', amount, hp: h.hp });
+  return [{ type: 'heal', amount, hp: h.hp }];
 }
-const overHeal = (run: Run, over: number): number => {
+/** あふれた耐久の分の回復 */
+export const overHeal = (run: Run, over: number): number => {
   const h = run.heroes[0]!;
   return Math.min(over * run.tune.overHeal, h.max - h.hp);
 };
@@ -135,9 +135,7 @@ function great(run: Run, gear: Gear): boolean {
 }
 
 /** 鍛錬した後の装備に置き換え、上出来なら段をもう1つ上げる */
-function temper(run: Run, gear: Gear, next: Gear, out: GameEvent[]): { great?: true } {
-  const { over } = capped(run, gear.max, gear.max + repairBonus(run));
-  healOver(run, over, out);
+function temper(run: Run, gear: Gear, next: Gear): { great?: true } {
   const lucky = great(run, gear);
   Object.assign(gear, next);
   if (lucky) gear.lv++;
@@ -151,8 +149,8 @@ export function repair(run: Run, mat: MatId, gearId: number, traits: Traits = []
   const n = matsFor(run, g, traits);
   if (!canPay(run, mat, n, traits)) return null;
   pay(run, mat, n, traits);
-  const heal: GameEvent[] = [];
-  return [{ type: 'repaired', gearId, ...temper(run, g, afterRepair(run, g, traits), heal) }, ...heal];
+  const heal = repairHeal(run, g);
+  return [{ type: 'repaired', gearId, ...temper(run, g, afterRepair(run, g, traits)) }, ...gainHp(run, heal)];
 }
 
 /** 無限煮会では、違う素材2つでどの装備も鍛錬できる */
@@ -171,8 +169,8 @@ export function mix(run: Run, a: MatId, b: MatId, gearId: number, traitA?: Trait
   if (!g || !canMix(run, a, b, g) || !canPayPair(run, a, b, traitA, traitB)) return null;
   const next = afterMix(run, g, a, b, [traitA, traitB]);
   payPair(run, a, b, traitA, traitB);
-  const heal: GameEvent[] = [];
-  return [{ type: 'mixed', gearId, ...temper(run, g, next, heal) }, ...heal];
+  const heal = repairHeal(run, g);
+  return [{ type: 'mixed', gearId, ...temper(run, g, next) }, ...gainHp(run, heal)];
 }
 
 /** この素材で合成するとできる装備。できなければ null */
@@ -204,8 +202,7 @@ export function reforge(run: Run, mat: MatId, gearId: number, traits: Traits = [
   const n = matsFor(run, g, traits, k);
   if (!canPay(run, mat, n, traits)) return null;
   const next = afterReforge(run, g, k, traits);
-  const out: GameEvent[] = [{ type: 'reforged', gearId, k }];
-  healOver(run, reforgeMax(run, g, k).over, out);
+  const out: GameEvent[] = [{ type: 'reforged', gearId, k }, ...gainHp(run, reforgeHeal(run, g, k))];
   pay(run, mat, n, traits);
   // 壺になると、補正はなくなる
   delete g.plus;
@@ -222,13 +219,7 @@ export const releaseHeal = (run: Run, gear: Gear): number => {
   return run.tune.discardHeal ? Math.min(gear.d + 1, h.max - h.hp) : 0;
 };
 
-function release(run: Run, gear: Gear, out: GameEvent[]): void {
-  const v = releaseHeal(run, gear);
-  if (!v) return;
-  const h = run.heroes[0]!;
-  h.hp += v;
-  out.push({ type: 'heal', amount: v, hp: h.hp });
-}
+const release = (run: Run, gear: Gear): GameEvent[] => gainHp(run, releaseHeal(run, gear));
 
 /** 素材2つから作る装備。番号はまだない */
 export function crafted(run: Run, k: GearId, traits: Traits = []): Gear {
@@ -250,7 +241,7 @@ export function craft(run: Run, a: MatId, b: MatId, replaceId?: number, traitA?:
   run.gear[slot] = g;
   run.stats.craft++;
   const out: GameEvent[] = [{ type: 'crafted', gearId: g.id, k, replacedId: old?.id ?? null }];
-  if (old) release(run, old, out);
+  if (old) out.push(...release(run, old));
   return out;
 }
 
@@ -258,7 +249,7 @@ export function discard(run: Run, gearId: number): GameEvent[] | null {
   const i = run.gear.findIndex((g) => g.id === gearId);
   if (i < 0) return null;
   const out: GameEvent[] = [{ type: 'discarded', gearId }];
-  release(run, run.gear[i]!, out);
+  out.push(...release(run, run.gear[i]!));
   run.gear.splice(i, 1);
   return out;
 }
@@ -322,6 +313,6 @@ export function takeJar(run: Run, replaceId?: number): GameEvent[] | null {
   const old = run.gear[i]!;
   const jar = (run.gear[i] = makeGear(run, 'oddJar', false));
   const out: GameEvent[] = [{ type: 'jarTaken', gearId: jar.id }];
-  release(run, old, out);
+  out.push(...release(run, old));
   return out;
 }

@@ -7,10 +7,10 @@ import { activeStyle, carryCount, emptyProgress, play, relicsFor, settle, startO
 import { act, newRun } from '../src/core/run.ts';
 import { readProgress } from '../src/platform/save.ts';
 import type { Run } from '../src/core/types.ts';
-import { PLAIN, battle, camp, use } from './helpers.ts';
+import { battle, camp, PLAIN, use, wonStews } from './helpers.ts';
 
 const won = (n: number, p = emptyProgress()): Progress => {
-  p.course.stews = Array.from({ length: n }, () => ({ win: true, fight: 7, turns: 1, relic: null }));
+  p.course.stews = wonStews(n);
   return p;
 };
 

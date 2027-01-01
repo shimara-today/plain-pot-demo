@@ -2,20 +2,11 @@ import { expect, test } from 'vitest';
 import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
 import { emptyProgress, emptyCourse, type Progress } from '../src/core/progress.ts';
 import { act, newRun } from '../src/core/run.ts';
-import { createStore, readProgress, type KeyValue } from '../src/platform/save.ts';
-
-const fake = (): KeyValue & { map: Map<string, string> } => {
-  const map = new Map<string, string>();
-  return {
-    map,
-    getItem: (k) => map.get(k) ?? null,
-    setItem: (k, v) => void map.set(k, v),
-    removeItem: (k) => void map.delete(k),
-  };
-};
+import { createStore, readProgress } from '../src/platform/save.ts';
+import { memory, wonStews } from './helpers.ts';
 
 test('途中経過と煮物を保存して読み直せる', () => {
-  const s = fake();
+  const s = memory();
   const run = newRun(3, ['fang1']);
   act(run, { type: 'useGear', gearId: 1, targetId: 0 });
   const a = createStore(() => s);
@@ -42,7 +33,7 @@ test('途中経過と煮物を保存して読み直せる', () => {
 test.each(['{', 'null', '{"version":0,"run":{}}', '{"version":5,"run":{"phase":"battle"}}'])(
   '読めない途中経過 %s は捨て、図鑑は残す',
   (bad) => {
-    const s = fake();
+    const s = memory();
     const store = createStore(() => s);
     store.saveProgress({ ...emptyProgress(), codex: ['mix3'] });
     s.map.set('plain-pot/run', bad);
@@ -52,7 +43,7 @@ test.each(['{', 'null', '{"version":0,"run":{}}', '{"version":5,"run":{"phase":"
 );
 
 test('持っていない煮物や知らない煮物は装備から外す', () => {
-  const s = fake();
+  const s = memory();
   const course = { stews: 'x', owned: ['fang1', 'zzz'], equipped: ['core1', 'fang1'] };
   s.map.set('plain-pot/progress', JSON.stringify({ plays: 'x', course }));
   expect(createStore(() => s).loadProgress()).toEqual({
@@ -63,7 +54,7 @@ test('持っていない煮物や知らない煮物は装備から外す', () =>
 });
 
 test('重ねた数だけ枠を使う前の途中のコースは、付けていた煮物の残りも付ける', () => {
-  const stews = Array.from({ length: 3 }, () => ({ win: true, fight: 7, turns: 1, relic: 'fang1' }));
+  const stews = wonStews(3, 'fang1');
   const course = { stews, owned: ['fang1', 'mix1'], equipped: ['fang1'], counts: { fang1: 3, mix1: 1 }, style: 'guard' };
   const read = (c: object) => readProgress(JSON.stringify({ course: c })).course.equipped;
   expect(read(course)).toEqual(['fang1', 'fang1', 'fang1']);
@@ -72,13 +63,13 @@ test('重ねた数だけ枠を使う前の途中のコースは、付けてい�
 });
 
 test('以前の形の記録は、煮物を図鑑に移す', () => {
-  const s = fake();
+  const s = memory();
   s.map.set('plain-pot/progress', JSON.stringify({ owned: ['fang1'], stew: { owned: ['mix2'] }, plays: 4, wins: 3 }));
   expect(createStore(() => s).loadProgress()).toEqual({ ...emptyProgress(), codex: ['fang1', 'mix2'], plays: 4, wins: 3 });
 });
 
 test('デバッグの数値を保存して読み直せる', () => {
-  const s = fake();
+  const s = memory();
   const store = createStore(() => s);
   expect(store.loadTune()).toBeNull();
   store.saveTune({ ...DEFAULT_TUNE, fights: 3 });

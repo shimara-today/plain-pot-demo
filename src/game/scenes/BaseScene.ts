@@ -8,7 +8,6 @@ import type { StyleId } from '../../core/data/styles.ts';
 import { gearNumbers, statsOf } from '../../core/style.ts';
 import { revivesLeft } from '../../core/battle.ts';
 import { isExtra, STEWS } from '../../core/data/extra.ts';
-import { partsOf } from '../../core/log.ts';
 import { usedSlots } from '../../core/progress.ts';
 import { MAT_IDS, MAT_PAIRS, TRAIT_IDS, type Gear, type MatId, type Run } from '../../core/types.ts';
 import { session } from '../session.ts';
@@ -300,6 +299,7 @@ export abstract class BaseScene extends Phaser.Scene {
     const high = (r: LogRow) => lineCount(r.text, opts(r)) + (r.kind === 'head' ? 1 : 0);
     const pages = logPages(logBlocks(session.log), ROWS, high);
     const first = (n: number) => pages.findIndex((p) => p.stew === n);
+    // その煮会がなければ、最初のページ
     let at = stew === undefined ? pages.length - 1 : Math.max(0, first(stew));
     this.openOverlay(() => {
       // 板を押しても閉じないようにする
@@ -311,8 +311,7 @@ export abstract class BaseScene extends Phaser.Scene {
         at = to;
         this.redraw();
       };
-      const has = (n: number) => pages.some((p) => p.stew === n);
-      const jump = (n: number) => (has(n) ? go(first(n)) : null);
+      const jump = (n: number) => (first(n) < 0 ? null : go(first(n)));
       button(this, { id: 'logPrevStew', x: 220, y: 95, w: 260, h: 130, text: t('log.prevStew'), onTap: jump(page.stew - 1) });
       button(this, { id: 'logPrev', x: 510, y: 95, w: 280, h: 130, text: t('log.prev'), onTap: at > 0 ? go(at - 1) : null });
       label(this, 765, 95, t('log.page', { n: at + 1, all: pages.length }), { ox: 0.5, size: SIZE.body, color: C.mut });
@@ -331,7 +330,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
   /** その煮会のログがあるか */
   protected hasLog(stew: number): boolean {
-    return partsOf(session.log).some((p) => p.stew === stew);
+    return session.log.some((e) => 'stew' in e && e.stew === stew);
   }
 
   /** 無限煮会の新しい要素の説明。go があれば、読んでから進むボタンを置く */

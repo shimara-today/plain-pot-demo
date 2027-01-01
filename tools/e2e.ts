@@ -10,7 +10,7 @@ import { startBattle } from '../src/core/battle.ts';
 import { REFORGE, type GearId } from '../src/core/data/gear.ts';
 import type { RelicId } from '../src/core/data/relics.ts';
 import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
-import { emptyCourse, emptyProgress, type Progress, type StewRecord } from '../src/core/progress.ts';
+import { emptyCourse, emptyProgress, recordOf, type Progress, type StewRecord } from '../src/core/progress.ts';
 import { newRun } from '../src/core/run.ts';
 import { maxHp, slotsOf } from '../src/core/style.ts';
 import { MAT_IDS, type MatId, type Run } from '../src/core/types.ts';
@@ -960,13 +960,12 @@ async function custom(name: string, options: BrowserContextOptions): Promise<str
 /** 煮会3に勝った記録から始める。初期煮物の付け外しと、称号 */
 async function records(name: string, options: BrowserContextOptions): Promise<string> {
   const p = cleared();
-  const { stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest } = p.course;
-  const record = { stews, owned, equipped, counts, style, styleOn, bonusHp: 2, lost, chest };
+  const record = { ...recordOf(p.course), bonusHp: 2 };
   p.records = Array.from({ length: 5 }, (_, i) => ({ ...structuredClone(record), style: (['guard', 'fist', 'blood', 'smith', 'last'] as const)[i]! }));
   p.titles = ['bare', 'keeper', 'deep'];
   p.toldExtra = true;
   p.codex.push('core2', 'fang3', 'mix2');
-  check(bonusHp === 0, '元のコースは増えていない');
+  check(p.course.bonusHp === 0, '元のコースは増えていない');
   p.course = { ...emptyCourse(), style: 'staff', offer: ['staff'] };
   const g = await openGame(name, options, false, '', { progress: p });
   await g.shot('title');

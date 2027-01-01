@@ -172,7 +172,7 @@ class Session {
     return this.canToggle && canToggleStyle(this.course, this.run?.tune ?? this.tune, this.gearCount, this.stew);
   }
   toggleStyle(): void {
-    if (!this.canToggleStyle || !toggleStyle(this.course, this.run?.tune ?? this.tune, this.gearCount, this.stew)) return;
+    if (!this.canToggle || !toggleStyle(this.course, this.run?.tune ?? this.tune, this.gearCount, this.stew)) return;
     if (this.run && canSwapRelics(this.run)) {
       syncRelics(this.course, this.run);
       addToggle(this.log, { t: 'style', id: this.course.style!, on: this.course.styleOn });

@@ -5,8 +5,8 @@ import { makeGear } from '../src/core/camp.ts';
 import { emptyCourse, emptyProgress, collect, gainRelic, settle, syncRelics, toggleRelic } from '../src/core/progress.ts';
 import { act, newRun } from '../src/core/run.ts';
 import type { Gear, Run } from '../src/core/types.ts';
-import { createStore, type KeyValue } from '../src/platform/save.ts';
-import { battle, camp, give, PLAIN, use } from './helpers.ts';
+import { createStore } from '../src/platform/save.ts';
+import { battle, camp, give, memory, PLAIN, use, wonStews } from './helpers.ts';
 
 const item = (id: number, k: Gear['k'], d = 3): Gear => ({ id, k, d, max: 3, up: 0, lv: 0 });
 /** 壺を1つだけ持つ戦い */
@@ -126,7 +126,7 @@ test('見込みは実際の結果と同じで、元の状態を変えない', ()
 describe('煮物の枠と落とし物', () => {
   const course = (wins: number) => {
     const p = emptyProgress();
-    p.course.stews = Array.from({ length: wins }, () => ({ win: true, fight: 7, turns: 1, relic: null }));
+    p.course.stews = wonStews(wins);
     return p;
   };
 
@@ -162,15 +162,13 @@ test('カスタムゲームは、図鑑にも記録にも残らない。数値�
   Object.assign(r, { win: true, mats: { fang: 9, hide: 0, core: 0 } });
   expect(settle(p, r)).toMatchObject({ relic: { id: 'fang3' }, firstSeen: false });
   expect([p.codex, p.plays, p.wins, p.best, p.course.owned]).toEqual([[], 0, 0, 0, ['fang3']]);
-  const map = new Map<string, string>();
-  const s: KeyValue = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) };
+  const s = memory();
   createStore(() => s).saveProgress(p);
   expect(createStore(() => s).loadProgress().course.custom).toEqual({ heroHp: 99 });
 });
 
 test('壺、変わり種、煮汁を持った途中経過を読み直せる', () => {
-  const map = new Map<string, string>();
-  const s: KeyValue = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) };
+  const s = memory();
   const r = jarred('keepJar', [item(1, 'sword')]);
   r.fine.fang = { heal: 2 };
   r.brew = { atk: 4 };

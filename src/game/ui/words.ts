@@ -1,4 +1,5 @@
 /** 文章の部品。Phaser を使わないので、テストからも読める */
+import type { EnemyId } from '../../core/data/enemies.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import { PLUS_KEYS, type MatId, type Plus, type TraitId } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
@@ -17,3 +18,6 @@ export const joinItems = (list: readonly string[]): string => list.reduce((a, b)
 
 /** 煮汁の効果 */
 export const brewAbout = (plus: Plus): string => joinItems(PLUS_KEYS.filter((k) => plus[k]).map((k) => tr(`brew.${k}`, { n: plus[k]! })));
+
+/** 敵の名前。強敵なら「強敵・オオカミ」 */
+export const enemyName = (k: EnemyId, strong = false): string => (strong ? t('strongName', { name: t(`enemy.${k}`) }) : t(`enemy.${k}`));

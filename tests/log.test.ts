@@ -6,7 +6,7 @@ import type { Action, Run } from '../src/core/types.ts';
 import { logBlocks, logPages, type LogRow } from '../src/game/ui/logText.ts';
 import { plain } from '../src/i18n/index.ts';
 import { createStore, LOG_VERSION, readLog } from '../src/platform/save.ts';
-import { battle, camp, give } from './helpers.ts';
+import { battle, camp, give, memory, wonStews } from './helpers.ts';
 
 /** 行動し、そのログを返す */
 function did(run: Run, a: Action): LogEntry[] {
@@ -82,7 +82,7 @@ test('すぐ元に戻した煮物の付け外しは残さない', () => {
 test('大釜の結果が残る。煮会3に負けた時は、大釜の行がない', () => {
   const end = (stew: number, win: boolean) => {
     const p = emptyProgress();
-    p.course.stews = Array.from({ length: stew - 1 }, () => ({ win: true, fight: 7, turns: 1, relic: null }));
+    p.course.stews = wonStews(stew - 1);
     const run = camp({ fang: 9 }, [], undefined, stew);
     Object.assign(run, { phase: 'pot', win });
     return lines(endEntries(settle(p, run)));
@@ -104,8 +104,8 @@ test('長い戦は、見出しを付けて次のページに分け、行は落�
 });
 
 test('保存して読み直せる。読めないログは捨てる', () => {
-  const map = new Map<string, string>();
-  const open = () => createStore(() => ({ getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) }));
+  const s = memory();
+  const open = () => createStore(() => s);
   const log = startEntries(battle([['slime', 0]]));
   open().saveLog(log);
   expect(open().loadLog()).toEqual(log);

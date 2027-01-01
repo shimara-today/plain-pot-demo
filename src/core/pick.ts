@@ -97,8 +97,9 @@ function gather(run: Run, mat: MatId, need: number): Picked[] {
 /** 装備にできることの全部。素材が足りない物も含む。捨てて作成するのは、作る物から考えるので含まない */
 export function plansFor(run: Run, gear: Gear): Plan[] {
   const cost = repairCost(run);
-  const sets: [mats: MatId[], need: number][] = [...MAT_IDS.map((m): [MatId[], number] => [[m], cost]), ...MAT_PAIRS.map(([a, b]): [MatId[], number] => [[a, b], 1])];
-  return sets.flatMap(([mats, need]): Plan[] => {
+  const sets: (readonly MatId[])[] = [...MAT_IDS.map((m) => [m]), ...MAT_PAIRS];
+  return sets.flatMap((mats): Plan[] => {
+    const need = mats.length === 1 ? cost : 1;
     const picked = mats.flatMap((m) => gather(run, m, need));
     // 足りない素材があると仮定して、できることと見本を、素材から選ぶ時と同じ関数で決める
     const ample: Run = { ...run, mats: { fang: run.mats.fang + need, hide: run.mats.hide + need, core: run.mats.core + need } };

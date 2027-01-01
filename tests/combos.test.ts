@@ -15,6 +15,7 @@ import { canGoBack } from '../src/core/road.ts';
 import { newRun } from '../src/core/run.ts';
 import { maxDurability, maxHp, slotsOf } from '../src/core/style.ts';
 import { MAT_IDS, TRAIT_IDS, type Action, type Gear, type Run } from '../src/core/types.ts';
+import { wonStews } from './helpers.ts';
 
 /** 落とし物と出来事を多くして、短い間にいろいろな状況を起こす */
 const TUNE: Tune = { ...DEFAULT_TUNE, heroHp: 400, extra: { ...DEFAULT_TUNE.extra, jarDrop: 100, relicDrop: 50, fineDrop: 60, eventChance: 50 } };
@@ -151,7 +152,7 @@ test.each([0, 1, 2, 3, 4, 5])('煮物の1個、2個、2種の組を、でたら�
     const p = emptyProgress();
     const c = p.course;
     c.style = style;
-    c.stews = Array.from({ length: stew - 1 }, () => ({ win: true, fight: 7, turns: 1, relic: null }));
+    c.stews = wonStews(stew - 1);
     c.owned = [...new Set(relics)];
     c.equipped = stew > 3 ? [...relics] : [...c.owned];
     for (const id of relics) c.counts[id] = (c.counts[id] ?? 0) + 1;

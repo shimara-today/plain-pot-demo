@@ -1,5 +1,5 @@
 import { startBattle, useGear } from './battle.ts';
-import { capped, craft, discard, drink, healOver, makeGear, mix, moveGear, reforge, repair, stuff, takeJar } from './camp.ts';
+import { capped, craft, discard, drink, gainHp, makeGear, mix, moveGear, overHeal, reforge, repair, stuff, takeJar } from './camp.ts';
 import { isExtra, STEWS } from './data/extra.ts';
 import { baseOf } from './data/gear.ts';
 import { LEVELS, stages } from './data/levels.ts';
@@ -113,7 +113,7 @@ function gearExtra(run: Run, carried: readonly Gear[], starter: StyleId | null):
     const { max, over } = capped(run, g.max, g.max + bonus);
     g.up += max - g.max;
     g.d = g.max = max;
-    healOver(run, over, []);
+    gainHp(run, overHeal(run, over));
   }
 }
 

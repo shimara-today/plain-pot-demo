@@ -10,8 +10,8 @@ import { canExtend, courseDone, emptyCourse, emptyProgress, endCourse, gainRelic
 import { act, newRun } from '../src/core/run.ts';
 import { statsOf } from '../src/core/style.ts';
 import type { Gear, Mats, Run } from '../src/core/types.ts';
-import { createStore, readProgress, type KeyValue } from '../src/platform/save.ts';
-import { battle, camp as campAt, PLAIN, use } from './helpers.ts';
+import { createStore, readProgress } from '../src/platform/save.ts';
+import { battle, camp as campAt, memory, PLAIN, use, wonStews } from './helpers.ts';
 
 const tune = (extra: Partial<Tune['extra']> = {}): Tune => ({ ...PLAIN, extra: { ...PLAIN.extra, ...extra } });
 const gear = (k: Gear['k'], lv = 0, plus?: Gear['plus']): Gear => ({ id: 1, k, d: 3, max: 3, up: 0, lv, ...(plus ? { plus } : {}) });
@@ -121,7 +121,7 @@ describe('煮物の重ね', () => {
     expect([p.course.owned, p.course.counts]).toEqual([['fang1', 'mix3'], { fang1: 3, mix3: 1 }]);
     expect(relicsFor(p.course, 3)).toEqual(['fang1', 'mix3']);
     // 煮会3に勝つと、残りも付く
-    p.course.stews = Array.from({ length: 2 }, () => ({ win: true, fight: 7, turns: 1, relic: null }));
+    p.course.stews = wonStews(2);
     const run = newRun(1, relicsFor(p.course, 3), DEFAULT_TUNE, 3);
     Object.assign(run, { phase: 'pot', win: true });
     settle(p, run);
@@ -154,7 +154,7 @@ describe('煮物の重ね', () => {
 
   test('重ねて付けた煮物は、読み直しても同じ。持っている数や枠を超えた分は捨てる', () => {
     const p = emptyProgress();
-    p.course.stews = Array.from({ length: 3 }, () => ({ win: true, fight: 7, turns: 1, relic: null }));
+    p.course.stews = wonStews(3);
     Object.assign(p.course, { owned: ['fang1'], counts: { fang1: 2 }, equipped: ['fang1', 'fang1'] });
     expect(readProgress(JSON.stringify(p)).course).toEqual(p.course);
     p.course.equipped.push('fang1');
@@ -420,8 +420,7 @@ describe('コースの終わり方', () => {
 });
 
 test('無限煮会の途中経過を、そのまま読み直せる', () => {
-  const map = new Map<string, string>();
-  const s: KeyValue = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) };
+  const s = memory();
   const runs = [newRun(1, ['fang1', 'fang1'], tune(), 6), fight([['wolf', 0]])];
   const ev = newRun(1, [], tune(), 4);
   ev.road = [{ event: 'spring' }, { event: 'spring' }];

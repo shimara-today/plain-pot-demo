@@ -200,7 +200,8 @@ export function settle(p: Progress, run: Run, chosen?: Mats): StewResult {
   return { win: run.win, stew, last, mats, relic, isNew, count, firstSeen, stats: { ...run.stats }, bonusHp, titles };
 }
 
-function recordOf({ stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest }: Course): CourseRecord {
+/** コースから、記録に残す物だけを取り出す */
+export function recordOf({ stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest }: Course): CourseRecord {
   return structuredClone({ stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest });
 }
 
@@ -274,10 +275,9 @@ export function syncRelics(c: Course, run: Run): void {
 
 /** 行動して、戦で拾った煮物を受け取る。画面と自動プレイはこれを使う */
 export function play(p: Progress, run: Run, a: Action): GameEvent[] | null {
-  const was = run.battle && { ...run.battle, enemies: run.battle.enemies.map((e) => ({ ...e })) };
   const events = act(run, a);
   if (events && !p.course.custom)
-    for (const id of titlesFor(run, was, a, events)) {
+    for (const id of titlesFor(run, a, events)) {
       if (p.titles.includes(id)) continue;
       p.titles.push(id);
       p.course.titled.push(id);

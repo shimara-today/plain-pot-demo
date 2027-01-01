@@ -13,7 +13,7 @@ import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { isExtra } from '../core/data/extra.ts';
 import { countOf, RELIC_IDS, relicSlots, type RelicId } from '../core/data/relics.ts';
 import { STEWS } from '../core/data/extra.ts';
-import { emptyCourse, courseDone, collect } from '../core/progress.ts';
+import { emptyCourse, courseDone, collect, usedSlots } from '../core/progress.ts';
 import { clearGains } from '../core/road.ts';
 import { slotsOf } from '../core/style.ts';
 import { MAT_IDS, TRAIT_IDS, type Run } from '../core/types.ts';
@@ -267,7 +267,7 @@ export function mountDebug(game: Phaser.Game): void {
       ...RELIC_IDS.map((id) => {
         const on = run.relics.includes(id);
         const [name, text] = [t(`relic.${id}`), plain(relicAbout(id, Math.max(1, countOf(run.relics, id))))];
-        const full = session.course.equipped.length >= relicSlots(run.stew);
+        const full = usedSlots(session.course) >= relicSlots(run.stew);
         const check = el('input', { type: 'checkbox', name: id, checked: on, disabled: !on && full, onchange: setRelic(id, !on) });
         // 重ねた数。効くのは無限煮会だけ
         const times = on

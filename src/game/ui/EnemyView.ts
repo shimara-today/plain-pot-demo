@@ -8,6 +8,7 @@ import { Chip } from './Chip.ts';
 import { bindTip } from './tip.ts';
 import { Tile } from './Tile.ts';
 import { HpBar } from './widgets.ts';
+import { enemyName } from './words.ts';
 
 export const ENEMY_W = 440;
 export const ENEMY_H = 480;
@@ -54,8 +55,7 @@ export class EnemyView {
     this.hpText = label(scene, 0, 102, `${e.hp}/${e.max}`, { ox: 0.5 });
     this.guard = new Chip(scene, -100, 200, 'block');
     this.weak = new Chip(scene, 100, 200, 'weak');
-    const name = t(`enemy.${e.k}`);
-    this.tile.add([this.body, label(scene, 0, 50, e.strong ? t('strongName', { name }) : name, { ox: 0.5, size: SIZE.body, color: e.strong ? C.hot : C.ink }), this.hpText, this.bar, this.guard, this.weak]);
+    this.tile.add([this.body, label(scene, 0, 50, enemyName(e.k, e.strong), { ox: 0.5, size: SIZE.body, color: e.strong ? C.hot : C.ink }), this.hpText, this.bar, this.guard, this.weak]);
     this.setGuard(e.guard);
     this.setWeak(e.weak);
     if (!live) {

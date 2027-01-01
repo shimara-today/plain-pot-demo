@@ -13,10 +13,10 @@ import { afterMix, afterRepair, afterReforge, brewPlus, canDrink, canMix, canRep
 import { potMats, relicOf } from '../src/core/cauldron.ts';
 import { isExtra, STEWS } from '../src/core/data/extra.ts';
 import { GEAR_IDS, isJar, recipeOf, REFORGE, type GearId } from '../src/core/data/gear.ts';
-import { relicSlots, type RelicId } from '../src/core/data/relics.ts';
+import { type RelicId } from '../src/core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../src/core/data/styles.ts';
 import { readTune } from '../src/core/data/tune.ts';
-import { carryCount, play as playAction, emptyProgress, relicsFor, settle, startOf, type Progress } from '../src/core/progress.ts';
+import { carryCount, play as playAction, emptyProgress, relicsFor, settle, startOf, toggleRelic, type Progress } from '../src/core/progress.ts';
 import { canChoose } from '../src/core/road.ts';
 import { act, newRun, type Start } from '../src/core/run.ts';
 import { statsOf } from '../src/core/style.ts';
@@ -268,8 +268,10 @@ function playCourse(seed: number, p: Policy, style: StyleId, stews: number, extr
     const rank = (g: Gear) => worth(prev!, p, g) * 100 + worth(prev!, p, g, g.max);
     const stew = i + 1;
     // 無限煮会では、強い煮物から選ぶ
-    // 重ねた数だけ枠を使い、初期煮物も1つ使う
-    if (isExtra(stew)) course.equipped = [...course.owned].sort((a, b) => LIKED[b] - LIKED[a]).flatMap((id) => Array<RelicId>(course.counts[id]!).fill(id)).slice(0, relicSlots(stew) - 1);
+    if (isExtra(stew)) {
+      course.equipped = [];
+      for (const id of [...course.owned].sort((a, b) => LIKED[b] - LIKED[a])) toggleRelic(course, id, stew);
+    }
     const ids = prev && !isExtra(stew) ? [...course.chest].sort((a, b) => rank(b) - rank(a)).slice(0, carryCount(course, tune)).map((g) => g.id) : [];
     // 最初の3つの煮会のシードは、前の記録と比べられるように変えない
     const [run, result] = play(i < STEWS ? seed * STEWS + i : seed * CAP + i, p, relicsFor(course, stew), stew, startOf(course, tune, ids), progress);

@@ -16,6 +16,7 @@ import { Tile } from '../ui/Tile.ts';
 import { HpBar, arrow, brewAbout, brewBadge, button, effectLines, gearTitle, gearAbout, gearCard, joinItems, matArt, matName, panel, plusLine, relicAbout, relicKind, shortWords, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
+import { enemyName } from '../ui/words.ts';
 
 /** ボタン1つと、その説明。action がなければ、できない理由だけを出す */
 interface Row {
@@ -33,6 +34,15 @@ const WIDE = 1240;
 /** 釜の欄の幅と、右の細い欄 */
 const POT_W = 1490;
 const SIDE = { x: PAD + POT_W + 20, w: W - 2 * PAD - POT_W - 20 };
+
+/** できることの色 */
+const TONE: Record<Choice['id'], number> = { repair: C.ok, reforge: C.change, mix: C.gold, craft: C.ink, drink: C.ink };
+
+/** from が to になる時に変わる所。名前か、Lvと耐久。壺にはLvがない */
+function changeText(from: Gear, to: Gear): string {
+  if (to.k !== from.k) return t(`gear.${to.k}`);
+  return to.inside ? t('durabilityMax', { max: to.max }) : t('cardUp', { lv: to.lv + 1, max: to.max });
+}
 
 /** 小釜。素材と装備は選ぶだけで、消費するのは必ずボタンを押した時 */
 export class Camp extends BaseScene {
@@ -122,8 +132,8 @@ export class Camp extends BaseScene {
 
   /** 装備の札に付ける、今の素材でできることの印 */
   private tagsOf(g: Gear): [string, number][] {
-    const tags = { repair: [t('tagRepair'), C.ok], reforge: [t('tagReforge'), C.change], mix: [t('tagMix'), C.gold] } as const;
-    return choicesOf(this.run, this.picked, g).flatMap(({ id }): [string, number][] => (id in tags ? [[...tags[id as keyof typeof tags]]] : []));
+    const tags: Partial<Record<Choice['id'], string>> = { repair: t('tagRepair'), reforge: t('tagReforge'), mix: t('tagMix') };
+    return choicesOf(this.run, this.picked, g).flatMap(({ id }): [string, number][] => (tags[id] ? [[tags[id], TONE[id]]] : []));
   }
 
   /** 素材の札。変わり種を持っていれば、押すと選ぶ画面を出す */
@@ -183,28 +193,23 @@ export class Camp extends BaseScene {
   private drawList(): void {
     const { run, picked } = this;
     const [a, b] = picked as [Picked, Picked?];
-    const extra = isExtra(run.stew);
     // 入れ替えの作成は、満杯の時はどの装備でもできるので、札にはしない
     const swaps = run.gear.flatMap((g) => choicesOf(run, picked, g).filter((c) => c.id !== 'craft').map((c) => ({ g, c })));
     const free = choicesOf(run, picked);
     const made = b && recipeOf(a.mat, b.mat);
     const swap = made && gearFull(run) ? made : null;
-    const names: [Choice['id'], string, number][] = [
-      ['repair', t('repair'), C.ok], ['reforge', t('reforge'), C.change], ['mix', t('mixForge'), C.gold], ['craft', t('craft'), C.ink], ['drink', t('brew'), C.ink],
-    ];
+    const names: [Choice['id'], string][] = [['repair', t('repair')], ['reforge', t('reforge')], ['mix', t('mixForge')], ['craft', t('craft')], ['drink', t('brew')]];
     const ids = new Set([...swaps.map((x) => x.c.id), ...free.map((c) => c.id), ...(swap ? ['craft'] : [])]);
     let x = X;
-    for (const [id, text, color] of names) if (ids.has(id)) x += label(this, x, 210, text, { size: SIZE.body, color }).width + 40;
+    for (const [id, text] of names) if (ids.has(id)) x += label(this, x, 210, text, { size: SIZE.body, color: TONE[id] }).width + 40;
 
     // 下の段：素材が1つなら次に入れる物、2つなら作成と煮汁
     const low = 448;
     const two = free.length + (swap ? 1 : 0) > 1;
     const w = two ? (WIDE - 14) / 2 : WIDE;
     const at = (i: number) => X + w / 2 + i * (w + 14);
-    if (!b) {
-      const lines = [...(enough(run, picked) ? [] : [tr('canSame')]), tr(extra ? 'canDiffExtra' : 'canDiff')];
-      rich(this, X, low, lines.join('\n'), { wrap: WIDE, gap: 1.35 });
-    } else {
+    if (!b) rich(this, X, low, this.needMore(), { wrap: WIDE, gap: 1.35 });
+    else {
       let n = 0;
       if (swap) rich(this, X + 8, low, `${t('swapInfo', { name: t(`gear.${swap}`) })}\n${tr('canSwap')}`, { color: C.mut, wrap: w, tips: false }), n++;
       for (const { id, action, next } of free) {
@@ -216,6 +221,11 @@ export class Camp extends BaseScene {
     const lowUsed = !b || !!swap || !!free.length;
     this.drawCards(swaps, lowUsed ? 1 : 2);
     if (!swaps.length && !swap && !free.length) label(this, X, 300, t('canNothing'), { color: C.mut });
+  }
+
+  /** 素材が1つの時、次に入れる物 */
+  private needMore(): string {
+    return [...(enough(this.run, this.picked) ? [] : [tr('canSame')]), tr(isExtra(this.run.stew) ? 'canDiffExtra' : 'canDiff')].join('\n');
   }
 
   /** 名前と効果の2行のボタン */
@@ -234,14 +244,11 @@ export class Camp extends BaseScene {
     const from = (this.page % Math.max(1, pages)) * size;
     const w = 299;
     const place = (i: number) => ({ x: X + w / 2 + (i % cols) * (w + 14), y: 308 + Math.floor(i / cols) * 140, w, h: 130 });
-    const color = { repair: C.ok, reforge: C.change, mix: C.gold, craft: C.ink, drink: C.ink };
     list.slice(from, from + size).forEach(({ g, c }, i) => {
       const to = c.next!;
       const tile = new Tile(this, { ...place(i), id: `can${this.run.gear.indexOf(g)}`, onTap: () => this.choose(g.id) });
-      tile.add([art(this, -60, -26, `gear_${g.k}`, 66), arrow(this, 0, -26, color[c.id]), art(this, 60, -26, `gear_${to.k}`, 66)]);
-      // 名前が変わらない時は、変わる所を書く
-      const text = to.k !== g.k ? t(`gear.${to.k}`) : t('cardUp', { lv: to.lv + 1, max: to.max });
-      tile.add(label(this, 0, 36, text, { ox: 0.5, color: color[c.id] }));
+      tile.add([art(this, -60, -26, `gear_${g.k}`, 66), arrow(this, 0, -26, TONE[c.id]), art(this, 60, -26, `gear_${to.k}`, 66)]);
+      tile.add(label(this, 0, 36, changeText(g, to), { ox: 0.5, color: TONE[c.id] }));
     });
     if (pages > 1) button(this, { ...place(size), id: 'more', text: t('more'), onTap: () => this.turn() });
   }
@@ -256,7 +263,6 @@ export class Camp extends BaseScene {
     const plans = plansFor(run, g);
     if (!plans.length) rich(this, X, 380, tr('plansNone'), { color: C.mut });
     const w = 342;
-    const color = { repair: C.ok, reforge: C.change, mix: C.gold };
     const kind = { repair: t('repair'), reforge: t('reforge'), mix: t('mixShort') };
     for (const low of [false, true]) {
       plans.filter((p) => (p.id === 'mix') === low).forEach((p, i) => {
@@ -264,17 +270,13 @@ export class Camp extends BaseScene {
         const tile = new Tile(this, { id: `plan_${p.mats.join('+')}`, x: X + w / 2 + i * (w + 14), y: low ? 448 : 308, w, h: 130, onTap: ok ? () => this.follow(p) : null });
         p.picked.forEach((m, n) => tile.add(matArt(this, -132 + n * 62, -28, m.mat, 58, m.trait)));
         const at = -132 + p.picked.length * 62;
-        tile.add([arrow(this, at - 12, -28, color[p.id]), art(this, at + 42, -28, `gear_${p.next.k}`, 66), label(this, w / 2 - 14, -28, kind[p.id], { ox: 1, color: color[p.id] })]);
+        tile.add([arrow(this, at - 12, -28, TONE[p.id]), art(this, at + 42, -28, `gear_${p.next.k}`, 66), label(this, w / 2 - 14, -28, kind[p.id], { ox: 1, color: TONE[p.id] })]);
         const gain = p.mats.length > 1 ? mixPlus(run.tune, p.mats[0]!, p.mats[1]!) : null;
         const about = !ok
           ? joinItems(p.short.map((x) => t('matShort', { mat: t(`mat.${x.mat}`), have: x.have, need: x.need })))
           : gain
             ? joinItems([tr(`plus.${gain[0]}`, { n: gain[1] }), t('durabilityMax', { max: p.next.max })])
-            : p.next.k !== g.k
-              ? t(`gear.${p.next.k}`)
-              : p.next.inside
-                ? t('durabilityMax', { max: p.next.max })
-                : t('cardUp', { lv: p.next.lv + 1, max: p.next.max });
+            : changeText(g, p.next);
         tile.add(rich(this, 0, 38, about, { ox: 0.5, tips: false, color: ok ? C.ink : C.hot }));
         if (!ok) tile.setAlpha(0.5);
       });
@@ -351,7 +353,7 @@ export class Camp extends BaseScene {
     if (rows.length) this.drawRows(rows);
     else {
       const more = !b && !enough(run, picked);
-      rich(this, X, 400, more ? [tr('canSame'), tr(isExtra(run.stew) ? 'canDiffExtra' : 'canDiff')].join('\n') : t('rowNone'), { wrap: WIDE, gap: 1.35, color: more ? C.ink : C.mut });
+      rich(this, X, 400, more ? this.needMore() : t('rowNone'), { wrap: WIDE, gap: 1.35, color: more ? C.ink : C.mut });
     }
   }
 
@@ -393,13 +395,7 @@ export class Camp extends BaseScene {
     button(this, { ...b, id: 'tidy_back', x: X + WIDE - 95, text: t('back'), onTap: () => this.setTidy(false) });
     this.confirmButton({
       ...b, id: 'discard', x: X + 725, text: t('discard'), sure: t('discardSure'),
-      onTap: () => {
-        session.act({ type: 'discard', gearId: g.id });
-        this.chosen = 0;
-        this.tidy = false;
-        this.disarm();
-        this.redraw();
-      },
+      onTap: () => this.use({ type: 'discard', gearId: g.id }),
     });
   }
 
@@ -454,7 +450,7 @@ export class Camp extends BaseScene {
   /** 次に会う物。行き先を選べる時は2行 */
   private nextRows(): { key: `enemy_${EnemyId}` | `event_${EventId}`; name: string; strong: boolean }[][] {
     const { run } = this;
-    const foe = (k: EnemyId, strong = false) => ({ key: `enemy_${k}` as const, name: strong ? t('strongName', { name: t(`enemy.${k}`) }) : t(`enemy.${k}`), strong });
+    const foe = (k: EnemyId, strong = false) => ({ key: `enemy_${k}` as const, name: enemyName(k, strong), strong });
     if (!run.road.length) return [run.path[run.fight]!.map((k) => foe(k))];
     return run.road.map((road) => ('event' in road ? [{ key: `event_${road.event}` as const, name: t(`event.${road.event}`), strong: false }] : road.foes.map((f) => foe(f.k, f.strong))));
   }

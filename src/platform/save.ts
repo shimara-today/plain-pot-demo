@@ -7,7 +7,7 @@ import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { TITLE_IDS, type TitleId } from '../core/data/titles.ts';
 import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
 import { isLogEntry, LOG_MAX, type LogEntry } from '../core/log.ts';
-import { equipRest, emptyProgress, emptyCourse, RECORD_MAX, stackOf, type CourseRecord, type StewRecord, type Progress, type Course } from '../core/progress.ts';
+import { equipRest, emptyProgress, emptyCourse, RECORD_MAX, recordOf, stackOf, usedSlots, type CourseRecord, type StewRecord, type Progress, type Course } from '../core/progress.ts';
 import { MAT_IDS, PLUS_KEYS, TRAIT_IDS, type Gear, type Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、煮物は残す */
@@ -80,7 +80,7 @@ function readCourse(v: unknown): Course {
   const course: Course = {
     stews,
     owned,
-    equipped: equipped.slice(0, relicSlots(stews.length + 1) - (o.style && o.styleOn !== false ? 1 : 0)),
+    equipped: [],
     ...have,
     ended: o.ended === true,
     style: styleList([o.style])[0] ?? null,
@@ -94,16 +94,14 @@ function readCourse(v: unknown): Course {
     chest: (Array.isArray(o.chest) ? (o.chest as Gear[]) : []).map((g) => g && { ...g, lv: g.lv ?? 0 }).filter(goodGear),
     custom: o.custom && typeof o.custom === 'object' ? changedOnly(readTune(o.custom)) : null,
   };
+  course.equipped = equipped.slice(0, relicSlots(stews.length + 1) - usedSlots(course));
   // M2.8までのコースは、重ねた煮物を1つずつしか書いていない。styleOn がないことで見分ける
   if (o.styleOn === undefined) equipRest(course, stews.length + 1);
   return course;
 }
 
 function readRecords(v: unknown): CourseRecord[] {
-  return (Array.isArray(v) ? v : []).slice(0, RECORD_MAX).map((r) => {
-    const { stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest } = readCourse(r);
-    return { stews, owned, equipped, counts, style, styleOn, bonusHp, lost, chest };
-  }).filter((r) => r.stews.length === STEWS && r.style);
+  return (Array.isArray(v) ? v : []).slice(0, RECORD_MAX).map((r) => recordOf(readCourse(r))).filter((r) => r.stews.length === STEWS && r.style);
 }
 
 export function readProgress(text: string | null): Progress {

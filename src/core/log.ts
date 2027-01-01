@@ -164,8 +164,6 @@ function turnOf(was: Run, events: readonly GameEvent[], kind: (id: number) => Ge
   const foes: LogAct[] = [];
   /** 敵が動き始めた。トゲと回復は、どちらの番でも起きる */
   let theirs = false;
-  /** 続けて攻撃している敵の番号 */
-  let attacker = -1;
   const healed = (n: number) => {
     const list = theirs ? foes : hero;
     const last = list.at(-1);
@@ -207,8 +205,7 @@ function turnOf(was: Run, events: readonly GameEvent[], kind: (id: number) => Ge
         break;
       case 'enemyAttack': {
         // 連続攻撃は、1つにまとめる
-        const last = attacker === e.enemyId ? foes.find((x) => x.a === 'attack' && same(x.foe, foe(e.enemyId))) : undefined;
-        attacker = e.enemyId;
+        const last = foes.find((x) => x.a === 'attack' && same(x.foe, foe(e.enemyId)));
         if (last?.a === 'attack') {
           last.n += e.dmg;
           last.blocked += e.blocked;

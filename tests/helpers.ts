@@ -4,7 +4,9 @@ import type { GearId } from '../src/core/data/gear.ts';
 import type { RelicId } from '../src/core/data/relics.ts';
 import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
 import { act, newRun } from '../src/core/run.ts';
+import type { StewRecord } from '../src/core/progress.ts';
 import type { GameEvent, Mats, Run } from '../src/core/types.ts';
+import type { KeyValue } from '../src/platform/save.ts';
 
 /** 倍率なし、5戦、勝つと体力+6。ルールの計算を確かめやすい値 */
 export const PLAIN: Tune = {
@@ -50,3 +52,12 @@ export const give = (run: Run, k: GearId, d = 3): number => {
   run.gear.push({ id, k, d, max: 3, up: 0, lv: 0 });
   return id;
 };
+
+/** n 回続けて勝った煮会の記録 */
+export const wonStews = (n: number, relic: RelicId | null = null): StewRecord[] => Array.from({ length: n }, () => ({ win: true, fight: 7, turns: 1, relic }));
+
+/** localStorage の代わり。中身は map で見る */
+export function memory(): KeyValue & { map: Map<string, string> } {
+  const map = new Map<string, string>();
+  return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) };
+}

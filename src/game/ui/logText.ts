@@ -2,7 +2,7 @@
 import { partsOf, type LogAct, type LogEntry, type LogFoe, type LogMat } from '../../core/log.ts';
 import { MAT_IDS, type MatId } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
-import { brewAbout, joinItems, matName, stewName } from './words.ts';
+import { brewAbout, enemyName, joinItems, matName, stewName } from './words.ts';
 
 export interface LogRow {
   /** head は区切りの見出し、sub は敵の番など、前の行の続き */
@@ -24,7 +24,7 @@ const noted = (text: string, notes: (string | false | undefined)[]): string => {
   const list = notes.filter((x): x is string => !!x);
   return list.length ? tr('log.note', { text, note: list.join('、') }) : text;
 };
-const foeName = ({ k, no }: LogFoe): string => `${t(`enemy.${k}`)}${no ?? ''}`;
+const foeName = ({ k, no }: LogFoe): string => `${enemyName(k)}${no ?? ''}`;
 const mats = (list: readonly LogMat[]): string => list.map((m) => matName(m.mat, m.trait) + (m.n > 1 ? t('times', { n: m.n }) : '')).join('、');
 const hpBy = (n: number): string => (n ? tr(n > 0 ? 'plus.heal' : 'log.hurt', { n: Math.abs(n) }) : '');
 
@@ -80,7 +80,7 @@ function rowsOf(e: LogEntry): LogRow[] {
       ];
     }
     case 'fight': {
-      const foes = e.foes.map(({ k, strong }) => (strong ? t('strongName', { name: t(`enemy.${k}`) }) : t(`enemy.${k}`))).join('、');
+      const foes = e.foes.map((f) => enemyName(f.k, f.strong)).join('、');
       return [{ kind: 'head', text: placeText(e, foes) }];
     }
     case 'event':
@@ -150,14 +150,15 @@ export function logPages(blocks: readonly LogBlock[], size: number, high: (r: Lo
     let left = 0;
     let head: LogRow | null = null;
     for (const r of rows) {
-      if (!out.length || high(r) > left) {
+      const h = high(r);
+      if (!out.length || h > left) {
         const more: LogRow[] = out.length && head && r.kind !== 'head' ? [{ ...head, text: tr('log.more', { head: head.text }) }] : [];
         out.push({ stew, rows: more });
         left = size - more.reduce((n, x) => n + high(x), 0);
       }
       if (r.kind === 'head') head = r;
       out.at(-1)!.rows.push(r);
-      left -= high(r);
+      left -= h;
     }
     return out;
   });

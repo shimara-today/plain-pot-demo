@@ -12,6 +12,7 @@ import { Tile } from '../ui/Tile.ts';
 import { joinSlash, HpBar, button, gearCard, matRow, matTokens, stewName, styleBadge, tokensWidth } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
+import { enemyName } from '../ui/words.ts';
 
 /** 無限煮会の、行き先を選ぶ画面と、出来事の画面 */
 export class Road extends BaseScene {
@@ -74,10 +75,9 @@ export class Road extends BaseScene {
     tile.add(label(this, 0, -184, t('roadFight'), { display: true, size: SIZE.body, ox: 0.5, color: strong ? C.hot : C.ink }));
     road.foes.forEach((f, n) => {
       const x = (n - (road.foes.length - 1) / 2) * 270;
-      const name = t(`enemy.${f.k}`);
       tile.add([
         art(this, x, -74, `enemy_${f.k}`, 140),
-        label(this, x, 28, f.strong ? t('strongName', { name }) : name, { ox: 0.5, color: f.strong ? C.hot : C.ink }),
+        label(this, x, 28, enemyName(f.k, f.strong), { ox: 0.5, color: f.strong ? C.hot : C.ink }),
       ]);
     });
     const drops = road.foes.flatMap((f) => ENEMIES[f.k].drops);

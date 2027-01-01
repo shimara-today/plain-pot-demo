@@ -4,8 +4,8 @@ import { STYLE_IDS } from '../src/core/data/styles.ts';
 import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
 import { carried, carryCount, chooseStyle, emptyCourse, emptyProgress, missingAfterRest, offerStyles, settle } from '../src/core/progress.ts';
 import { newRun } from '../src/core/run.ts';
-import { createStore, type KeyValue } from '../src/platform/save.ts';
-import { camp } from './helpers.ts';
+import { createStore } from '../src/platform/save.ts';
+import { camp, memory } from './helpers.ts';
 
 test('初期煮物の候補は、6種から違う3つ。同じシードなら同じ', () => {
   const seen = new Set<string>();
@@ -80,8 +80,7 @@ describe('次の煮', () => {
 });
 
 test('煮込む前に閉じても、続きから始められる', () => {
-  const map = new Map<string, string>();
-  const s: KeyValue = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) };
+  const s = memory();
   const run = newRun(3, [], DEFAULT_TUNE, 1, { style: 'blood' });
   run.phase = 'pot';
   run.win = true;
@@ -90,8 +89,7 @@ test('煮込む前に閉じても、続きから始められる', () => {
 });
 
 test('コースの初期煮物、候補、引き継ぎ候補を保存して読み直せる', () => {
-  const map = new Map<string, string>();
-  const s: KeyValue = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) };
+  const s = memory();
   const p = emptyProgress();
   p.course = { ...emptyCourse(), style: 'smith', offer: ['smith', 'fist', 'last'], lost: 7, chest: camp({}).gear };
   createStore(() => s).saveProgress(p);
