@@ -149,33 +149,13 @@ export function styleBadge(scene: Phaser.Scene, x: number, y: number, style: Sty
   bindTip(scene, badge, [t(`style.${style}`), styleAbout(style, tune)], true);
 }
 
-/**
- * 残りの耐久の印。最大5までは丸を並べる。6からは、丸1、菱形5、大きい菱形10で残りを表し、最大を数で添える。
- * 残り1なら赤い丸になる
- */
-function pips(scene: Phaser.Scene, y: number, g: Gear, w: number): Phaser.GameObjects.GameObject[] {
-  const last = g.d === 1 ? C.danger : C.gold;
-  if (g.max <= 5) {
-    return Array.from({ length: g.max }, (_, i) => {
-      const c = scene.add.circle((i - (g.max - 1) / 2) * 34, y, 11, last);
-      return i < g.d ? c : c.setFillStyle(C.deep).setStrokeStyle(3, C.mut);
-    });
-  }
-  const diamond = (r: number) => scene.add.polygon(0, 0, [r, 0, 2 * r, r, r, 2 * r, 0, r], C.gold);
-  const parts: [Phaser.GameObjects.Shape | Phaser.GameObjects.Text, number][] = [
-    ...Array.from({ length: Math.floor(g.d / 10) }, () => [diamond(19), 42] as [Phaser.GameObjects.Shape, number]),
-    ...Array.from({ length: Math.floor((g.d % 10) / 5) }, () => [diamond(13), 30] as [Phaser.GameObjects.Shape, number]),
-    ...Array.from({ length: g.d % 5 }, () => [scene.add.circle(0, 0, 9, last), 21] as [Phaser.GameObjects.Shape, number]),
-  ];
-  const all = label(scene, 0, 0, `/${g.max}`, { ox: 0.5, color: C.mut });
-  parts.push([all, all.width + 8]);
-  const wide = parts.reduce((n, [, step]) => n + step, 0);
-  let x = -wide / 2;
-  for (const [part, step] of parts) {
-    part.setPosition(x + step / 2, 0);
-    x += step;
-  }
-  return [scene.add.container(0, y, parts.map(([part]) => part)).setScale(Math.min(1, w / wide))];
+/** 残りの耐久。輪の目盛りと、中の数。使った分は灰色、残り1なら赤 */
+function durabilityRing(scene: Phaser.Scene, x: number, y: number, g: Gear): Phaser.GameObjects.GameObject[] {
+  const top = -Math.PI / 2;
+  const ring = scene.add.graphics({ x, y });
+  ring.lineStyle(8, C.dim).beginPath().arc(0, 0, 32, 0, Math.PI * 2).strokePath();
+  if (g.d > 0) ring.lineStyle(8, g.d === 1 ? C.danger : C.gold).beginPath().arc(0, 0, 32, top, top + (Math.PI * 2 * g.d) / g.max).strokePath();
+  return [ring, label(scene, x, y, `${g.d}`, { ox: 0.5, color: g.d === 1 ? C.hot : C.ink })];
 }
 
 export const CARD_W = 248;
@@ -226,8 +206,8 @@ export function gearCard(
   const tall = lines.length > 2;
   tile.add([
     art(scene, 0, tall ? -108 : -96, `gear_${k}`, tall ? 84 : 104),
-    label(scene, 0, tall ? -40 : -14, t(`gear.${k}`), { ox: 0.5 }),
-    rich(scene, 0, tall ? 54 : lines.length > 1 ? 58 : 44, lines.join('\n'), { ox: 0.5, color: C.mut, tips: false, gap: 1.05 }),
+    label(scene, 0, tall ? -48 : -24, t(`gear.${k}`), { ox: 0.5 }),
+    rich(scene, 0, tall ? 32 : lines.length > 1 ? 42 : 30, lines.join('\n'), { ox: 0.5, color: C.mut, tips: false, gap: 1.05 }),
   ]);
   const lv = o.g ? o.g.lv : lvOf(o.stew, null);
   if (lv) tile.add(label(scene, CARD_W / 2 - 14, -CARD_H / 2 + 34, t('lvShort', { n: lv + 1 }), { ox: 1, color: C.ok }));
@@ -237,7 +217,7 @@ export function gearCard(
     if (!o.onTap) tile.setInteractive();
     bindTip(scene, tile, tip);
   } else if (!broken && word && o.onTap) bindTip(scene, tile, [t(word), t(`${word}.about`)]);
-  if (o.g) tile.add(pips(scene, 136, o.g, CARD_W - 20));
+  if (o.g) tile.add(durabilityRing(scene, 0, 124, o.g));
   if (o.hint) tile.add(label(scene, -CARD_W / 2 + 16, -CARD_H / 2 + 34, o.hint, { color: C.mut }));
   // できることの印は、左上に丸で並べる
   o.tags?.forEach(([text, color], i) => {
