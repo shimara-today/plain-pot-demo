@@ -1,6 +1,7 @@
 /** 壺、煮汁、煮物の付け替えと落とし物、カスタムゲーム（無限煮会で足した物） */
 import { describe, expect, test } from 'vitest';
 import { planOf, startBattle } from '../src/core/battle.ts';
+import { makeGear } from '../src/core/camp.ts';
 import { emptyCourse, emptyProgress, collect, gainRelic, settle, syncRelics, toggleRelic } from '../src/core/progress.ts';
 import { act, newRun } from '../src/core/run.ts';
 import type { Gear, Run } from '../src/core/types.ts';
@@ -175,4 +176,10 @@ test('壺、変わり種、煮汁を持った途中経過を読み直せる', ()
   r.brew = { atk: 4 };
   createStore(() => s).saveRun(r);
   expect(createStore(() => s).loadRun()).toEqual(r);
+});
+
+test('壺は、どこで作っても中身の入れ物を持つ', () => {
+  const r = camp({}, [], PLAIN, 4);
+  expect(makeGear(r, 'oddJar', true).inside).toEqual([]);
+  expect(makeGear(r, 'sword', true).inside).toBeUndefined();
 });

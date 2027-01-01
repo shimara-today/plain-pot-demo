@@ -19,7 +19,7 @@ import { MAT_IDS, TRAIT_IDS, type Run } from '../core/types.ts';
 import { el, FORM_CSS, numberInput, row, shield, tuneForm, type Child } from '../custom/form.ts';
 import { session } from '../game/session.ts';
 import { sceneFor } from '../game/scenes/flow.ts';
-import { t } from '../i18n/index.ts';
+import { plain, t } from '../i18n/index.ts';
 import { matName, relicAbout, stewName } from '../game/ui/widgets.ts';
 
 const CSS = `
@@ -264,7 +264,7 @@ export function mountDebug(game: Phaser.Game): void {
       el('h2', { textContent: `煮物（${relicSlots(run.stew)}つまで）` }),
       ...RELIC_IDS.map((id) => {
         const on = run.relics.includes(id);
-        const [name, text] = [t(`relic.${id}`), relicAbout(id, Math.max(1, countOf(run.relics, id)))];
+        const [name, text] = [t(`relic.${id}`), plain(relicAbout(id, Math.max(1, countOf(run.relics, id))))];
         const full = new Set(run.relics).size >= relicSlots(run.stew);
         const check = el('input', { type: 'checkbox', name: id, checked: on, disabled: !on && full, onchange: setRelic(id, !on) });
         // 重ねた数。効くのは無限煮会だけ

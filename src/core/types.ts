@@ -102,6 +102,8 @@ export interface Run {
   brew: Plus | null;
   /** 枠がいっぱいで、拾ったまま持てずにいる不思議な壺 */
   found: boolean;
+  /** 直前に、空いた枠へ不思議な壺が入った */
+  gotJar?: boolean;
   /** 直前の戦で拾った煮物 */
   foundRelics: RelicId[];
   gear: Gear[];

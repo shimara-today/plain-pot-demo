@@ -52,7 +52,7 @@ export class Camp extends BaseScene {
     this.run = session.run!;
     this.picked = [];
     this.chosen = this.stuffing = 0;
-    this.note = this.run.foundRelics.map((id) => t('foundRelic', { name: t(`relic.${id}`) })).join('\n');
+    this.note = [...this.run.foundRelics.map((id) => t('foundRelic', { name: t(`relic.${id}`) })), ...(this.run.gotJar ? [t('gotJar')] : [])].join('\n');
     super.create();
   }
 
@@ -243,9 +243,9 @@ export class Camp extends BaseScene {
   /** ボタンと、その説明を、下から積んで並べる */
   private drawRows(rows: Choice[], tight = false): void {
     rows.forEach((c, i) => {
-      const y = 452 - (rows.length - 1 - i) * (tight ? 116 : 136);
+      const y = 452 - (rows.length - 1 - i) * (tight ? 116 : 140);
       const wide = 280;
-      button(this, { id: c.id, x: X + wide / 2, y, w: wide, h: tight ? 108 : 124, text: c.text, primary: !!c.action, size: 36, onTap: c.action ? () => this.use(c.action!) : null });
+      button(this, { id: c.id, x: X + wide / 2, y, w: wide, h: tight ? 108 : 130, text: c.text, primary: !!c.action, size: 36, onTap: c.action ? () => this.use(c.action!) : null });
       rich(this, X + wide + 24, y, c.about, { size: 34, wrap: WIDE - wide - 30, gap: 1.1, color: c.action ? C.ink : C.mut });
     });
   }
@@ -321,7 +321,7 @@ export class Camp extends BaseScene {
     } else rich(this, X, 252, this.about(g, left), { color: C.mut, wrap: WIDE, oy: 0 });
     if (heal) rich(this, PAD + 1050, 218, tr('releaseHeal', { n: heal }), { ox: 1, color: C.ok });
     const move = (by: -1 | 1) => () => this.act({ type: 'moveGear', gearId: g.id, by });
-    const b = { y: 452, w: 190, h: 120 };
+    const b = { y: 452, w: 190, h: 130 };
     button(this, { ...b, id: 'left', x: X + 95, text: t('left'), onTap: i > 0 ? move(-1) : null });
     button(this, { ...b, id: 'right', x: X + 305, text: t('right'), onTap: i < run.gear.length - 1 ? move(1) : null });
     if (g.inside) {
@@ -343,7 +343,7 @@ export class Camp extends BaseScene {
   private drawStuffing(g?: Gear): void {
     label(this, X, 218, g ? t(`gear.${g.k}`) : t('stuffPick'), { size: 50, color: g ? C.ink : C.ok });
     label(this, X, 290, t('stuffNote'), { color: C.mut });
-    const at = { y: 452, h: 120 };
+    const at = { y: 452, h: 130 };
     button(this, { ...at, id: 'stuff_go', x: X + 155, w: 310, text: t('stuffButton'), primary: true, onTap: g ? () => this.use({ type: 'stuff', jarId: this.stuffing, gearId: g.id }) : null });
     button(this, { ...at, id: 'stuff_cancel', x: X + 480, w: 300, text: t('cancel'), onTap: () => this.startStuff(0) });
   }
@@ -353,7 +353,7 @@ export class Camp extends BaseScene {
     art(this, X + 60, 250, 'gear_oddJar', 110);
     label(this, X + 136, 224, t('foundJar'), { size: 44, color: C.ok });
     label(this, X + 136, 284, g ? t('takeRow', { name: t(`gear.${g.k}`) }) : t('foundPick'), { color: C.mut });
-    const at = { y: 452, h: 120, w: 310 };
+    const at = { y: 452, h: 130, w: 310 };
     button(this, { ...at, id: 'take', x: X + 155, text: t('takeJar'), primary: true, onTap: g ? () => this.use({ type: 'takeJar', replaceId: g.id }) : null });
     button(this, { ...at, id: 'leave_jar', x: X + 490, text: t('leaveJar'), onTap: () => this.use({ type: 'takeJar' }) });
   }

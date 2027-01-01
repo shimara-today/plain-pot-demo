@@ -28,6 +28,7 @@ export function clearGains(run: Run): void {
   run.loot = [];
   run.lootFine = [];
   run.foundRelics = [];
+  delete run.gotJar;
 }
 
 /** 怪しい鍋で失う体力 */

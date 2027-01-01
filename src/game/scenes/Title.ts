@@ -55,7 +55,7 @@ export class Title extends BaseScene {
     }
 
     const y = 740;
-    const seen = progress.codex.length;
+    const seen = session.hasRelics;
     button(this, { id: 'settings', x: seen ? W / 2 - 290 : W / 2, y, w: 540, h: 140, text: t('settings'), onTap: () => this.scene.start('Settings') });
     if (seen) this.relicsButton({ x: W / 2 + 290, y, w: 540, h: 140 });
     if (!session.canSave) label(this, W / 2, 1000, t('noSave'), { ox: 0.5, color: C.hot });

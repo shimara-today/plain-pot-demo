@@ -50,7 +50,7 @@ export class Pot extends BaseScene {
       art(this, W / 2 - 450, 694, `relic_${r.id}`, 190);
       relicKind(this, W / 2 - 300, 610, r.series, r.rank, C.hot);
       const stacked = owned.includes(r.id) ? t('relicOwned', { n: (session.course.counts[r.id] ?? 1) + 1 }) : t('relicNew');
-      label(this, W / 2 + 580, 610, codex.includes(r.id) ? stacked : t('relicFirst'), { ox: 1, color: C.mut });
+      label(this, W / 2 + 580, 610, codex.includes(r.id) || session.owned.includes(r.id) ? stacked : t('relicFirst'), { ox: 1, color: C.mut });
       label(this, W / 2 - 300, 694, t(`relic.${r.id}`), { display: true, size: 60 });
       rich(this, W / 2 - 300, 780, relicAbout(r.id), { size: 44 });
     } else label(this, W / 2, 694, t('forecastNone'), { ox: 0.5, size: 46 });

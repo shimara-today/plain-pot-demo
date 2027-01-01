@@ -40,7 +40,7 @@ export class Carry extends BaseScene {
 
     const y = 560;
     button(this, { id: 'go', x: W / 2, y, w: 660, h: 150, text: t('nextStew', { stew: stewName(session.stew) }), primary: true, size: 52, onTap: () => this.start() });
-    if (session.progress.codex.length) this.relicsButton({ x: W / 2 + 600, y, w: 460, h: 150 });
+    if (session.hasRelics) this.relicsButton({ x: W / 2 + 600, y, w: 460, h: 150 });
 
     if (!n && !extra) return;
     // 無限煮会は、始まった時の装備（全回復、補充、ごった煮の分を含む）を見せる

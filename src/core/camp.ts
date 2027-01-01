@@ -16,7 +16,7 @@ export function newDurability(run: Run, k: GearId, crafted: boolean): number {
 
 export function makeGear(run: Run, k: GearId, crafted: boolean): Gear {
   const max = newDurability(run, k, crafted);
-  return { id: ++run.nextId, k, d: max, max, up: 0, lv: 0 };
+  return { id: ++run.nextId, k, d: max, max, up: 0, lv: 0, ...(isJar(k) ? { inside: [] } : {}) };
 }
 
 /** 鍛錬と合成に使う素材の数 */
@@ -263,14 +263,13 @@ export function stuff(run: Run, jarId: number, gearId: number): GameEvent[] | nu
   return [{ type: 'stuffed', jarId, k: gear.k }];
 }
 
-function newJar(run: Run): Gear {
-  return { ...makeGear(run, 'oddJar', false), inside: [] };
-}
-
 /** 不思議な壺を手に入れる。枠がいっぱいなら、小釜で入れ替えるかを選ぶ */
 export function gainJar(run: Run): void {
   if (gearFull(run)) run.found = true;
-  else run.gear.push(newJar(run));
+  else {
+    run.gear.push(makeGear(run, 'oddJar', false));
+    run.gotJar = true;
+  }
 }
 
 export function takeJar(run: Run, replaceId?: number): GameEvent[] | null {
@@ -279,7 +278,7 @@ export function takeJar(run: Run, replaceId?: number): GameEvent[] | null {
   run.found = false;
   if (i < 0) return [];
   const old = run.gear[i]!;
-  const jar = (run.gear[i] = newJar(run));
+  const jar = (run.gear[i] = makeGear(run, 'oddJar', false));
   const out: GameEvent[] = [{ type: 'jarTaken', gearId: jar.id }];
   release(run, old, out);
   return out;

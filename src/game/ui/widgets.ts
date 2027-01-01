@@ -177,6 +177,8 @@ export function gearCard(
       : words.length > 2
         ? words.reduce<string[]>((rows, w, i) => (i % 2 ? [...rows.slice(0, -1), `${rows.at(-1)} ${w}`] : [...rows, w]), [])
         : effectLines(n);
+  // 次の一回で壊れる装備は、目盛りだけでなく言葉でも知らせる
+  if (o.g?.d === 1) lines.push(t('lastUse'));
   const tall = lines.length > 2;
   tile.add([
     art(scene, 0, tall ? -108 : -96, `gear_${k}`, tall ? 84 : 104),

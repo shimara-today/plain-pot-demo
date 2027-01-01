@@ -179,7 +179,7 @@ export abstract class BaseScene extends Phaser.Scene {
   protected relicsButton(at: { x: number; y: number; w: number; h: number }): void {
     const seen = session.progress.codex.length;
     const text = session.owned.length ? relicsText(session.course.equipped.length, session.stew) : t('codexButton', { n: seen });
-    button(this, { ...at, id: 'relics', text, onTap: seen ? () => this.scene.start('Relics', { from: this.scene.key }) : null });
+    button(this, { ...at, id: 'relics', text, onTap: session.hasRelics ? () => this.scene.start('Relics', { from: this.scene.key }) : null });
   }
 
   protected helpButton(x: number, y: number, onTap: () => void): void {
@@ -199,8 +199,10 @@ export abstract class BaseScene extends Phaser.Scene {
     ids.forEach((id, i) => {
       const at = ((i % cols) - (cols - 1) / 2) * step;
       const row = small ? (i < cols ? -28 : 28) : 0;
-      strip.add(art(this, at, row, `relic_${id}`, small ? 48 : 60));
       const n = countOf(relics, id);
+      // 重ねた数がある物は、絵を左上に寄せて、数と重ならないようにする
+      const shift = n > 1 ? (small ? 6 : 8) : 0;
+      strip.add(art(this, at - shift, row - shift, `relic_${id}`, (small ? 48 : 60) - shift));
       if (n > 1) strip.add(label(this, at + step / 2 + 4, row + (small ? 12 : 24), small ? `${n}` : t('times', { n }), { ox: 1, color: C.ok, size: small ? 32 : 40 }).setStroke(css(C.deep), 10));
     });
   }

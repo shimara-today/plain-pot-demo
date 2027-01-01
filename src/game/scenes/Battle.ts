@@ -125,7 +125,10 @@ export class Battle extends BaseScene {
   private planText(after: Run): string {
     const { run, chosen } = this;
     const jar = run.gear.find((g) => g.id === chosen && g.inside);
-    const names = jar ? this.inside.map((id) => jar.inside!.find((g) => g.id === id)!.k) : [run.gear.find((g) => g.id === chosen)?.k ?? 'fist'];
+    // 1つ目で敵を倒しきると2つ目は残るので、実際に減る物だけを出す
+    const left = after.gear.find((g) => g.id === chosen)?.inside;
+    const used = jar ? this.inside.map((id) => jar.inside!.find((g) => g.id === id)!).filter((g) => left!.find((x) => x.id === g.id)?.d !== g.d) : [];
+    const names = jar ? used.map((g) => g.k) : [run.gear.find((g) => g.id === chosen)?.k ?? 'fist'];
     const lines = [tr('planUse', { name: joinSlash(names.map((k) => t(`gear.${k}`))) })];
     after.battle!.enemies.forEach((e, i) => {
       const was = run.battle!.enemies[i]!.hp;

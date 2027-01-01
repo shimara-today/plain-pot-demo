@@ -53,6 +53,10 @@ class Session {
   get stew(): number {
     return this.run?.stew ?? stewNo(this.course);
   }
+  /** 煮物の画面に、見る物があるか。カスタムゲームでは図鑑に残らないので、持っている分も数える */
+  get hasRelics(): boolean {
+    return this.progress.codex.length > 0 || this.owned.length > 0;
+  }
   /** 今使える煮物。コースが終わったら没収 */
   get owned(): readonly RelicId[] {
     return courseDone(this.course) ? [] : this.course.owned;

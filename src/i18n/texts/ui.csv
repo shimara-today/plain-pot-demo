@@ -268,3 +268,5 @@ custom.sure,カスタムゲームの画面,今のコースを捨てる。もう�
 custom.close,カスタムゲームの画面,閉じる,,,
 doneRepairJar,小釜の結果,{name}を[repair]した,,,
 custom.left,設定画面の歯車,あと{n}回,,,
+gotJar,小釜,[gear.oddJar]を手に入れた,,,
+lastUse,装備の札（残り1回）,次で壊れる,,,

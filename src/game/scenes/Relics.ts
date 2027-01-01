@@ -42,7 +42,7 @@ export class Relics extends BaseScene {
       RANKS.forEach((rank, row) => {
         const id: RelicId = `${s}${rank}`;
         const have = owned.includes(id);
-        const seen = progress.codex.includes(id);
+        const seen = have || progress.codex.includes(id);
         const on = have && equipped.includes(id);
         const free = session.canToggle && (on || equipped.length < slots);
         const tile = new Tile(this, {
