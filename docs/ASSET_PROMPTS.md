@@ -50,6 +50,21 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 
 ドット絵にする場合は、拡大してもぼけない設定をコード側に足すので、先に知らせる。
 
+### 今ある絵（ドット絵）にそろえる時の共通指定
+
+手元の素材48点に混ぜて使う絵は、上の共通指定の代わりにこれを使う。
+
+```
+Single pixel art game icon on a strict 24x24 pixel grid, scaled up with hard square pixels, no anti-aliasing, no blur.
+Limited palette: #0b1620 #2b2f45 #4d5266 #8b929c #c9d0c4 #f8f1dc #7a3440 #d8504a #ff8a70 #8f6244 #dba062 #f2c23a #2f6f70 #55b59a #5b4a99 #9ec9f5 #a88ae0 #9aad4a.
+Dark one pixel outline, flat colors with one lighter and one darker shade, light from the upper left.
+One single subject filling the whole square frame, simple bold silhouette readable at 36 pixels.
+Plain flat solid magenta (#ff00ff) background. No glow, no sparkles, no drop shadow, no text, no frame.
+```
+
+- **画像生成AIのドット絵は、粒の位置と色の数がそろわない。** 下絵として使い、24×24へ縮めて18色に減らし、手で直す。初めから粒をそろえたいなら、「Claudeに頼む時の依頼文」でコードから描いてもらう
+- 大釜（`icon_pot`）だけは大きく出すので、`24x24` を `48x48` に変える
+
 ## 被写体
 
 ### 狩人と敵（書き出しは512×512）
@@ -109,7 +124,7 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 
 | ファイル | キー | 被写体 |
 |---|---|---|
-| `icons/pot.png`（576×576） | `icon_pot` | `One large round iron cauldron seen from the front, pale grey green, flat and very simple shape.` |
+| `icons/pot.png`（576×576） | `icon_pot` | `One large round iron cauldron seen from the front, thick rim, a handle on each side, short legs, dark empty mouth, pale grey green, no steam, no fire, flat and very simple shape.` |
 | `icons/brew.png` | `icon_brew` | `One small round wooden cup filled with glowing violet broth, one steam curl, very simple bold shape.` |
 | `icons/gear.png` | `icon_gear` | `One single bold cogwheel, pale grey green, flat and very simple shape.` |
 
@@ -178,7 +193,7 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 
 ## 背景（1920×1080、M4で表示を作る）
 
-共通指定は使わず、次の文をそのまま使う。文字と札が上に載るので、暗く、模様を少なくする。
+共通指定は使わず、次の文をそのまま使う。文字と札が上に載るので、暗く、模様を少なくする。今の画面の地の色は `#0b1620` なので、その色に寄せるなら `very dark teal green palette around #14302e` を `very dark navy palette around #0b1620` に変える。
 
 | ファイル | キー | プロンプト |
 |---|---|---|
@@ -312,39 +327,67 @@ relic は上がっていく音で始まり、0.85秒で鐘が鳴ります。
 - 上の測定の表
 ````
 
-### 足りない印
+### 足りない絵（10点）
 
-添付：`.nogit-data/kama_assets_all/` の `palette.txt`、`preview.png`、`native/hero.png`、`native/events/oddPot.png`、`scripts/gen16.py`、`scripts/genaa24.py`
+画面で使う絵は58点。手元の素材にあるのは48点で、印3点、変わり種の印5点、壺2点がない。
+
+添付：`.nogit-data/kama_assets_all/` の `palette.txt`、`preview.png`、`scripts/gen16.py`、`scripts/genaa24.py`、`native/mats/` の3点、`native/gear/tonic.png`、`native/gear/blood.png`、`native/events/oddPot.png`
 
 ````text
-ブラウザゲーム「素の釜」のドット絵アイコンを3点、PythonとPillowで描いてください。
+ブラウザゲーム「素の釜」のドット絵アイコンを10点、PythonとPillowで描いてください。
+狩りで素材を集め、小さな釜で装備を作り、大釜で煮物を作る、少し暗くて温かい雰囲気のゲームです。
+
 添付の preview.png が今ある絵の一覧、gen16.py と genaa24.py がその描画コードです。
-輪郭の太さ、陰影の付け方、光の向き（左上）を、今ある絵にそろえてください。
+輪郭の太さ、陰影の付け方、光の向き（左上）を、今ある絵にそろえてください。今ある絵は変えません。
 
 ## 共通の条件
-- 背景は透過のPNG。正方形で、余白は少なめ
+- 背景は透過のPNG。正方形で、主役を枠いっぱいに描き、余白は少なめ
 - 基本の色は palette.txt の18色。陰影の中間色は、今ある絵と同じ付け方にする
 - 元の絵を描いてから、整数倍の最近傍で拡大する。ぼかさない
-- 暗い面（#0b1620、#2b2f45）の上で、輪郭がはっきり見えること
+- 暗い面（#0b1620 と #2b2f45）の上で、輪郭がはっきり見えること
 - 文字、光るふち、飾りの星、落ち影は入れない
+- 1枚で伝えることは1つ。黒く塗りつぶしても、何の絵か分かる形にする
 
-## 作る絵
+## 作る絵 1：印（3点）
 | ファイル | キー | 元の寸法 → 書き出し | 中身 |
 |---|---|---|---|
-| icons/pot.png | icon_pot | 48×48 → 576×576 | 正面から見た、大きく丸い鉄の大釜。太い縁、左右の取っ手、短い脚。口は少し開き、中は暗い。湯気、火、中身は描かない（ゲーム側で動かして重ねる） |
-| icons/gear.png | icon_gear | 24×24 → 264×264 | 設定を表す歯車。歯は6〜8枚で、中央に穴。明るい灰色 |
-| icons/brew.png | icon_brew | 24×24 → 264×264 | 煮汁の入った小さな木の椀。紫の汁が見える |
+| icons/pot.png | icon_pot | 48×48 → 576×576 | 正面から見た、大きく丸い鉄の大釜。太い縁、左右の取っ手、短い脚。口は少し開き、中は暗い。湯気、火、中身は描かない（ゲーム側で動かして重ねる）。暗い面に沈まないよう、本体は 8b929c と c9d0c4 を中心にする |
+| icons/gear.png | icon_gear | 24×24 → 264×264 | 設定を表す歯車。歯は6〜8枚で、中央に穴。明るい灰色（c9d0c4） |
+| icons/brew.png | icon_brew | 24×24 → 264×264 | 煮汁の入った小さな木の椀。紫（a88ae0）の汁が見える |
 
-pot.png は、約400pxの主役としても、100pxのアイコンとしても使います。
-events/oddPot.png（怪しい鍋）と見分けられる形にしてください。
+- pot.png は、約420pxの主役としても、100pxのアイコンとしても使う
+- 今ある events/oddPot.png（怪しい鍋）と見分けられる形にする
+
+## 作る絵 2：変わり種の印（5点）
+素材の絵の右下に、小さく重ねる印。約20pxまで縮むので、丸い地に、太い記号を1つだけ描く。
+色だけに頼らず、記号の形で5つを見分けられるようにする。
+
+| ファイル | キー | 元の寸法 → 書き出し | 地の色 | 記号 |
+|---|---|---|---|---|
+| mats/trait_sharp.png | trait_sharp | 24×24 → 264×264 | ff8a70 | 鋭い：斜めの刃先 |
+| mats/trait_hard.png | trait_hard | 24×24 → 264×264 | 9ec9f5 | 硬い：六角形の石 |
+| mats/trait_heal.png | trait_heal | 24×24 → 264×264 | 9aad4a | 癒しの：ハート |
+| mats/trait_thorn.png | trait_thorn | 24×24 → 264×264 | 55b59a | トゲの：上向きのトゲ3本 |
+| mats/trait_burst.png | trait_burst | 24×24 → 264×264 | f2c23a | 弾ける：四方へ飛び散る形 |
+
+## 作る絵 3：壺（2点）
+中に装備を入れて使う壺。今ある gear/tonic.png（癒しの壺）と gear/blood.png（血の壺）と並ぶので、輪郭の形で見分けられるようにする。
+
+| ファイル | キー | 元の寸法 → 書き出し | 中身 |
+|---|---|---|---|
+| gear/keep_jar.png | gear_keepJar | 24×24 → 264×264 | 保存の壺。背の高い土の壺に、茶色の皮で蓋をして、縄で縛ってある |
+| gear/odd_jar.png | gear_oddJar | 24×24 → 264×264 | 不思議な壺。紫の釉薬で、左右がゆがんだ形。胴に目のような模様が1つ |
 
 ## 確かめること
-#0b1620 と #2b2f45 の上に、400px、100px、64px、36pxで並べた確認画像を作り、
-36pxでも何の絵か分かるかを見て、分かりにくければ直してください。
+#0b1620 と #2b2f45 の上に並べた確認画像を作り、分かりにくければ直してください。
+- pot は 420px と 100px、gear と brew は 64px と 36px
+- 変わり種の印は 84px と 20px。今ある素材（牙、皮、核）の右下に重ねた所も見る
+- 壺は 104px。今ある癒しの壺、血の壺と横に並べる
 
 ## 渡す物（1つのzip）
-- assets/icons/ に3点、native/icons/ に拡大前の3点
-- 確認画像、描いたコード
+- assets/ と native/（拡大前）。どちらも上の表のフォルダ分けのまま
+- 確認画像
+- 描いたコード
 ````
 
 ## 使う前に
