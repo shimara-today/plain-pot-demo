@@ -3,7 +3,9 @@
 画像、効果音、BGMを生成AIで作るためのプロンプト。英語の部分を生成ツールに貼る。
 
 - **画像は、今すぐ差し替えられる**（背景と紹介用の絵を除く）。手順は「差し替え方」
-- **背景、効果音、BGMは、まだ鳴らしたり表示したりする仕組みがない。** 背景はM4、音はM3で作る。素材だけ先に用意できる
+- **効果音とBGMも、今すぐ差し替えられる。** 今は、コードで作った仮の音が鳴る
+- **背景は、まだ表示する仕組みがない。** M4で作る。素材だけ先に用意できる
+- Claudeにコードで作ってもらう時の依頼文は「Claudeに頼む時の依頼文」
 - 既にある無料素材を使う場合も、ファイル名と差し替え方は同じ
 
 ## 作る順番
@@ -107,7 +109,7 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 
 | ファイル | キー | 被写体 |
 |---|---|---|
-| `icons/pot.png` | `icon_pot` | `One large round iron cauldron seen from the front, pale grey green, flat and very simple shape.` |
+| `icons/pot.png`（576×576） | `icon_pot` | `One large round iron cauldron seen from the front, pale grey green, flat and very simple shape.` |
 | `icons/brew.png` | `icon_brew` | `One small round wooden cup filled with glowing violet broth, one steam curl, very simple bold shape.` |
 | `icons/gear.png` | `icon_gear` | `One single bold cogwheel, pale grey green, flat and very simple shape.` |
 
@@ -194,9 +196,9 @@ silhouettes of a wolf, a boar and a dragon looming in the dark behind, warm oran
 flat storybook illustration with thick dark outlines, empty space in the upper third, no text, no watermark. Aspect ratio 63:50.
 ```
 
-## 効果音（M3で鳴らす仕組みを作る）
+## 効果音
 
-効果音を生成するツールに貼る。`mp3` で書き出し、前後の無音は切る。上の3つ（★先）は、このゲームらしさが出る所なので、一番こだわる。
+効果音を生成するツールに貼る。`mp3` で書き出し、前後の無音は切る。上の3つ（★先）は、このゲームらしさが出る所なので、一番こだわる。まだない音は、次の表。
 
 | ファイル | 場面 | プロンプト |
 |---|---|---|
@@ -219,7 +221,27 @@ flat storybook illustration with thick dark outlines, empty space in the upper t
 | `sfx/win.mp3` | 煮会の成功 | `Short cheerful victory jingle with marimba and flute, 2 seconds.` |
 | `sfx/lose.mp3` | 力尽きる | `Short somber falling jingle with low strings, 2 seconds.` |
 
-## BGM（M3で鳴らす仕組みを作る）
+### まだない音と、作り直したい音
+
+| ファイル | 場面 | 今鳴る音 | プロンプト |
+|---|---|---|---|
+| `sfx/brew.mp3` | 大釜で煮込む（作り直し） | 2.0秒の仮の音。演出より長い | `Deep cauldron coming to a boil, low rumble and big bubbles, swelling for 0.8 seconds then quickly fading, no high sparkle, 1 second total.` |
+| `sfx/punch.mp3` | 素手で攻撃 | 守り | `Bare fist punch, dull dry thud, no metal, 0.25 seconds, game sound effect.` |
+| `sfx/down.mp3` | 敵を倒す | なし | `Small monster popping and crumbling into bits, falling pitch, light, 0.4 seconds.` |
+| `sfx/clear.mp3` | 最後以外の戦に勝つ | なし | `Three short bright marimba notes, modest success cue, 0.8 seconds.` |
+| `sfx/great.mp3` | 強化鍛錬 | 合成 | `Two hammer strikes, the second stronger, ending in a bright ring, 0.6 seconds.` |
+| `sfx/drink.mp3` | 煮汁を飲む | 回復 | `Two quick gulps followed by one warm rising tone, no voice, 0.5 seconds.` |
+| `sfx/stuff.mp3` | 壺に入れる | 鍛錬 | `Object dropping snugly into a clay jar, hollow clunk, 0.35 seconds.` |
+| `sfx/weaken.mp3` | 気弱にする | なし | `Soft deflating tone sliding down, gentle, 0.4 seconds.` |
+| `sfx/charge.mp3` | 敵がためる | 威嚇 | `Low trembling tone rising with tension, stops unresolved, 0.6 seconds.` |
+| `sfx/revive.mp3` | 賢者の丸薬で起き上がる | 回復 | `One low heartbeat then a warm tone opening upward, 1 second.` |
+| `sfx/title.mp3` | 称号を得る | なし | `Short proud five note fanfare on marimba and horn, 1.2 seconds.` |
+
+- **演出に合わせる所：** `relic.mp3` は、始まりから0.85秒で鐘が鳴るように作る。煮物の絵がその瞬間に出る。`brew.mp3` は同時に鳴るので、高い音を入れない。`craft.mp3` は0.5秒で、できた装備が出る。`reforge.mp3` も同じ長さの演出に重なる
+- `tap`、`punch`、`down`、`weaken` は何度も鳴る。短く、控えめにする
+- かけら、火花、湯気はコードで描いているので、絵は要らない
+
+## BGM
 
 曲を生成するツールに貼る。歌なしで、繰り返せる物を選ぶ。
 
@@ -234,7 +256,97 @@ flat storybook illustration with thick dark outlines, empty space in the upper t
 2. 正方形にして、表の寸法へ縮める。余白は少なめ
 3. [ASSETS.md](ASSETS.md) の「登録の手順」で、置いて登録する
 
-効果音とBGMは、`public/assets/sfx/` と `public/assets/bgm/` に置く。鳴らす仕組みは M3 で作る。
+効果音とBGMの入れ方は、[ASSETS.md](ASSETS.md) の「音を入れる時」。
+
+## Claudeに頼む時の依頼文
+
+コードで音や絵を作ってもらう時に、そのまま貼る。今ある音と絵は、この方法で作った。
+
+### 足りない効果音
+
+添付：`.nogit-data/kama_assets_all/scripts/audio.py`
+
+````text
+ブラウザゲーム「素の釜」の効果音を、Pythonのコードで合成してください。
+狩りで素材を集め、小さな釜で装備を作り、大釜で煮物を作る、少し暗くて温かい雰囲気のゲームです。
+
+添付の audio.py は、今ある効果音18点とBGM2曲を作ったコードです。
+tone、noise、mix、bubbles、arp などの関数をそのまま使い、同じチップチューン風の音色にそろえてください。
+今ある音は変えず、下の11点だけを作ります。
+
+## 共通の条件
+- mp3、モノラル、44.1kHz、128kbps。ffmpegがなければwavで出す
+- 最大音量は、今の効果音と同じ0.8
+- 頭に無音を入れない。最初の0.01秒以内に鳴り始める
+- 終わりは自然に消す。プツッという雑音を残さない
+- 声、歌、既存の曲やゲームに似た旋律は使わない
+- スマホの小さなスピーカーでも聞こえるよう、低音だけの音にしない
+- 何度も鳴る音（★）は、短く控えめにし、耳に刺さる高音を避ける
+
+## 作る音
+| ファイル | 場面 | 長さ | 音の中身 |
+|---|---|---|---|
+| sfx/brew.mp3（作り直し） | 大釜で煮込む | 1.0秒 | 低いうなりと大きな泡。0.1秒で煮立ち、0.8秒へ向けて盛り上がり、すっと引く。高音は使わない |
+| sfx/punch.mp3 ★ | 素手で攻撃 | 0.25秒 | 拳が当たる、鈍く乾いた音。剣のような金属音は入れない |
+| sfx/down.mp3 ★ | 敵を倒す | 0.4秒 | ポンとはじけて、小さなかけらが散る。音程は下がる |
+| sfx/clear.mp3 | 途中の戦に勝つ | 0.8秒 | 明るい3音。煮会の成功で鳴る win より、ずっと控えめに |
+| sfx/great.mp3 | 強化した鍛錬 | 0.6秒 | 金づちを2回、2回目を強く。最後に明るい響き |
+| sfx/drink.mp3 | 煮汁を飲む | 0.5秒 | ごくごくと2回飲み、温かい音が1つ上がる |
+| sfx/stuff.mp3 | 壺に装備を入れる | 0.35秒 | 陶器の壺に、物がコトンと収まる |
+| sfx/weaken.mp3 ★ | 相手の力を弱める | 0.4秒 | 力が抜けるように音程が下がる。不快な音にしない |
+| sfx/charge.mp3 | 敵が力をためる | 0.6秒 | 低い音が震えながら上がり、解決せずに止まる |
+| sfx/revive.mp3 | 倒れた主人公が起き上がる | 1.0秒 | 低い鼓動が1回、続けて温かい音が上へ広がる |
+| sfx/title.mp3 | 称号を得る | 1.2秒 | 短く誇らしい5音ほど。win とは違う旋律 |
+
+brew.mp3 は、今ある relic.mp3 と同時に鳴ります。
+relic は上がっていく音で始まり、0.85秒で鐘が鳴ります。
+重ねて再生し、濁らず、鐘が埋もれないことを確かめてください。
+
+## 確かめること
+作った後に全部の波形を測り、次を表にしてください。
+実際の長さ、最大音量、平均音量、鳴り始めるまでの時間。
+平均音量が今ある効果音の範囲から大きく外れた物は、直してください。
+
+## 渡す物（1つのzip）
+- assets/sfx/ に11点
+- 作ったコード（audio_m3.py）。乱数の種を固定し、同じ音を作り直せるようにする
+- 上の測定の表
+````
+
+### 足りない印
+
+添付：`.nogit-data/kama_assets_all/` の `palette.txt`、`preview.png`、`native/hero.png`、`native/events/oddPot.png`、`scripts/gen16.py`、`scripts/genaa24.py`
+
+````text
+ブラウザゲーム「素の釜」のドット絵アイコンを3点、PythonとPillowで描いてください。
+添付の preview.png が今ある絵の一覧、gen16.py と genaa24.py がその描画コードです。
+輪郭の太さ、陰影の付け方、光の向き（左上）を、今ある絵にそろえてください。
+
+## 共通の条件
+- 背景は透過のPNG。正方形で、余白は少なめ
+- 基本の色は palette.txt の18色。陰影の中間色は、今ある絵と同じ付け方にする
+- 元の絵を描いてから、整数倍の最近傍で拡大する。ぼかさない
+- 暗い面（#0b1620、#2b2f45）の上で、輪郭がはっきり見えること
+- 文字、光るふち、飾りの星、落ち影は入れない
+
+## 作る絵
+| ファイル | キー | 元の寸法 → 書き出し | 中身 |
+|---|---|---|---|
+| icons/pot.png | icon_pot | 48×48 → 576×576 | 正面から見た、大きく丸い鉄の大釜。太い縁、左右の取っ手、短い脚。口は少し開き、中は暗い。湯気、火、中身は描かない（ゲーム側で動かして重ねる） |
+| icons/gear.png | icon_gear | 24×24 → 264×264 | 設定を表す歯車。歯は6〜8枚で、中央に穴。明るい灰色 |
+| icons/brew.png | icon_brew | 24×24 → 264×264 | 煮汁の入った小さな木の椀。紫の汁が見える |
+
+pot.png は、約400pxの主役としても、100pxのアイコンとしても使います。
+events/oddPot.png（怪しい鍋）と見分けられる形にしてください。
+
+## 確かめること
+#0b1620 と #2b2f45 の上に、400px、100px、64px、36pxで並べた確認画像を作り、
+36pxでも何の絵か分かるかを見て、分かりにくければ直してください。
+
+## 渡す物（1つのzip）
+- assets/icons/ に3点、native/icons/ に拡大前の3点
+- 確認画像、描いたコード
+````
 
 ## 使う前に
 

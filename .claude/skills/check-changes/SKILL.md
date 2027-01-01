@@ -11,6 +11,7 @@ description: 素の釜で改修をした後の確認手順。コード、数値�
 |---|---|
 | `src/i18n/texts/*.csv` | `npm run texts` |
 | 仮素材の文字（`src/assets/manifest.ts`） | `npm run fonts` |
+| 音（`public/assets/sfx`、`bgm`） | `npm run sounds` で長さ、大きさ、無音を測る。耳で確かめていないことを報告に書く |
 | 特殊な煮物 | `docs/PLAYTEST.md` の表を見直す |
 | 煮物、装備、素材、行動、上限を足した | `docs/TESTING.md` の「要素を足した時」に沿って、組み合わせのテストにも足す |
 | 決まりを変えた | 古い決まりを確かめている所を、`tests` と `tools/e2e.ts` の両方で探して直す |
