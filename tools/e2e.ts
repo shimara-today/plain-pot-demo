@@ -61,8 +61,8 @@ const SCORE: Record<GearId, number> = {
 };
 
 const PC: BrowserContextOptions = { viewport: { width: 1920, height: 1080 } };
-/** WebGL で描く検査用。GPUなしでは画素の数だけ遅くなるので、小さくする */
-const SMALL: BrowserContextOptions = { viewport: { width: 640, height: 360 } };
+/** WebGL で描く検査用。GPUなしでは遅いので、小さくする */
+const SMALL: BrowserContextOptions = { viewport: { width: 960, height: 540 } };
 const PHONE: BrowserContextOptions = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 
 interface Saved {
@@ -284,12 +284,9 @@ async function brew(g: Game, shot: string): Promise<void> {
   check((await g.run()) === null, '煮込むと、途中経過がなくなる');
 }
 
-/** 読み直しを挟んで煮会を1回。続けて煮物を外す。WebGL は遅いので3戦、もう一方は初期値の7戦で遊ぶ */
-async function oneHunt(name: string, options: BrowserContextOptions, webgl: boolean): Promise<string> {
-  const g = await openGame(name, options, webgl, webgl ? '?debug=1' : '', webgl ? { tune: { ...DEFAULT_TUNE, fights: 3 } } : {});
-  if (!webgl) check(!(await g.page.locator('#debug-open').count()), 'ふだんはデバッグのボタンが出ない');
-  await g.shot('1_title');
-  // 遊び方と合成の図は、設定の中にある
+/** 設定の中の、遊び方と合成の図 */
+async function menu(name: string, options: BrowserContextOptions, webgl: boolean): Promise<string> {
+  const g = await openGame(name, options, webgl);
   await g.press('settings');
   await g.until('Settings:', true);
   await g.shot('1_settings');
@@ -309,6 +306,15 @@ async function oneHunt(name: string, options: BrowserContextOptions, webgl: bool
   await g.until('Settings:', true);
   await g.press('back');
   await g.until('Title:', true);
+  await g.done();
+  return `${name}：設定、遊び方、合成の図：成功`;
+}
+
+/** 読み直しを挟んで煮会を1回。続けて煮物を外す。WebGL は遅いので弱い敵と2戦、もう一方は初期値の7戦で遊ぶ */
+async function oneHunt(name: string, options: BrowserContextOptions, webgl: boolean): Promise<string> {
+  const g = await openGame(name, options, webgl, webgl ? '?debug=1' : '', webgl ? { tune: { ...DEFAULT_TUNE, fights: 2, stews: DEFAULT_TUNE.stews.map(() => ({ hp: 0.5, atk: 0.5 })) } } : {});
+  if (!webgl) check(!(await g.page.locator('#debug-open').count()), 'ふだんはデバッグのボタンが出ない');
+  await g.shot('1_title');
   await begin(g, true);
   await g.shot('2_battle');
   await hunt(g, name, true);
@@ -318,6 +324,7 @@ async function oneHunt(name: string, options: BrowserContextOptions, webgl: bool
   await g.until('Result:');
   await g.shot('11_result');
   const id = p.course.owned[0];
+  if (webgl) check(id, '大釜で煮物ができる');
   if (id) {
     await g.tap(1560, 920);
     await g.until(`Relics:${p.course.style}+${id}`);
@@ -1328,7 +1335,9 @@ async function portrait(): Promise<string> {
 
 const all: Record<string, () => Promise<string>> = {
   pc: () => oneHunt('pc', SMALL, true),
+  pc_menu: () => menu('pc_menu', SMALL, true),
   phone: () => oneHunt('phone', PHONE, false),
+  phone_menu: () => menu('phone_menu', PHONE, false),
   course: () => wholeCourse('course', PHONE),
   debug: debugPanel,
   revive,
