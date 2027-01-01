@@ -1510,13 +1510,13 @@ const all: Record<string, (name: string) => Promise<string>> = {
   phone_en_records: (n) => records(n, PHONE),
   phone_en_presets: (n) => presets(n, PHONE),
   revive_en: revive,
-  ...Object.fromEntries(EXTRA_LANGS.flatMap((lang) => TOURS.map((part) => [`tour_${lang}_${part}`, (n: string) => tour(n, part, PHONE)]))),
   pc_language: (n) => language(n, PC),
   phone_language: (n) => language(n, PHONE),
 };
-/** 足した言語で、細かい画面まで回る。時間がかかるので、langs と書いた時だけ（訳した後と、公開の前） */
+/** 足した言語で回る。普段の確認には入れず、langs と書いた時だけ（大きな更新の前） */
 const langs = Object.fromEntries(
   EXTRA_LANGS.flatMap((lang) => [
+    ...TOURS.map((part): [string, (n: string) => Promise<string>] => [`tour_${lang}_${part}`, (n) => tour(n, part, PHONE)]),
     [`course_${lang}`, (n: string) => wholeCourse(n, PHONE)],
     [`extra_${lang}`, (n: string) => extra(n, PHONE)],
     [`phone_${lang}_extracamp`, (n: string) => extraCamp(n, PHONE)],

@@ -5,7 +5,7 @@
 - src/core は Phaser、DOM、保存、Math.random を使わない
 - 数値は src/core/data（変えて試す値は tune.ts）、文章は src/i18n（デバッグ画面だけは src/debug）、素材は src/assets/manifest.ts に置く
 - 用語は docs/TERMS.md にそろえる。画面の文章は src/i18n/texts の4つのCSVに置く（texts.gen.ts は自動で作るので直さない）。ja と en を必ず両方書く
-- ほかの7言語の訳は src/i18n/texts/lang に置き、公開の前にそろえる（足し方は docs/DEVELOPMENT.md の「ほかの言語」）。訳がない間は英語で出る
+- ほかの7言語の訳は src/i18n/texts/lang に置く。普段は訳も確認も省き、大きな更新（v0.2.0 など）の前にだけそろえて確かめる（docs/DEVELOPMENT.md の「ほかの言語」）。訳がない間は英語で出る
 - 絵の説明書の文は src/i18n/texts/guide.csv。文か、出てくる画面を変えたら npm run guide
 - 監修の列（ja監修、en監修）が「済」の文章は勝手に変えない
 - 文章のCSVを変えたら npm run texts、仮素材の文字を変えたら npm run fonts でフォントを作り直す

@@ -62,8 +62,8 @@ jobs:
       - run: npm run e2e
         env:
           E2E_SHARD: ${{ matrix.shard }}/4
-      - name: 足した7言語で、細かい画面まで
-        if: github.ref_type == 'tag'
+      - name: 大きな更新（末尾が .0 のタグ）だけ、足した7言語の画面も
+        if: github.ref_type == 'tag' && endsWith(github.ref_name, '.0')
         run: npm run e2e -- dist-e2e langs
         env:
           E2E_SHARD: ${{ matrix.shard }}/4

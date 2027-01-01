@@ -15,7 +15,7 @@ npm run texts      # 文章のCSVを直した後に。調べて、フォント�
 npm run fonts      # 仮素材の文字が変わったら、フォントを作り直す
 npm run build && npm run e2e   # 実ブラウザで最初から最後まで遊ぶ検査
 npm run verify     # check と e2e をまとめて行い、撮った画像を数枚に並べる
-npm run verify -- langs   # 足した7言語で、細かい画面まで回る。訳した後と、公開の前に
+npm run verify -- langs   # 足した7言語の画面を回る。大きな更新の前だけでよい
 npm run guide      # 絵の説明書を public/guide/ に作り直す
 npm run promo      # itch.io に載せる表紙、画面の画像、GIFを promo/ に作り直す
 ```
@@ -64,8 +64,7 @@ npm run promo      # itch.io に載せる表紙、画面の画像、GIFを promo
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)：開発の経緯と進め方、わかっている不具合。**初めて読むならここから**
 - [docs/TESTING.md](docs/TESTING.md)：テストの方針と足し方
 - [docs/CODE.md](docs/CODE.md)：コードの構造と、何かを足す時に触る場所
-- [docs/RELEASE.md](docs/RELEASE.md)：GitHub での自動の確認と、公開するビルドの作り方
-- [docs/ITCH.md](docs/ITCH.md)：itch.io で公開する手順と、ページに貼る文章
+- [docs/RELEASE.md](docs/RELEASE.md)：GitHub での自動の確認、itch.io で公開する手順と設定項目、ページに貼る文章
 - [docs/HANDOVER.md](docs/HANDOVER.md)：同じやり方で、別のゲームを作るための引き継ぎ
 - [docs/TUNING.md](docs/TUNING.md)：数値の調整とレベルデザイン
 - [docs/TERMS.md](docs/TERMS.md)：用語表

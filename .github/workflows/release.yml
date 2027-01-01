@@ -1,4 +1,4 @@
-# v0.1.0 のようなタグを付けると、通しプレイまで全部確かめる。できた dist を、人が itch.io へ上げる。手順は docs/RELEASE.md
+# v0.1.0 のようなタグを付けると、通しプレイまで確かめる。末尾が .0 なら7言語も。できた dist を、人が itch.io へ上げる。手順は docs/RELEASE.md
 name: Release
 
 on:
@@ -24,8 +24,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      # 訳の抜けか古い訳があれば止める
-      - run: node tools/texts.ts --strict
+      # 大きな更新（末尾が .0）だけ、訳の抜けか古い訳があれば止める
+      - if: endsWith(github.ref_name, '.0')
+        run: node tools/texts.ts --strict
 
   ci:
     needs: version

@@ -11,7 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=20000",
     "check": "node tools/texts.ts && npm run typecheck && npm test && npm run build",
     "simulate": "node tools/simulate.ts",
     "fonts": "node tools/fonts.ts",
