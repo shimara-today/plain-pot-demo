@@ -60,7 +60,10 @@ npm run promo      # itch.io に載せる表紙、画面の画像、GIFを promo
 ## 文書
 
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)：開発の経緯と進め方、わかっている不具合。**初めて読むならここから**
+- [docs/TESTING.md](docs/TESTING.md)：テストの方針と足し方
 - [docs/CODE.md](docs/CODE.md)：コードの構造と、何かを足す時に触る場所
+- [docs/RELEASE.md](docs/RELEASE.md)：GitHub での自動の確認と、itch.io への公開の手順
+- [docs/HANDOVER.md](docs/HANDOVER.md)：同じやり方で、別のゲームを作るための引き継ぎ
 - [docs/TUNING.md](docs/TUNING.md)：数値の調整とレベルデザイン
 - [docs/TERMS.md](docs/TERMS.md)：用語表
 - [docs/BALANCE.md](docs/BALANCE.md)：自動プレイの勝率の記録
