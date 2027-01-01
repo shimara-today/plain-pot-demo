@@ -72,7 +72,10 @@ export class EnemyView {
     if (intent.t === 'threaten' || intent.t === 'bite' || intent.t === 'charge') {
       next.setSize(320, 90).setInteractive();
       bindTip(scene, next, [t(intent.t), t(`${intent.t}.about`)], true);
-      next.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, onTap);
+      // スマホでは説明を読むための操作なので、狙う敵は変えない（描き直すと説明が消える）
+      next.on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, (p: Phaser.Input.Pointer) => {
+        if (!p.wasTouch) onTap();
+      });
     }
   }
 

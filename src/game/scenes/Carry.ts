@@ -44,13 +44,13 @@ export class Carry extends BaseScene {
     if (session.progress.codex.length) this.relicsButton({ x: W / 2 + 600, y, w: 460, h: 150 });
 
     if (!n && !extra) return;
-    course.chest.forEach((g, i) => {
+    // 追い煮は、始まった時の装備（全回復、補充、ごった煮の分を含む）を見せる
+    const gear = extra ? session.preview().gear : course.chest;
+    gear.forEach((g, i) => {
       const on = this.picked.includes(g.id);
       const full = !on && this.picked.length >= n;
       const tap = extra || full ? null : () => this.toggle(g.id);
-      // 追い煮の装備は、全回復してから始まる
-      const shown = extra ? { ...g, d: g.max } : g;
-      gearCard(this, { tune, style: course.style, stew: session.stew, id: `gear${i}`, i, g: shown, ring: on ? C.ok : undefined, dim: !extra && full, onTap: tap });
+      gearCard(this, { tune, style: course.style, stew: session.stew, id: `gear${i}`, i, g, ring: on ? C.ok : undefined, dim: !extra && full, onTap: tap });
     });
   }
 

@@ -4,7 +4,7 @@
 
 ## 動かす
 
-Node.js 22.12以上が必要。
+Node.js 22.18以上が必要。
 
 ```sh
 npm install

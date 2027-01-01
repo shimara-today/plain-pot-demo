@@ -36,7 +36,7 @@ export class Road extends BaseScene {
     new HpBar(this, PAD + 750, 88, 120, hero.hp, hero.max, C.ok);
     styleBadge(this, PAD + 920, 84, run.style, run.tune);
     this.relicStrip(1010, 84, run.relics, true);
-    matRow(this, 1270, 84, run.mats, 44, run.fine);
+    matRow(this, 1270, 84, run.mats, 44, run.fine, 330);
     this.backButton(t('toTitle'));
 
     if (run.phase === 'event') this.drawEvent();

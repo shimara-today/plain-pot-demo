@@ -169,8 +169,8 @@ export function gearCard(
   return tile.setAlpha(o.dim ? 0.45 : 1);
 }
 
-/** 素材と数を横に並べる。上質な素材を持っていれば、数の後ろに足して示す。x は左端 */
-export function matRow(scene: Phaser.Scene, x: number, y: number, mats: Mats, size = 60, fine?: Mats): Phaser.GameObjects.Container {
+/** 素材と数を横に並べる。上質な素材を持っていれば、数の後ろに足して示す。x は左端。maxW を超えたら縮める */
+export function matRow(scene: Phaser.Scene, x: number, y: number, mats: Mats, size = 60, fine?: Mats, maxW = Infinity): Phaser.GameObjects.Container {
   const row = scene.add.container(x, y);
   const extra = !!fine && MAT_IDS.some((k) => fine[k]);
   let left = 0;
@@ -180,7 +180,7 @@ export function matRow(scene: Phaser.Scene, x: number, y: number, mats: Mats, si
     if (extra && fine[k]) row.add(label(scene, count.x + count.width, 0, `+${fine[k]}`, { size: 44, color: C.fine }));
     left += extra ? size + 36 + count.width + (fine[k] ? 46 : 0) : size + 74;
   });
-  return row;
+  return row.setScale(Math.min(1, maxW / left));
 }
 
 const TOKEN_GAP = 10;

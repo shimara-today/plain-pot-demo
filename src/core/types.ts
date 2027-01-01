@@ -25,7 +25,7 @@ export interface Gear {
   k: GearId;
   d: number;
   max: number;
-  /** 鍛錬で増えた最大耐久。合成しても残る */
+  /** 鍛錬とごった煮で増えた最大耐久。合成しても残る */
   up: number;
   /** 鍛錬と合成で上がった段。効くのは追い煮から */
   lv: number;

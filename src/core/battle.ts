@@ -79,6 +79,8 @@ function drain(run: Run, out: GameEvent[]): void {
 
 function heal(run: Run, amount: number, out: GameEvent[]): void {
   const h = run.heroes[0]!;
+  // 力尽きた後に、トゲの撃破で回復して生き残らないようにする
+  if (!h.hp) return;
   const v = Math.min(amount, h.max - h.hp);
   h.hp += v;
   out.push({ type: 'heal', amount: v, hp: h.hp });

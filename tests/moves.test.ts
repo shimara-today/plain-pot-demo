@@ -143,3 +143,11 @@ describe('後半の動き', () => {
     }
   });
 });
+
+test('トゲの撃破で回復しても、力尽きた後は生き残らない', () => {
+  const r = battle([['wolf', 2]], ['fang2']);
+  r.heroes[0]!.hp = 1;
+  r.heroes[0]!.thorns = 99;
+  use(r, 'fist');
+  expect([r.phase, r.win, r.heroes[0]!.hp]).toEqual(['pot', false, 0]);
+});

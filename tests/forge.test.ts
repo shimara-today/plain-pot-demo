@@ -152,3 +152,9 @@ describe('装備を手放すと回復', () => {
 test('どの装備にも、鍛錬できる素材がある（素手を除く）', () => {
   for (const k of GEAR_IDS) expect(GEAR_MATS[k].length > 0, k).toBe(k !== 'fist');
 });
+
+test('ごった煮で増えた耐久は、合成しても残る', () => {
+  const r = camp({ core: 2 }, ['mix1']);
+  act(r, { type: 'reforge', mat: 'core', gearId: r.gear[0]!.id });
+  expect(r.gear[0]).toMatchObject({ k: 'flint', d: 4, max: 4 });
+});

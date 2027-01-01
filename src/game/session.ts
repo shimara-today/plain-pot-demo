@@ -72,6 +72,13 @@ class Session {
     this.save();
   }
 
+  /** 次の煮を始めた時の状態。保存はしない */
+  preview(): Run {
+    const { course, tune } = this;
+    const stew = stewNo(course);
+    return newRun(0, relicsFor(course, stew), tune, stew, startOf(course, tune));
+  }
+
   /** 追い煮へ進まずに、コースを終える */
   endCourse(): void {
     if (endCourse(this.course)) this.save();

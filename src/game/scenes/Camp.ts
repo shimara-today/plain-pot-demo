@@ -1,4 +1,4 @@
-import { afterReforge, canMix, canRepair, crafted, gearFull, afterMix, reforgeOf, releaseHeal, repairCost } from '../../core/camp.ts';
+import { afterReforge, canMix, canRepair, crafted, gearFull, afterMix, reforgeOf, releaseHeal, repairBonus, repairCost } from '../../core/camp.ts';
 import { potMats, relicOf } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import { recipeOf, type ForgedGearId, type GearId } from '../../core/data/gear.ts';
@@ -190,7 +190,7 @@ export class Camp extends BaseScene {
 
   private helpLines(): string[] {
     const n = repairCost(this.run);
-    const bonus = this.run.tune.repairBonus;
+    const bonus = repairBonus(this.run);
     const repair = t(n > 1 ? 'help.camp.repairSame' : 'help.camp.repairOne', { n });
     const first = bonus ? t('join.sentences', { a: repair, b: t('help.camp.bonus', { n: bonus }) }) : repair;
     const release = this.run.tune.discardHeal ? [t('help.camp.release')] : [];

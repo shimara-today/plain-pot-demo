@@ -59,6 +59,8 @@ export function newRun(seed: number, relics: readonly RelicId[], tune: Tune = DE
     for (const k of startGear(style)) {
       const g = makeGear(run, k, false);
       g.d = g.max = g.max + mix1;
+      // 合成しても残るように、増えた分として数える
+      g.up = mix1;
       run.gear.push(g);
     }
     for (const g of start.carried ?? []) if (run.gear.length < slotsOf(tune, style)) run.gear.push({ ...g, id: ++run.nextId });

@@ -332,6 +332,7 @@ export function mountDebug(game: Phaser.Game): void {
           const n = inBattle ? run.fight : run.fight + 1;
           run.path[n - 1] = enemy.value.split('+') as EnemyId[];
           if (inBattle) goTo(n);
+          else if (run.phase === 'road') run.road = Array.from({ length: 2 }, () => ({ foes: run.path[n - 1]!.map((k) => ({ k })) }));
           else run.road = [];
         }),
       ),

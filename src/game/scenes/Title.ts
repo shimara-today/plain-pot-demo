@@ -39,7 +39,7 @@ export class Title extends BaseScene {
       button(this, { ...left, text: t('toFinal'), onTap: () => this.scene.start('Final') });
       button(this, { ...right, text: t('newCourse'), onTap: openStyle });
     } else if (run) {
-      const text = run.phase === 'pot' ? t('resumePot', { stew: run.stew }) : t('resume', { stew: run.stew, fight: run.fight });
+      const text = run.phase === 'pot' ? t('resumePot', { stew: run.stew }) : t('resume', { stew: run.stew, fight: run.phase === 'road' ? run.fight + 1 : run.fight });
       button(this, { ...left, text, onTap: () => this.scene.start(sceneFor(run)) });
       restart();
     } else if (canExtend(course)) {

@@ -46,7 +46,7 @@ export class Battle extends BaseScene {
     label(this, PAD, 84, t('join.items', { a: t('stewOf', { n: run.stew }), b: t('fightOf', { n: run.fight, all: run.path.length }) }), { display: true, size: 46 });
     label(this, PAD + 510, 86, t('turn', { n: b.turn }), { color: C.mut });
     this.relicStrip(780, 84, run.relics, isExtra(run.stew));
-    matRow(this, 1040, 84, run.mats, isExtra(run.stew) ? 44 : 60, run.fine);
+    matRow(this, 1040, 84, run.mats, isExtra(run.stew) ? 44 : 60, run.fine, 410);
     this.helpButton(1530, 84, () => this.openHelp([t('help.battle1'), t('help.battle2')], true, { tune: run.tune, style: run.style }));
     this.backButton(t('toTitle'));
 
