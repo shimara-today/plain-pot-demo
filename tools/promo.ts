@@ -4,44 +4,34 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { chromium, type Browser, type Page } from 'playwright';
+import type { Page } from 'playwright';
 import { startBattle } from '../src/core/battle.ts';
 import type { GearId } from '../src/core/data/gear.ts';
 import type { RelicId } from '../src/core/data/relics.ts';
 import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
-import { emptyCourse, emptyProgress, type Progress } from '../src/core/progress.ts';
+import { emptyCourse, emptyProgress } from '../src/core/progress.ts';
 import { newRun } from '../src/core/run.ts';
 import type { Gear, Run } from '../src/core/types.ts';
 import { LANGS, type Lang } from '../src/i18n/index.ts';
+import { C, css } from '../src/game/theme.ts';
 import { en, ja } from '../src/i18n/texts.gen.ts';
-import { RUN_VERSION } from '../src/platform/save.ts';
-import { headlessShell } from './browser.ts';
 import { gif } from './gif.ts';
+import { closeAll, launch, seed, tileAt, waitScreen, won, type Saved } from './play.ts';
 import { serveDist } from './serve.ts';
 
 const OUT = 'promo';
 mkdirSync(OUT, { recursive: true });
 const { url, close } = await serveDist();
-const browsers: Browser[] = [];
-const open = async (width: number, height: number): Promise<Page> => {
-  const browser = await chromium.launch({ args: ['--disable-gpu', '--disable-software-rasterizer'], ...headlessShell() });
-  browsers.push(browser);
-  return browser.newPage({ viewport: { width, height } });
-};
+const open = (width: number, height: number): Promise<Page> => launch({ viewport: { width, height } });
 
-interface Scene {
-  run: Run;
-  progress: Progress;
-}
 const gear = (...list: [GearId, number, number?, number?][]): Gear[] => list.map(([k, max, used = 0, lv = 0], i) => ({ id: i + 1, k, d: max - used, max, up: 0, lv }));
 
 /** 途中の場面を作る。遊んだことのある人の画面なので、初回の説明は出ない */
-function scene(stew: number, relics: RelicId[], f: (r: Run) => void): Scene {
+function scene(stew: number, relics: RelicId[], f: (r: Run) => void): Saved {
   const run = newRun(11, relics, DEFAULT_TUNE, stew);
   run.style = 'guard';
   f(run);
   run.nextId = 20;
-  const won = (relic: RelicId) => ({ win: true, fight: 7, turns: 30, relic });
   const counts = Object.fromEntries([...new Set(relics)].map((id) => [id, relics.filter((x) => x === id).length]));
   return { run, progress: { ...emptyProgress(), plays: 9, wins: 6, best: stew, toldExtra: true, codex: ['fang1', 'fang2', 'fang3', 'hide1', 'hide3', 'core1', 'core3', 'mix1', 'mix3'], course: { ...emptyCourse(), style: 'guard', offer: ['guard'], stews: Array.from({ length: stew - 1 }, () => won('fang1')), owned: [...new Set(relics)], equipped: relics, counts } } };
 }
@@ -77,18 +67,15 @@ const endless = scene(6, ['fang1', 'fang1', 'core3', 'hide1', 'mix3'], (r) => {
 });
 
 /** 保存した場面を入れて、タイトルを開く */
-async function play(page: Page, lang: Lang, s: Scene): Promise<{ press: (...ids: string[]) => Promise<void>; until: (want: string) => Promise<void> }> {
-  const store = { run: { version: RUN_VERSION, run: s.run }, progress: s.progress, settings: { lang, sfx: 0, bgm: 0 } };
-  await page.addInitScript((entries) => {
-    for (const [k, v] of entries) localStorage.setItem(`plain-pot/${k}`, v);
-  }, Object.entries(store).map(([k, v]): [string, string] => [k, JSON.stringify(v)]));
+async function play(page: Page, lang: Lang, s: Saved): Promise<{ press: (...ids: string[]) => Promise<void>; until: (want: string) => Promise<void> }> {
+  await seed(page, { ...s, settings: { lang, sfx: 0, bgm: 0 } });
   await page.goto(url);
-  const until = async (want: string) => void (await page.waitForFunction((w) => document.querySelector('canvas')?.dataset.screen?.startsWith(w), want, { timeout: 15000 }));
+  const until = (want: string) => waitScreen(page, want, 15000);
   await until('Title:');
   const size = page.viewportSize()!;
   const press = async (...ids: string[]) => {
     for (const id of ids) {
-      const at = (await (await page.waitForFunction((k) => document.querySelector('canvas')?.dataset.screen !== 'busy' && JSON.parse(document.querySelector('canvas')?.dataset.tiles ?? '{}')[k], id, { timeout: 15000 })).jsonValue()) as [number, number];
+      const at = await tileAt(page, id, 15000);
       await page.mouse.click((at[0] / 1920) * size.width, (at[1] / 1080) * size.height);
       await page.waitForTimeout(120);
     }
@@ -97,7 +84,7 @@ async function play(page: Page, lang: Lang, s: Scene): Promise<{ press: (...ids:
 }
 
 async function shots(lang: Lang): Promise<void> {
-  const list: [name: string, s: Scene, go: (g: Awaited<ReturnType<typeof play>>) => Promise<void>][] = [
+  const list: [name: string, s: Saved, go: (g: Awaited<ReturnType<typeof play>>) => Promise<void>][] = [
     ['1_battle', battle, async (g) => (await g.until('Battle:'), g.press('gear1'))],
     ['2_camp', camp, async (g) => (await g.until('Camp:'), g.press('mat_fang', 'mat_core'))],
     ['3_cauldron', pot, (g) => g.until('Pot:')],
@@ -129,11 +116,11 @@ async function cover(lang: Lang): Promise<void> {
   const font = (part: string) => `@font-face{font-family:T${part};src:url(${data(`fonts/dela_gothic_one_${part}.woff2`, 'font/woff2')})}`;
   await page.setContent(`<style>
     ${font('latin')}${font('japanese')}
-    body{margin:0;width:630px;height:500px;overflow:hidden;position:relative;background:#0b1620}
+    body{margin:0;width:630px;height:500px;overflow:hidden;position:relative;background:${css(C.deep)}}
     img,i,h1,b{position:absolute;image-rendering:pixelated}
-    i{width:8px;height:8px;background:#4d5266}
-    h1{margin:0;left:0;right:0;top:${lang === 'ja' ? 26 : 44}px;text-align:center;font:400 ${lang === 'ja' ? 128 : 66}px/1.2 Tlatin,Tjapanese;color:#f8f1dc;white-space:nowrap;text-shadow:0 8px 0 #0b1620}
-    b{left:0;right:0;bottom:0;height:64px;background:#0b1620}
+    i{width:8px;height:8px;background:${css(C.line)}}
+    h1{margin:0;left:0;right:0;top:${lang === 'ja' ? 26 : 44}px;text-align:center;font:400 ${lang === 'ja' ? 128 : 66}px/1.2 Tlatin,Tjapanese;color:${css(C.ink)};white-space:nowrap;text-shadow:0 8px 0 ${css(C.deep)}}
+    b{left:0;right:0;bottom:0;height:64px;background:${css(C.deep)}}
   </style>
   ${img('bg/forest.png', -165, -40, 960)}
   ${[[40, 30], [120, 190], [300, 16], [420, 200], [60, 120], [590, 180], [500, 24]].map(([x, y]) => star(x!, y!)).join('')}
@@ -144,7 +131,7 @@ async function cover(lang: Lang): Promise<void> {
   <b></b>
   ${img('icons/hero.png', 84, 296, 176)}
   ${img('icons/pot.png', 234, 266, 216)}
-  ${[[300, 246], [356, 222], [330, 190], [388, 252]].map(([x, y]) => star(x!, y!).replace('style="', 'style="background:#f2c23a;')).join('')}
+  ${[[300, 246], [356, 222], [330, 190], [388, 252]].map(([x, y]) => star(x!, y!).replace('style="', `style="background:${css(C.gold)};`)).join('')}
   <h1>${title}</h1>`);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(200);
@@ -267,6 +254,6 @@ try {
   await Promise.all(LANGS.flatMap((lang) => [cover(lang), shots(lang), film(lang)]));
   console.log(`${OUT}/ に書き出しました`);
 } finally {
-  await Promise.all(browsers.map((b) => b.close()));
+  await closeAll();
   close();
 }

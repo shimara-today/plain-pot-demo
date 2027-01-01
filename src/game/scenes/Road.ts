@@ -12,7 +12,6 @@ import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
 import { joinSlash, button, gearCard, matTokens, stewName, tokensWidth } from '../ui/widgets.ts';
-import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 import { enemyName } from '../ui/words.ts';
@@ -33,9 +32,7 @@ export class Road extends BaseScene {
     super.create();
   }
 
-  protected override backdrop(): Backdrop {
-    return 'forest';
-  }
+  protected override readonly backdrop = 'forest';
 
   protected draw(): void {
     const { run } = this;

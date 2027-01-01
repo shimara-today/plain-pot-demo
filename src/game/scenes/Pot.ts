@@ -11,7 +11,6 @@ import { C, H, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { button, guideBar, panel, relicAbout, relicKind, stewName } from '../ui/widgets.ts';
-import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 
 /** 煮会の終わりに、大釜へ入れる素材を選ぶ */
@@ -29,9 +28,7 @@ export class Pot extends BaseScene {
     super.create();
   }
 
-  protected override backdrop(): Backdrop {
-    return 'wall';
-  }
+  protected override readonly backdrop = 'wall';
 
   protected draw(): void {
     const { run, chosen } = this;

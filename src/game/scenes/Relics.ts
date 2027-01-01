@@ -4,13 +4,12 @@ import { countOf, RANKS, SERIES, type RelicId } from '../../core/data/relics.ts'
 import { activeStyle, canToggleRelic, courseDone, stackOf, usedSlots } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
-import { C, PAD, W, box, css, label, SIZE } from '../theme.ts';
+import { C, PAD, W, box, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
 import { bindTip } from '../ui/tip.ts';
 import { relicAbout, relicKind, relicsText, styleAbout } from '../ui/widgets.ts';
-import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 
 export class Relics extends BaseScene {
@@ -31,9 +30,7 @@ export class Relics extends BaseScene {
     this.scene.start(this.from);
   }
 
-  protected override backdrop(): Backdrop {
-    return 'wall';
-  }
+  protected override readonly backdrop = 'wall';
 
   protected draw(): void {
     const { owned, progress } = session;
@@ -78,7 +75,7 @@ export class Relics extends BaseScene {
           label(this, -w / 2 + 24, -24, name, { size: SIZE.body, fit: w - (count > 1 ? 150 : 40) }),
           rich(this, -w / 2 + 24, 58, text, { wrap: w - 44, color: C.mut, tips: false }),
         ]);
-        if (count > 1) tile.add(label(this, w / 2 - 12, -50, on && stack < count ? t('relicPart', { n: stack, all: count }) : t('times', { n: count }), { ox: 1, color: C.ok }).setStroke(css(C.deep), 10));
+        if (count > 1) tile.add(label(this, w / 2 - 12, -50, on && stack < count ? t('relicPart', { n: stack, all: count }) : t('times', { n: count }), { ox: 1, color: C.ok, edge: 10 }));
         // 図鑑だけに残っている物は、暗い地に本の印を付ける
         if (!have) tile.add(this.codexMark(w / 2 - 116, -74).setScale(0.75)).setAlpha(0.45);
         else if (!free && !on) tile.setAlpha(0.6);

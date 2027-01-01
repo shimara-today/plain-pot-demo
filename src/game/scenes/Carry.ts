@@ -4,7 +4,6 @@ import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label, SIZE } from '../theme.ts';
 import { button, cardX, gearCard, stewName, styleBadge } from '../ui/widgets.ts';
-import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -22,9 +21,7 @@ export class Carry extends BaseScene {
     super.create();
   }
 
-  protected override backdrop(): Backdrop {
-    return 'camp';
-  }
+  protected override readonly backdrop = 'camp';
 
   protected draw(): void {
     const { course, tune } = session;

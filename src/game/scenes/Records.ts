@@ -4,11 +4,10 @@ import { countOf } from '../../core/data/relics.ts';
 import { courseDone, type CourseRecord } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
-import { C, PAD, W, css, label, SIZE } from '../theme.ts';
+import { C, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile } from '../ui/Tile.ts';
 import { button } from '../ui/widgets.ts';
-import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 
 const TABS = ['default', 'own'] as const;
@@ -45,9 +44,7 @@ export class Records extends BaseScene {
     return session.progress.records.map((record) => ({ name: record.style ? t(`style.${record.style}`) : '', record }));
   }
 
-  protected override backdrop(): Backdrop {
-    return 'camp';
-  }
+  protected override readonly backdrop = 'camp';
 
   protected draw(): void {
     const { course } = session.progress;
@@ -72,7 +69,7 @@ export class Records extends BaseScene {
       r.owned.forEach((id, n) => {
         const stack = countOf(r.equipped, id);
         tile.add(art(this, x + n * 110, 0, `relic_${id}`, 80).setAlpha(stack ? 1 : 0.4));
-        if (stack > 1) tile.add(label(this, x + n * 110 + 20, 30, t('times', { n: stack }), { color: C.ok }).setStroke(css(C.deep), 10));
+        if (stack > 1) tile.add(label(this, x + n * 110 + 20, 30, t('times', { n: stack }), { color: C.ok, edge: 10 }));
       });
       x = w / 2 - 60 - r.chest.length * 94;
       r.chest.forEach((g, n) => tile.add(art(this, x + (n + 0.5) * 94, 0, `gear_${g.k}`, 84)));

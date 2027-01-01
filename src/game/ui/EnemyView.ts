@@ -3,7 +3,7 @@ import type { Intent } from '../../core/battle.ts';
 import { ENEMIES } from '../../core/data/enemies.ts';
 import type { Enemy } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
-import { C, box, css, label, SIZE } from '../theme.ts';
+import { C, box, label, SIZE } from '../theme.ts';
 import { art } from './art.ts';
 import { Chip } from './Chip.ts';
 import { bindTip } from './tip.ts';
@@ -34,8 +34,8 @@ function intentText(a: Intent): string {
   }
 }
 
-/** 背景の上に直接置く文字。暗い縁を付けて読めるようにする */
-const onBack = (text: Phaser.GameObjects.Text): Phaser.GameObjects.Text => text.setStroke(css(C.deep), 12);
+/** 背景の上に直接置く文字の縁 */
+const EDGE = 12;
 
 /** 狙っている敵を示す、四隅の枠 */
 function corners(scene: Phaser.Scene): Phaser.GameObjects.Rectangle[] {
@@ -51,8 +51,8 @@ export class EnemyView {
   readonly body: Phaser.GameObjects.Container | Phaser.GameObjects.Image;
   private readonly bar: HpBar;
   private readonly hpText: Phaser.GameObjects.Text;
-  /** 選んだ装備で減った後の体力 */
-  private readonly after: Phaser.GameObjects.Container;
+  /** 選んだ装備で減った後の体力。減らなければ null */
+  private readonly after: Phaser.GameObjects.Container | null;
   private readonly guard: Chip;
   private readonly weak: Chip;
   private readonly max: number;
@@ -73,14 +73,14 @@ export class EnemyView {
     this.body = art(scene, 0, ENEMY_BODY_Y, `enemy_${e.k}`, size);
     this.bar = new HpBar(scene, -180, 148, 360, e.hp, e.max, C.dim, 28, C.ink);
     this.bar.set(e.hp, e.max, left);
-    this.hpText = onBack(label(scene, 0, HP_Y, `${e.hp}/${e.max}`, { ox: 0.5 }));
-    this.after = this.forecast(scene, e.hp, left);
-    this.hpText.setVisible(!this.after.visible);
+    this.hpText = label(scene, 0, HP_Y, `${e.hp}/${e.max}`, { ox: 0.5, edge: EDGE });
+    this.after = left === e.hp ? null : this.forecast(scene, e.hp, left);
+    this.hpText.setVisible(!this.after);
     this.guard = new Chip(scene, -154, -30, 'block', true);
     this.weak = new Chip(scene, 154, -30, 'weak', true);
     const shadow = scene.add.rectangle(0, ENEMY_BODY_Y + size / 2 - 4, size * 0.8, 16, C.deep);
-    const name = onBack(label(scene, 0, 104, enemyName(e.k, e.strong), { ox: 0.5, size: SIZE.body, color: e.strong ? C.hot : C.ink }));
-    this.tile.add([shadow, this.body, name, scene.add.rectangle(0, 148, 372, 40, C.deep), this.bar, this.hpText, this.after, this.guard, this.weak]);
+    const name = label(scene, 0, 104, enemyName(e.k, e.strong), { ox: 0.5, size: SIZE.body, color: e.strong ? C.hot : C.ink, edge: EDGE });
+    this.tile.add([shadow, this.body, name, scene.add.rectangle(0, 148, 372, 40, C.deep), this.bar, this.hpText, ...(this.after ? [this.after] : []), this.guard, this.weak]);
     if (targeted && live) this.tile.add(corners(scene));
     this.setGuard(e.guard);
     this.setWeak(e.weak);
@@ -105,15 +105,15 @@ export class EnemyView {
     }
   }
 
-  /** 選んだ装備で減るなら、「48 ▶ 35」のように、今と後を並べる */
+  /** 「48 ▶ 35」のように、今と後を並べる */
   private forecast(scene: Phaser.Scene, hp: number, left: number): Phaser.GameObjects.Container {
-    const now = onBack(label(scene, -28, 0, `${hp}`, { ox: 1 }));
-    const next = onBack(label(scene, 28, 0, left > 0 ? `${left}` : t('planKill'), { color: C.gold }));
-    return scene.add.container(0, HP_Y, [now, arrow(scene, 0, 0), next]).setVisible(left !== hp);
+    const now = label(scene, -28, 0, `${hp}`, { ox: 1, edge: EDGE });
+    const next = label(scene, 28, 0, left > 0 ? `${left}` : t('planKill'), { color: C.gold, edge: EDGE });
+    return scene.add.container(0, HP_Y, [now, arrow(scene, 0, 0), next]);
   }
 
   setHp(hp: number): void {
-    this.after.setVisible(false);
+    this.after?.setVisible(false);
     this.hpText.setVisible(true);
     this.bar.drop(hp, this.max);
     this.hpText.setText(`${hp}/${this.max}`);

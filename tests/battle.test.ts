@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { incoming, intent, planOf } from '../src/core/battle.ts';
+import { incoming, intent, planOf, willBreak } from '../src/core/battle.ts';
 import { ENEMIES } from '../src/core/data/enemies.ts';
 import { act } from '../src/core/run.ts';
+import type { Gear } from '../src/core/types.ts';
 import { battle, give, use } from './helpers.ts';
 
 const foe = (r: ReturnType<typeof battle>, i = 0) => r.battle!.enemies[i]!;
@@ -196,4 +197,14 @@ test('受ける合計は、実際に減る体力と同じ。元の戦闘は変�
     use(r, k);
     expect(hp - hero(r).hp).toBe(n);
   }
+});
+
+test('使うと壊れる装備だけが、壊れる見込みになる。もう壊れている物は含まない', () => {
+  const r = battle([['dragon', 0]]);
+  const [last, more, gone] = [1, 2, 0].map((d) => (give(r, 'sword', d), r.gear.at(-1)!)) as [Gear, Gear, Gear];
+  const after = (id: number) => planOf(r, id, foe(r).id)!.run;
+  expect(willBreak(after(last.id), last)).toBe(true);
+  expect(willBreak(after(more.id), more)).toBe(false);
+  expect(willBreak(after(last.id), more)).toBe(false);
+  expect(willBreak(after(last.id), gone)).toBe(false);
 });

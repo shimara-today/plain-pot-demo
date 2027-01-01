@@ -6,7 +6,6 @@ import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
 import { button, styleAbout } from '../ui/widgets.ts';
-import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 
 /** コースの最初に、初期煮物を選ぶ */
@@ -22,9 +21,7 @@ export class Style extends BaseScene {
     super.create();
   }
 
-  protected override backdrop(): Backdrop {
-    return 'camp';
-  }
+  protected override readonly backdrop = 'camp';
 
   protected draw(): void {
     const { offer } = session.course;

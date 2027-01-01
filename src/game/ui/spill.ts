@@ -1,6 +1,7 @@
 /** 文字が、札、板、画面からはみ出したり、他の文字と重なったりしていないかを調べる。自動検査が使う */
 import Phaser from 'phaser';
 import { H, W } from '../theme.ts';
+import { hits } from './spots.ts';
 import { Tile } from './Tile.ts';
 
 type Box = Phaser.Geom.Rectangle;
@@ -17,7 +18,7 @@ interface Words {
 const SLACK = 6;
 
 const inside = (a: Box, b: Box): boolean => a.left >= b.left - SLACK && a.right <= b.right + SLACK && a.top >= b.top - SLACK && a.bottom <= b.bottom + SLACK;
-const meets = (a: Box, b: Box): boolean => Math.min(a.right, b.right) - Math.max(a.left, b.left) > SLACK && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > SLACK;
+const meets = (a: Box, b: Box): boolean => hits(a, b, -SLACK);
 
 /** 札の大きさ。中の物は含めない */
 const sizeOf = (x: Tile): Box => new Phaser.Geom.Rectangle(x.x - x.width / 2, x.y - x.height / 2, x.width, x.height);

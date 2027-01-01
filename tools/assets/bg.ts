@@ -6,13 +6,15 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { C as THEME } from '../../src/game/theme.ts';
+import { GROUND_ROW } from '../../src/game/ui/spots.ts';
 import { Grid, mix, png } from '../png.ts';
 
 const W = 96;
 const H = 54;
-const INK = 0x0b1620;
+const INK = THEME.bg;
 const on = (color: number, t: number): number => mix(INK, color, t);
-const NAVY = 0x4d5266;
+const NAVY = THEME.panel2;
 const TEAL = 0x2f6f70;
 
 const C = {
@@ -20,25 +22,25 @@ const C = {
   far: on(TEAL, 0.3),
   hills: on(TEAL, 0.13),
   ground: on(NAVY, 0.28),
-  moon: on(0xc9d0c4, 0.5),
-  crater: on(0xc9d0c4, 0.38),
+  moon: on(THEME.mut, 0.5),
+  crater: on(THEME.mut, 0.38),
   tent: on(0x8f6244, 0.45),
   pot: on(NAVY, 0.3),
   rim: on(NAVY, 0.7),
-  fire: on(0xd8504a, 0.75),
-  flame: on(0xf2c23a, 0.8),
+  fire: on(THEME.danger, 0.75),
+  flame: on(THEME.gold, 0.8),
   soup: on(0xdba062, 0.55),
 };
 
-/** 夜の空、遠くの森、地面。地面は41段目から */
+/** 夜の空、遠くの森、地面。地面は GROUND_ROW から */
 function forest(): Grid {
   const g = new Grid(W, H, INK);
   for (let i = 0; i < 7; i++) g.rect(0, i * 6, W, 6, on(NAVY, 0.03 + i * 0.03));
   for (let x = 0; x < W; x++) {
     const top = 36 - Math.round(1.6 * Math.sin(x / 9) + 1.2 * Math.sin(x / 4 + 1) + ((x * 7) % 3));
-    g.rect(x, top, 1, 41 - top, C.hills);
+    g.rect(x, top, 1, GROUND_ROW - top, C.hills);
   }
-  g.rect(0, 41, W, H - 41, C.ground);
+  g.rect(0, GROUND_ROW, W, H - GROUND_ROW, C.ground);
   return g;
 }
 

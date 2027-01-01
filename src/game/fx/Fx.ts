@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { SfxKey } from '../../assets/manifest.ts';
 import { audio } from '../audio.ts';
 import { session } from '../session.ts';
-import { C, css, label, SIZE } from '../theme.ts';
+import { C, label, SIZE } from '../theme.ts';
 
 /** 早送りの倍率 */
 const FAST = 8;
@@ -58,7 +58,7 @@ export class Fx {
 
   /** 浮かんで消える文字 */
   pop(x: number, y: number, text: string, color: number, size: number = SIZE.top): void {
-    const o = label(this.scene, x, y, text, { display: true, size, color, ox: 0.5 }).setDepth(10).setStroke(css(C.deep), 14);
+    const o = label(this.scene, x, y, text, { display: true, size, color, ox: 0.5, edge: 14 }).setDepth(10);
     this.move(o, { scale: { from: 1.35, to: 1 } }, 130);
     this.move(o, { y: y - 90, alpha: { from: 1, to: 0 }, onComplete: () => o.destroy() }, 700, 'Quad.easeIn');
   }

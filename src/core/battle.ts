@@ -137,6 +137,9 @@ export function redPart(run: Run, after: Run = run): { left: number; loss: numbe
   return { left, loss: Math.max(0, run.heroes[0]!.hp - left) };
 }
 
+/** その装備が、使うと壊れるか。after は使った後の状態 */
+export const willBreak = (after: Run, g: Gear): boolean => g.d > 0 && after.gear.find((x) => x.id === g.id)?.d === 0;
+
 /** 自分の番。敵が動くところまでは進めない */
 function heroPart(run: Run, gearId: number, targetId: number, inside: readonly number[]): GameEvent[] | null {
   const b = run.battle;

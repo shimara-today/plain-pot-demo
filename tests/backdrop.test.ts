@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { BG_KEYS } from '../src/assets/manifest.ts';
+import { C } from '../src/game/theme.ts';
 import { arrange, isFree, shapeOf, type Prop } from '../src/game/ui/spots.ts';
 import { BACKDROPS } from '../tools/assets/bg.ts';
 import { png } from '../tools/png.ts';
@@ -9,14 +10,14 @@ const box: Prop = { w: 100, h: 100, spots: [[0, 0], [500, 0]] };
 
 test('重ならなければ最初の場所、重なれば次の場所に置く。どこも空いていなければ置かない', () => {
   expect(arrange([box], [])).toEqual([0]);
-  expect(arrange([box], [{ x: 50, y: 50, w: 10, h: 10 }])).toEqual([1]);
-  expect(arrange([box], [{ x: 50, y: 50, w: 600, h: 10 }])).toEqual([null]);
+  expect(arrange([box], [{ x: 50, y: 50, width: 10, height: 10 }])).toEqual([1]);
+  expect(arrange([box], [{ x: 50, y: 50, width: 600, height: 10 }])).toEqual([null]);
   // 触れていなくても、近すぎれば避ける
-  expect(arrange([box], [{ x: 105, y: 0, w: 10, h: 10 }])).toEqual([1]);
+  expect(arrange([box], [{ x: 105, y: 0, width: 10, height: 10 }])).toEqual([1]);
 });
 
 test('同じ画面にいる間は動かない。重なったら消え、空いても戻らない', () => {
-  const block = { x: 50, y: 50, w: 10, h: 10 };
+  const block = { x: 50, y: 50, width: 10, height: 10 };
   expect(arrange([box], [], [1])).toEqual([1]);
   expect(arrange([box], [block], [0])).toEqual([null]);
   expect(arrange([box], [], [null])).toEqual([null]);
@@ -29,8 +30,8 @@ test('月の上には、木を重ねない', () => {
 });
 
 test('木は上が細いので、先の横には文字があってよい', () => {
-  const tree = shapeOf({ x: 0, y: 0, w: 300, h: 300 }, true);
-  const beside = { x: 230, y: 10, w: 60, h: 40 };
+  const tree = shapeOf({ x: 0, y: 0, width: 300, height: 300 }, true);
+  const beside = { x: 230, y: 10, width: 60, height: 40 };
   expect(isFree(tree, [beside])).toBe(true);
   expect(isFree(tree, [{ ...beside, y: 250 }])).toBe(false);
 });
@@ -54,6 +55,5 @@ function contrast(a: number, b: number): number {
 }
 
 test('地の絵のどこに文字が載っても読める。一番暗い文字の色でも4.5対1以上', () => {
-  // theme.ts は Phaser を読むので、文字に使う色のうち暗い物をここに書く（C.hot、C.ok、C.mut）
-  for (const name of ['forest', 'wall']) for (const color of new Set(BACKDROPS[name]!().px)) for (const text of [0xff8a70, 0x9aad4a, 0xc9d0c4]) expect(contrast(color, text), `${name} ${color.toString(16)}`).toBeGreaterThan(4.5);
+  for (const name of ['forest', 'wall']) for (const color of new Set(BACKDROPS[name]!().px)) for (const text of [C.hot, C.ok, C.mut]) expect(contrast(color, text), `${name} ${color.toString(16)}`).toBeGreaterThan(4.5);
 });

@@ -14,7 +14,7 @@ import type { BgmKey } from '../../assets/manifest.ts';
 import { audio } from '../audio.ts';
 import { Fx } from '../fx/Fx.ts';
 import { session } from '../session.ts';
-import { C, H, PAD, W, css, label, SIZE } from '../theme.ts';
+import { C, H, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { BackdropView, type Backdrop } from '../ui/backdrop.ts';
 import { spills } from '../ui/spill.ts';
@@ -61,9 +61,7 @@ export abstract class BaseScene extends Phaser.Scene {
     return 'bgm_hunt';
   }
   /** この画面の背景。null なら敷かない */
-  protected backdrop(): Backdrop | null {
-    return null;
-  }
+  protected readonly backdrop: Backdrop | null = null;
   private setMark(value: string): void {
     this.game.canvas.dataset.screen = value;
   }
@@ -76,8 +74,9 @@ export abstract class BaseScene extends Phaser.Scene {
     this.overlay = null;
     this.armed = null;
     this.fx = null;
-    const kind = this.backdrop();
-    this.scenery = kind && new BackdropView(kind);
+    this.scenery = this.backdrop && new BackdropView(this.backdrop);
+    // 通しプレイが、画面を撮る時に呼ぶ
+    Object.assign(this.game.canvas, { spills: () => spills(this.children.list.slice(this.overlay ? this.under : 0)) });
     const music = this.music();
     if (music !== undefined) audio.music(music);
     this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, (e: KeyboardEvent) => {
@@ -101,7 +100,7 @@ export abstract class BaseScene extends Phaser.Scene {
     for (const c of [...this.children.list]) c.destroy();
     this.cameras.main.setBackgroundColor(C.bg);
     this.draw();
-    this.scenery?.lay(this, [...this.children.list]);
+    this.scenery?.lay(this);
     this.under = this.children.length;
     if (this.overlay) {
       this.add
@@ -132,7 +131,6 @@ export abstract class BaseScene extends Phaser.Scene {
   private ready(): void {
     // 自動検査が、押せる物の場所を知るのに使う
     this.game.canvas.dataset.tiles = JSON.stringify(Object.fromEntries(this.tiles().map((x) => [x.id, [x.x, x.y, x.height]])));
-    this.game.canvas.dataset.spill = JSON.stringify(spills(this.children.list.slice(this.overlay ? this.under : 0)));
     this.setMark(`${this.scene.key}:${this.mark()}${this.overlay ? '?' : ''}`);
   }
 
@@ -307,7 +305,7 @@ export abstract class BaseScene extends Phaser.Scene {
       // 数がある物は、絵を左上に寄せて、数と重ならないようにする
       const shift = num ? (small ? 6 : 8) : 0;
       strip.add(art(this, at - shift, row - shift, `relic_${id}`, (small ? 48 : 60) - shift).setAlpha(n ? 1 : 0.3));
-      if (num) strip.add(label(this, at + step / 2 + 4, row + (small ? 12 : 24), small || pill ? `${n}` : t('times', { n }), { ox: 1, color: n ? C.ok : C.dim }).setStroke(css(C.deep), 10));
+      if (num) strip.add(label(this, at + step / 2 + 4, row + (small ? 12 : 24), small || pill ? `${n}` : t('times', { n }), { ox: 1, color: n ? C.ok : C.dim, edge: 10 }));
     });
     return w;
   }

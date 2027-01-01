@@ -33,12 +33,10 @@ export class HpBar extends Phaser.GameObjects.Container {
   private readonly red: Phaser.GameObjects.Rectangle;
   /** 減った分。少し残ってから縮む */
   private readonly lost: Phaser.GameObjects.Rectangle;
-  private readonly full: number;
   private readonly high: number;
 
   constructor(scene: Phaser.Scene, x: number, y: number, w: number, hp: number, max: number, color: number, high = 24, loss: number = C.danger) {
     super(scene, x, y);
-    this.full = w;
     this.width = w;
     this.high = high;
     const bar = (c: number) => scene.add.rectangle(0, 0, w, high, c).setOrigin(0, 0.5);
@@ -52,7 +50,7 @@ export class HpBar extends Phaser.GameObjects.Container {
 
   /** left は、この後に残る体力。減る分は loss の色にする */
   set(hp: number, max: number, left = hp): void {
-    const size = (n: number) => Math.max(0.01, (this.full * n) / max);
+    const size = (n: number) => Math.max(0.01, (this.width * n) / max);
     const part = (r: Phaser.GameObjects.Rectangle, n: number) => r.setSize(size(n), this.high).setVisible(n > 0);
     part(this.red, hp);
     part(this.fill, Math.min(hp, left));

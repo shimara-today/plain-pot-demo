@@ -4,7 +4,7 @@ import type { BgmKey } from '../../assets/manifest.ts';
 import { VOLUME_MAX } from '../../platform/save.ts';
 import { audio } from '../audio.ts';
 import { Fx } from '../fx/Fx.ts';
-import { useLang } from '../lang.ts';
+import { chooseLang } from '../lang.ts';
 import { session } from '../session.ts';
 import { C, H, W, label, SIZE } from '../theme.ts';
 import { openCustom } from '../../custom/panel.ts';
@@ -95,8 +95,7 @@ export class Settings extends BaseScene {
   }
 
   private setLang(lang: Lang): void {
-    session.change({ lang });
-    useLang(lang);
+    chooseLang(lang);
     this.redraw();
   }
 

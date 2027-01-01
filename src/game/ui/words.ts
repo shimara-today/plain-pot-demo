@@ -10,8 +10,8 @@ export const stewName = (n: number): string => t(isExtra(n) ? 'stewExtra' : 'ste
 /** 「癒しの牙」 */
 export const matName = (mat: MatId, trait?: TraitId): string => (trait ? t('matName', { trait: t(`trait.${trait}`), mat: t(`mat.${mat}`) }) : t(`mat.${mat}`));
 
-/** 「剣か盾」のように、どれかを並べる */
-export const joinSlash = (list: readonly string[]): string => (list.length ? list.reduce((a, b) => t('join.slash', { a, b })) : '');
+/** 「剣か盾」のように、どれかを並べる。印は残す */
+export const joinSlash = (list: readonly string[]): string => (list.length ? list.reduce((a, b) => tr('join.slash', { a, b })) : '');
 
 /** 横に並べる */
 export const joinItems = (list: readonly string[]): string => list.reduce((a, b) => (a ? tr('join.items', { a, b }) : b), '');

@@ -1,24 +1,24 @@
 /**
  * dist を相対パスのまま配信し、実ブラウザで遊ぶ。煮会1回、コースの通し、無限煮会、壺、カスタムゲーム、デバッグ画面を確かめる。
  * 使い方：npm run build && npm run e2e -- [画像の保存先] [検査の名前…]
+ * E2E_SHARD=1/4 のように渡すと、4つに分けた1つ目だけを回す
  */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
+import type { BrowserContextOptions, Page } from 'playwright';
 import { startBattle } from '../src/core/battle.ts';
 import { PRESET_IDS, PRESETS } from '../src/core/data/presets.ts';
 import { REFORGE, type GearId } from '../src/core/data/gear.ts';
 import type { RelicId } from '../src/core/data/relics.ts';
 import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
-import { emptyCourse, emptyProgress, recordOf, type Progress, type StewRecord } from '../src/core/progress.ts';
+import { emptyCourse, emptyProgress, recordOf, type Progress } from '../src/core/progress.ts';
 import { newRun } from '../src/core/run.ts';
 import { maxHp, slotsOf } from '../src/core/style.ts';
 import { MAT_IDS, type MatId, type Run } from '../src/core/types.ts';
 import { potMats } from '../src/core/cauldron.ts';
-import { RUN_VERSION } from '../src/platform/save.ts';
 import type { Lang } from '../src/i18n/index.ts';
-import { headlessShell } from './browser.ts';
+import { closeAll, launch, seed, tileAt, waitScreen, won, type Saved } from './play.ts';
 import { serveDist } from './serve.ts';
 
 const out = process.argv[2] ?? 'dist-e2e';
@@ -29,15 +29,8 @@ const { url, close } = await serveDist();
 const check = (ok: unknown, what: string) => {
   if (!ok) throw new Error(`失敗：${what}`);
 };
-// 1つのブラウザで同時に描くと遅いので、検査ごとに分ける
-const browsers: Browser[] = [];
-/** webgl が false なら、WebGLのない端末と同じく Canvas で描かれる */
-const open = async (options: BrowserContextOptions, webgl = false): Promise<Page> => {
-  const args = webgl ? [] : ['--disable-gpu', '--disable-software-rasterizer'];
-  const browser = await chromium.launch({ args, ...headlessShell() });
-  browsers.push(browser);
-  return (await browser.newContext(options)).newPage();
-};
+/** CIの機械は遅いので、長く待つ */
+const SLOW = process.env.CI ? 3 : 1;
 const started = Date.now();
 /** 撮った画面にあった、指針より低い押せる場所。名前から番号を除き、高さの最小を持つ */
 const low = new Map<string, number>();
@@ -60,43 +53,32 @@ const PC: BrowserContextOptions = { viewport: { width: 1920, height: 1080 } };
 const SMALL: BrowserContextOptions = { viewport: { width: 960, height: 540 } };
 const PHONE: BrowserContextOptions = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true };
 
-interface Saved {
-  run?: Run;
-  progress?: Progress;
-  tune?: Tune;
+interface Start extends Omit<Saved, 'settings'> {
   /** null なら、まだ選んでいない */
   lang?: Lang | null;
 }
 
 /** ページを開き、画面の座標で押す道具をまとめる */
-async function openGame(name: string, options: BrowserContextOptions, webgl: boolean, query = '', saved: Saved = {}) {
+async function openGame(name: string, options: BrowserContextOptions, webgl: boolean, query = '', saved: Start = {}) {
   // 名前に _en が付く検査は、英語で遊ぶ
   const lang = saved.lang === undefined ? (name.includes('_en') ? 'en' : 'ja') : saved.lang;
-  const page = await open(options, webgl);
+  const page = await launch(options, webgl);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('requestfailed', (r) => errors.push(`読み込み失敗 ${r.url()}`));
-  // 毎回同じ狩りになるように、乱数を固定する。保存は、最初に開いた時だけ入れる
-  const store: Record<string, unknown> = {
-    'plain-pot/run': saved.run && { version: RUN_VERSION, run: saved.run },
-    'plain-pot/progress': saved.progress,
-    'plain-pot/debug-tune': saved.tune,
-    'plain-pot/settings': lang && { lang },
-  };
+  await seed(page, { ...saved, settings: lang ? { lang } : undefined });
   // GPUなしでは、描くだけでCPUを使い切る。演出を撮らない検査では、3回に1回だけ描く。時間の進み方は変わらない
   if (!name.includes('feel'))
     await page.addInitScript(() => {
       const next = window.requestAnimationFrame.bind(window);
       window.requestAnimationFrame = (f) => next(() => next(() => next(f)));
     });
-  await page.addInitScript((entries) => {
+  // 毎回同じ狩りになるように、乱数を固定する
+  await page.addInitScript(() => {
     let s = 7;
     Math.random = () => (s = (s * 48271) % 2147483647) / 2147483647;
-    if (sessionStorage.getItem('ready')) return;
-    sessionStorage.setItem('ready', '1');
-    for (const [k, v] of entries) localStorage.setItem(k, v);
-  }, Object.entries(store).filter(([, v]) => v).map(([k, v]): [string, string] => [k, JSON.stringify(v)]));
+  });
 
   const read = (key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), key);
   let b = { x: 0, y: 0, width: 0, height: 0 };
@@ -112,13 +94,10 @@ async function openGame(name: string, options: BrowserContextOptions, webgl: boo
     /** 部品の名前で押す。選ぶだけの所も、押せなければ失敗にする */
     press: async (...ids: string[]) => {
       for (const id of ids) {
-        const at = await page
-          .waitForFunction((k) => (document.querySelector('canvas')?.dataset.screen !== 'busy' && JSON.parse(document.querySelector('canvas')?.dataset.tiles ?? '{}')[k]) || null, id, { timeout: 5000 })
-          .then((h) => h.jsonValue() as Promise<[number, number]>)
-          .catch(async () => {
-            await g.shot('failed');
-            throw new Error(`失敗：${name} に、押せる ${id} がない（今は ${await g.screen()}）`);
-          });
+        const at = await tileAt(page, id, 5000 * SLOW).catch(async () => {
+          await g.shot('failed');
+          throw new Error(`失敗：${name} に、押せる ${id} がない（今は ${await g.screen()}）`);
+        });
         await g.tap(...at);
         // 押した後の描き直しは、次のフレームまでに終わる
         await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -131,26 +110,22 @@ async function openGame(name: string, options: BrowserContextOptions, webgl: boo
         const kind = id.replace(/\d+$/, '');
         if (h < TOUCH_MIN) low.set(kind, Math.min(h, low.get(kind) ?? h));
       }
-      for (const s of JSON.parse(await page.evaluate(() => document.querySelector('canvas')?.dataset.spill ?? '[]')) as string[]) if (!spilt.has(s)) spilt.set(s, `${name}_${what}`);
+      // 演出の途中は、文字が動いているので調べない
+      const found = await page.evaluate(() => {
+        const canvas = document.querySelector<HTMLCanvasElement & { spills?: () => string[] }>('canvas');
+        return canvas?.dataset.screen?.endsWith('busy') ? [] : (canvas?.spills?.() ?? []);
+      });
+      for (const s of found) if (!spilt.has(s)) spilt.set(s, `${name}_${what}`);
       await page.screenshot({ path: join(out, `${name}_${what}.png`) });
     },
     screen: () => page.evaluate(() => document.querySelector('canvas')?.dataset.screen ?? ''),
     /** 画面がその状態になり、押せるようになるまで待つ。exact なら完全に同じになるまで */
     until: async (want: string, exact = false) => {
-      await page
-        .waitForFunction(
-          ([w, same]) => {
-            const now = document.querySelector('canvas')?.dataset.screen ?? '';
-            return same ? now === w : now.startsWith(w as string);
-          },
-          [want, exact] as const,
-          // GPUなしの WebGL は遅い
-          { timeout: webgl ? 25000 : 8000 },
-        )
-        .catch(async () => {
-          await g.shot('failed');
-          throw new Error(`失敗：${name} が ${want} にならない（今は ${await g.screen()}）`);
-        });
+      // GPUなしの WebGL は遅い
+      await waitScreen(page, want, (webgl ? 25000 : 8000) * SLOW, exact).catch(async () => {
+        await g.shot('failed');
+        throw new Error(`失敗：${name} が ${want} にならない（今は ${await g.screen()}）`);
+      });
     },
     load: async () => {
       await page.goto(url + query);
@@ -426,9 +401,8 @@ async function wholeCourse(name: string, options: BrowserContextOptions): Promis
   return `${name}：コースの通し（3勝、図鑑${p.codex.length}）成功`;
 }
 
-const won = (relic: RelicId): StewRecord => ({ win: true, fight: 7, turns: 30, relic });
 /** 途中の煮会を作る */
-function making(relics: RelicId[], stew: number, f: (r: Run) => void): Saved {
+function making(relics: RelicId[], stew: number, f: (r: Run) => void): Start {
   const run = newRun(5, relics, DEFAULT_TUNE, stew);
   f(run);
   const stews = Array.from({ length: stew - 1 }, () => won('fang1'));
@@ -513,7 +487,7 @@ async function film(g: Game, what: string, n: number): Promise<void> {
 const sounded = (g: Game, k: 'bgm' | 'sfx') => g.page.evaluate((x) => document.querySelector('canvas')!.dataset[x] ?? '', k);
 const heard = async (g: Game, key: string) => (await sounded(g, 'sfx')).split(' ').filter((x) => x === key).length;
 const waitBgm = async (g: Game, name: string, want: string): Promise<void> => {
-  await g.page.waitForFunction((w) => (document.querySelector('canvas')!.dataset.bgm ?? '') === w, want, { timeout: 8000 }).catch(async () => {
+  await g.page.waitForFunction((w) => (document.querySelector('canvas')!.dataset.bgm ?? '') === w, want, { timeout: 8000 * SLOW }).catch(async () => {
     throw new Error(`失敗：${name} の曲が「${want}」にならない（今は「${await sounded(g, 'bgm')}」）`);
   });
 };
@@ -1230,7 +1204,7 @@ async function debugPanel(): Promise<string> {
   await g.until('Battle:3-0-');
   await field('enemy').selectOption('dragon');
   await press('今の敵を替える');
-  await page.waitForFunction(() => localStorage.getItem('plain-pot/run')!.includes('"k":"dragon","hp":78'), null, { timeout: 3000 });
+  await page.waitForFunction(() => localStorage.getItem('plain-pot/run')!.includes('"k":"dragon","hp":78'), null, { timeout: 3000 * SLOW });
   await press('敵を後半の動きにする');
   check((await g.run())!.battle!.enemies[0]!.half, '後半の動きになる');
   await field('gear').selectOption('blaze');
@@ -1373,7 +1347,7 @@ async function keyboard(): Promise<string> {
 }
 
 async function portrait(): Promise<string> {
-  const page: Page = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page: Page = await launch({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await page.goto(url);
   await page.waitForTimeout(300);
   check(await page.locator('#rotate').isVisible(), '縦向きの案内が出る');
@@ -1381,67 +1355,72 @@ async function portrait(): Promise<string> {
   return '縦向きの案内：成功';
 }
 
-const all: Record<string, () => Promise<string>> = {
-  pc: () => oneHunt('pc', SMALL, true),
-  pc_menu: () => menu('pc_menu', SMALL, true),
-  phone: () => oneHunt('phone', PHONE, false),
-  phone_menu: () => menu('phone_menu', PHONE, false),
-  course: () => wholeCourse('course', PHONE),
+/** 検査の名前と中身。名前は、撮った画像の名前にもなる。_en が付けば英語で遊ぶ。
+ * 上から順に始めるので、長い物を先に置く。最後に1つだけ残って待つのを避ける
+ */
+const all: Record<string, (name: string) => Promise<string>> = {
+  course: (n) => wholeCourse(n, PHONE),
+  course_en: (n) => wholeCourse(n, PC),
+  phone: (n) => oneHunt(n, PHONE, false),
+  phone_en: (n) => oneHunt(n, PHONE, false),
+  pc: (n) => oneHunt(n, SMALL, true),
+  extra: (n) => extra(n, PC),
+  extra_en: (n) => extra(n, PC),
+  extra_phone: (n) => extra(n, PHONE),
+  phone_extracamp: (n) => extraCamp(n, PHONE),
+  phone_en_extracamp: (n) => extraCamp(n, PHONE),
+  pc_extracamp: (n) => extraCamp(n, PC),
+  phone_en_jars: (n) => jars(n, PHONE),
+  phone_jars: (n) => jars(n, PHONE),
+  pc_menu: (n) => menu(n, SMALL, true),
+  phone_menu: (n) => menu(n, PHONE, false),
   debug: debugPanel,
-  revive: () => revive('revive'),
+  revive,
   settings: settingsAfterWin,
-  pc_feel: () => feel('pc_feel', PC),
-  phone_feel: () => feel('phone_feel', PHONE),
-  pc_furnace: () => furnace('pc_furnace', PC),
-  phone_furnace: () => furnace('phone_furnace', PHONE),
-  pc_chips: () => chips('pc_chips', PC),
-  phone_chips: () => chips('phone_chips', PHONE),
-  extra: () => extra('extra', PC),
-  extra_phone: () => extra('extra_phone', PHONE),
-  pc_extracamp: () => extraCamp('pc_extracamp', PC),
-  phone_extracamp: () => extraCamp('phone_extracamp', PHONE),
-  events: () => events('events', PHONE),
-  pc_jars: () => jars('pc_jars', PC),
-  phone_jars: () => jars('phone_jars', PHONE),
-  pc_records: () => records('pc_records', PC),
-  phone_records: () => records('phone_records', PHONE),
-  pc_presets: () => presets('pc_presets', PC),
-  phone_presets: () => presets('phone_presets', PHONE),
-  custom: () => custom('custom', PHONE),
+  pc_feel: (n) => feel(n, PC),
+  phone_feel: (n) => feel(n, PHONE),
+  pc_furnace: (n) => furnace(n, PC),
+  phone_furnace: (n) => furnace(n, PHONE),
+  pc_chips: (n) => chips(n, PC),
+  phone_chips: (n) => chips(n, PHONE),
+  events: (n) => events(n, PHONE),
+  pc_jars: (n) => jars(n, PC),
+  pc_records: (n) => records(n, PC),
+  phone_records: (n) => records(n, PHONE),
+  pc_presets: (n) => presets(n, PC),
+  phone_presets: (n) => presets(n, PHONE),
+  custom: (n) => custom(n, PHONE),
   keyboard,
   portrait,
-  phone_en: () => oneHunt('phone_en', PHONE, false),
-  phone_en_menu: () => menu('phone_en_menu', PHONE, false),
-  course_en: () => wholeCourse('course_en', PC),
-  phone_en_chips: () => chips('phone_en_chips', PHONE),
-  phone_en_furnace: () => furnace('phone_en_furnace', PHONE),
-  extra_en: () => extra('extra_en', PC),
-  phone_en_extracamp: () => extraCamp('phone_en_extracamp', PHONE),
-  phone_en_jars: () => jars('phone_en_jars', PHONE),
-  events_en: () => events('events_en', PHONE),
-  phone_en_records: () => records('phone_en_records', PHONE),
-  phone_en_presets: () => presets('phone_en_presets', PHONE),
-  revive_en: () => revive('revive_en'),
-  pc_language: () => language('pc_language', PC),
-  phone_language: () => language('phone_language', PHONE),
+  phone_en_menu: (n) => menu(n, PHONE, false),
+  phone_en_chips: (n) => chips(n, PHONE),
+  phone_en_furnace: (n) => furnace(n, PHONE),
+  events_en: (n) => events(n, PHONE),
+  phone_en_records: (n) => records(n, PHONE),
+  phone_en_presets: (n) => presets(n, PHONE),
+  revive_en: revive,
+  pc_language: (n) => language(n, PC),
+  phone_language: (n) => language(n, PHONE),
 };
 const only = process.argv.slice(3);
-const queue = Object.entries(all).filter(([k]) => !only.length || only.includes(k));
+const unknown = only.filter((k) => !all[k]);
+if (unknown.length) throw new Error(`検査の名前が違う：${unknown.join('、')}`);
+let queue = Object.entries(all).filter(([k]) => !only.length || only.includes(k));
 let failed = false;
-async function attempt(name: string, f: () => Promise<string>): Promise<void> {
+async function attempt(name: string, f: (name: string) => Promise<string>): Promise<void> {
   try {
-    log(await f());
+    log(await f(name));
   } catch (e) {
     failed = true;
     log(`${name} ${e}`);
   }
 }
-// 長い物から順に始める。最後に1つだけ残って待つのを避ける
-const LONG = ['course', 'course_en', 'phone', 'phone_en', 'pc', 'extra', 'extra_en', 'extra_phone', 'phone_extracamp', 'phone_en_extracamp', 'pc_extracamp', 'phone_en_jars', 'phone_jars'];
-const rank = (k: string) => (LONG.indexOf(k) + LONG.length + 1) % (LONG.length + 1);
-queue.sort(([a], [b]) => rank(a) - rank(b));
+// 1つずつ順に配るので、長い物がどの組にも入る
+const [shard, shards] = (process.env.E2E_SHARD ?? '1/1').split('/').map(Number) as [number, number];
+if (!(shard >= 1 && shard <= shards)) throw new Error(`E2E_SHARD が違う：${process.env.E2E_SHARD}`);
+queue = queue.filter((_, i) => i % shards === shard - 1);
 await Promise.all(
-  Array.from({ length: Math.max(4, Math.min(14, availableParallelism() - 2)) }, async () => {
+  Array.from({ length: Math.max(2, Math.min(14, availableParallelism() - 2)) }, async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       await attempt(...next);
     }
@@ -1452,6 +1431,6 @@ if (spilt.size) {
   failed = true;
   log(`失敗：文字のはみ出しか重なり\n${[...spilt].map(([s, at]) => `  ${at}：${s}`).join('\n')}`);
 }
-await Promise.all(browsers.map((b) => b.close()));
+await closeAll();
 close();
 process.exitCode = failed ? 1 : 0;

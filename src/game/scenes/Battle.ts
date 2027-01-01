@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { alive, intent, jarPicks, lastFight, planOf, redPart } from '../../core/battle.ts';
+import { alive, intent, jarPicks, lastFight, planOf, redPart, willBreak } from '../../core/battle.ts';
 import type { BgmKey } from '../../assets/manifest.ts';
 import { statsOf } from '../../core/style.ts';
 import { tipFor, type TipId } from '../../core/tips.ts';
@@ -8,22 +8,19 @@ import { t, tr } from '../../i18n/index.ts';
 import { audio } from '../audio.ts';
 import { EventPlayer, type Stage } from '../fx/EventPlayer.ts';
 import { session } from '../session.ts';
-import { C, H, PAD, W, label, SIZE } from '../theme.ts';
+import { C, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
 import { brewBadge, button, CARD_W, CARD_Y, cardX, effectLines, gearAbout, gearCard, guideBar, HpBar, joinItems, joinSlash, panel, stewName, styleBadge } from '../ui/widgets.ts';
-import type { Backdrop } from '../ui/backdrop.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
 /** 敵を並べる幅。右は、行動の欄 */
 const FIELD = 1400;
 const PLAN = { x: 1440, y: 160, w: 440, h: 546 };
-/** ここから下は、自分の体力と手持ちを置く暗い面 */
-const FLOOR = 630;
 
 export class Battle extends BaseScene {
   private target = 0;
@@ -60,9 +57,7 @@ export class Battle extends BaseScene {
     return [...this.run.gear].sort((a, b) => Number(a.d <= 0) - Number(b.d <= 0));
   }
 
-  protected override backdrop(): Backdrop {
-    return 'field';
-  }
+  protected override readonly backdrop = 'field';
 
   protected draw(): void {
     const { run } = this;
@@ -74,7 +69,6 @@ export class Battle extends BaseScene {
     this.corner(() => this.openHelp([tr('help.battle1'), tr('help.battle2')], true, { tune: run.tune, style: run.style }), true);
 
     this.views.clear();
-    this.add.rectangle(W / 2, (FLOOR + H) / 2, W, H - FLOOR, C.deep);
     const gap = 10;
     const { plan } = this;
     b.enemies.forEach((e, i) => {
@@ -105,10 +99,10 @@ export class Battle extends BaseScene {
     const touch = this.sys.game.device.input.touch;
     this.order().forEach((g, i) => {
       const broken = g.d <= 0;
-      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, ring: this.chosen === g.id ? C.ink : undefined, dim: broken, breaks: !g.inside && g.d > 0 && after.gear.find((x) => x.id === g.id)?.d === 0, onTap: broken ? null : () => this.choose(g.id) }));
+      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, ring: this.chosen === g.id ? C.ink : undefined, dim: broken, breaks: !g.inside && willBreak(after, g), onTap: broken ? null : () => this.choose(g.id) }));
     });
     this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', ring: this.chosen === 0 ? C.ink : undefined, onTap: () => this.choose(0) }));
-    this.drawPlan();
+    this.drawPlan(plan);
     // 赤い所の真ん中を指す
     this.drawTip(red.loss, bar.x + (bar.width * (red.left + hero.hp)) / 2 / hero.max);
 
@@ -145,13 +139,12 @@ export class Battle extends BaseScene {
   }
 
   /** 行動の欄：選んだ装備、使うと起きること、決めるボタン */
-  private drawPlan(): void {
+  private drawPlan(plan: ReturnType<typeof planOf>): void {
     const { run } = this;
     const { x, y, w, h } = PLAN;
     const left = x + 28;
     panel(this, x, y, w, h);
     label(this, left, y + 40, t('turn', { n: run.battle!.turn }), { color: C.mut });
-    const { plan } = this;
     const top = y + 84;
     const text = plan && rich(this, left, top, this.planText(plan.run), { oy: 0, wrap: w - 56, gap: 1.12, tips: false });
     if (!text) label(this, left, top + 24, t('planEmpty'), { size: SIZE.body });
@@ -167,7 +160,7 @@ export class Battle extends BaseScene {
     const used = jar ? this.inside.map((id) => jar.inside!.find((g) => g.id === id)!).filter((g) => left!.find((x) => x.id === g.id)?.d !== g.d) : [];
     const own = run.gear.find((g) => g.id === chosen);
     // 使うと壊れる物は、名前の後ろに書く。壺の中身は、壊れると取り除かれる
-    const breaks = (g: Gear) => (jar ? !left!.some((x) => x.id === g.id) : after.gear.find((x) => x.id === g.id)?.d === 0);
+    const breaks = (g: Gear) => (jar ? !left!.some((x) => x.id === g.id) : willBreak(after, g));
     const name = (g: Gear) => (breaks(g) ? t('planBreaks', { name: t(`gear.${g.k}`) }) : t(`gear.${g.k}`));
     const names = jar ? used.map(name) : [own ? name(own) : t('gear.fist')];
     const lines = [tr('planUse', { name: joinSlash(names) })];

@@ -1,4 +1,5 @@
-import Phaser from 'phaser';
+// 型だけを読む。色と大きさを、テストと tools からも使うため
+import type Phaser from 'phaser';
 
 export const W = 1920;
 export const H = 1080;
@@ -72,6 +73,8 @@ export interface LabelOpts {
   align?: 'left' | 'center' | 'right';
   /** この幅を超えたら、縮めて収める */
   fit?: number;
+  /** 暗い縁の太さ。背景や絵の上に置く文字に使う */
+  edge?: number;
 }
 
 export function label(scene: Phaser.Scene, x: number, y: number, text: string, o: LabelOpts = {}): Phaser.GameObjects.Text {
@@ -83,6 +86,7 @@ export function label(scene: Phaser.Scene, x: number, y: number, text: string, o
       color: css(o.color ?? C.ink),
       align: o.align ?? 'left',
       padding: { x: 2, y: 6 },
+      ...(o.edge ? { stroke: css(C.deep), strokeThickness: o.edge } : {}),
       ...(o.wrap ? { wordWrap: { width: o.wrap, useAdvancedWrap: true } } : {}),
     })
     .setOrigin(o.ox ?? 0, o.oy ?? 0.5);
