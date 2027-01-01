@@ -45,6 +45,9 @@ const open = async (options: BrowserContextOptions, webgl = false): Promise<Page
   return (await browser.newContext(options)).newPage();
 };
 const started = Date.now();
+/** 撮った画面にあった、指針より低い押せる場所。名前から番号を除き、高さの最小を持つ */
+const low = new Map<string, number>();
+const TOUCH_MIN = 130;
 const log = (s: string) => console.log(`${((Date.now() - started) / 1000).toFixed(1)}秒 ${s}`);
 
 const CARD_X = (i: number) => 156 + i * 264;
@@ -112,7 +115,14 @@ async function openGame(name: string, options: BrowserContextOptions, webgl: boo
       }
     },
     hover: (x: number, y: number) => page.mouse.move(b.x + (x / 1920) * b.width, b.y + (y / 1080) * b.height),
-    shot: (what: string) => page.screenshot({ path: join(out, `${name}_${what}.png`) }),
+    shot: async (what: string) => {
+      const tiles: Record<string, [number, number, number]> = await page.evaluate(() => JSON.parse(document.querySelector('canvas')?.dataset.tiles ?? '{}'));
+      for (const [id, [, , h]] of Object.entries(tiles)) {
+        const kind = id.replace(/\d+$/, '');
+        if (h < TOUCH_MIN) low.set(kind, Math.min(h, low.get(kind) ?? h));
+      }
+      await page.screenshot({ path: join(out, `${name}_${what}.png`) });
+    },
     screen: () => page.evaluate(() => document.querySelector('canvas')?.dataset.screen ?? ''),
     /** 画面がその状態になり、押せるようになるまで待つ。exact なら完全に同じになるまで */
     until: async (want: string, exact = false) => {
@@ -1044,6 +1054,7 @@ await Promise.all(
     }
   }),
 );
+if (low.size) log(`高さ${TOUCH_MIN}未満の押せる場所：${[...low].map(([id, h]) => `${id} ${h}`).join('、')}`);
 await Promise.all(browsers.map((b) => b.close()));
 server.close();
 process.exitCode = failed ? 1 : 0;

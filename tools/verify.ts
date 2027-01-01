@@ -29,7 +29,7 @@ const run = (cmd: string, args: string[], keep: RegExp) =>
 const names = process.argv.slice(2);
 const ok =
   (await run('npm', ['run', 'check'], /error|Tests |FAIL|✓ built/)) &&
-  (await run('node', ['tools/e2e.ts', OUT, ...names], /成功|失敗|Error/));
+  (await run('node', ['tools/e2e.ts', OUT, ...names], /成功|失敗|Error|未満/));
 // 通しプレイが失敗しても、撮れた画像は見たい
 await run('node', ['tools/sheet.ts', OUT], /sheets/);
 console.log(ok ? '確認は成功。一覧画像を目で見る' : `失敗。詳しくは ${LOG}`);

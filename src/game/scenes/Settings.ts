@@ -35,9 +35,9 @@ export class Settings extends BaseScene {
     const at = { x: W / 2, w: 700, h: 160, size: 56 };
     button(this, { ...at, id: 'howto', y: 420, text: t('howto'), onTap: () => this.openHelp(lines(), true) });
     button(this, { ...at, id: 'chart', y: 620, text: t('chartButton'), onTap: () => this.openChart(session.tune, session.course.style) });
-    const gear = new Tile(this, { id: 'custom', x: W - 90, y: H - 80, w: 100, h: 100, onTap: () => this.tapGear() });
+    const gear = new Tile(this, { id: 'custom', x: W - 90, y: H - 90, w: 130, h: 130, onTap: () => this.tapGear() });
     gear.add(art(this, 0, 0, 'icon_gear', 64));
-    if (this.taps > 2) label(this, W - 160, H - 80, t('custom.left', { n: CUSTOM_TAPS - this.taps }), { size: 32, color: C.mut, ox: 1 });
+    if (this.taps > 2) label(this, W - 180, H - 90, t('custom.left', { n: CUSTOM_TAPS - this.taps }), { size: 32, color: C.mut, ox: 1 });
   }
 
   /** 7回続けて押すと、カスタムゲームの画面を開く */

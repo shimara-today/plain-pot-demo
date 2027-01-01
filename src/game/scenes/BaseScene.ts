@@ -86,7 +86,7 @@ export abstract class BaseScene extends Phaser.Scene {
 
   private ready(): void {
     // 自動検査が、押せる物の場所を知るのに使う
-    this.game.canvas.dataset.tiles = JSON.stringify(Object.fromEntries(this.tiles().map((x) => [x.id, [x.x, x.y]])));
+    this.game.canvas.dataset.tiles = JSON.stringify(Object.fromEntries(this.tiles().map((x) => [x.id, [x.x, x.y, x.height]])));
     this.setMark(`${this.scene.key}:${this.mark()}${this.overlay ? '?' : ''}`);
   }
 
@@ -118,7 +118,7 @@ export abstract class BaseScene extends Phaser.Scene {
       label(this, W / 2, top + 76, t('howto'), { display: true, size: 56, ox: 0.5 });
       rows.forEach(([s, color], i) => rich(this, 230, top + 180 + i * 84, s, { size: 44, color }));
       label(this, W / 2, top + h - 48, t('closeHint'), { ox: 0.5, color: C.mut });
-      if (chart) button(this, { id: 'chart', x: W - 380, y: top + 76, w: 340, h: 110, text: t('chartButton'), onTap: () => this.openChart(chart.tune, chart.style) });
+      if (chart) button(this, { id: 'chart', x: W - 380, y: top + 76, w: 340, h: 130, text: t('chartButton'), onTap: () => this.openChart(chart.tune, chart.style) });
     });
   }
 
@@ -195,7 +195,7 @@ export abstract class BaseScene extends Phaser.Scene {
     const cols = small ? Math.ceil(ids.length / 2) : Math.max(1, ids.length);
     const step = small ? 52 : 72;
     const w = cols * step + 24;
-    const strip = new Tile(this, { id: 'using', x: x + w / 2, y, w, h: small ? 120 : 100, color: C.panel, onTap: onTap ?? (() => this.openRelics(relics, extra)) });
+    const strip = new Tile(this, { id: 'using', x: x + w / 2, y, w, h: 130, color: C.panel, onTap: onTap ?? (() => this.openRelics(relics, extra)) });
     ids.forEach((id, i) => {
       const at = ((i % cols) - (cols - 1) / 2) * step;
       const row = small ? (i < cols ? -28 : 28) : 0;
