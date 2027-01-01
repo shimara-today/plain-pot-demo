@@ -1005,6 +1005,8 @@ async function jars(name: string, options: BrowserContextOptions): Promise<strin
     r.path = [['slime'], [], [], ['dragon']];
     r.battle = null;
   });
+  // 長い名前の煮物に、重ねた数が付いた時
+  state.progress!.course.counts = { mix2: 2 };
   const g = await openGame(name, options, false, '', state);
   await g.tap(670, 510);
   await g.press('mat_hide', 'mat_hide', 'gear0');

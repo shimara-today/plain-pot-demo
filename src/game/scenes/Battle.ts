@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { alive, incoming, intent, jarPicks, lastFight, planOf } from '../../core/battle.ts';
+import { alive, intent, jarPicks, lastFight, planOf, redPart } from '../../core/battle.ts';
 import type { BgmKey } from '../../assets/manifest.ts';
 import { statsOf } from '../../core/style.ts';
 import { tipFor, type TipId } from '../../core/tips.ts';
@@ -90,7 +90,8 @@ export class Battle extends BaseScene {
     const bar = new HpBar(this, PAD + 380, y, 200, hero.hp, hero.max, C.ok, 36);
     // 予告のとおりに受けると減る分を、赤くする。装備を選んでいれば、使った後で数える
     const after = plan?.run ?? run;
-    bar.set(hero.hp, hero.max, after.heroes[0]!.hp - incoming(after));
+    const red = redPart(run, after);
+    bar.set(hero.hp, hero.max, red.left);
     styleBadge(this, PAD + 630, y, run.style, run.tune);
     brewBadge(this, PAD + 710, y, run.brew);
     const block = new Chip(this, PAD + 850, y, 'block');
@@ -108,7 +109,8 @@ export class Battle extends BaseScene {
     });
     this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', ring: this.chosen === 0 ? C.ink : undefined, onTap: () => this.choose(0) }));
     this.drawPlan();
-    this.drawTip(incoming(after));
+    // 赤い所の真ん中を指す
+    this.drawTip(red.loss, bar.x + (bar.width * (red.left + hero.hp)) / 2 / hero.max);
 
     this.stage = {
       enemy: (id: number) => this.views.get(id)!,
@@ -126,14 +128,14 @@ export class Battle extends BaseScene {
   }
 
   /** 初回の説明。置く所が空いている時だけ出す */
-  private drawTip(loss: number): void {
+  private drawTip(loss: number, redX: number): void {
     const { run } = this;
     const id = this.player ? null : tipFor(session.progress, run, this.chosen === null ? null : loss);
     const room = id === 'red' ? run.battle!.enemies.length === 1 : run.gear.length <= 4;
     this.tip = room ? id : null;
     if (!this.tip) return;
     // 赤い帯の上か、装備の札の右の空き
-    if (this.tip === 'red') guideBar(this, 470, 652, 'red', 'down', 380, -180);
+    if (this.tip === 'red') guideBar(this, redX, 652, 'red', 'down', 380, 290 - redX);
     else guideBar(this, cardX(run.gear.length) - CARD_W / 2, CARD_Y, this.tip, 'left', 420);
   }
 

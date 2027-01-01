@@ -131,6 +131,12 @@ export function incoming(run: Run): number {
   return out.reduce((sum, e) => sum + (e.type === 'enemyAttack' ? e.dmg : 0), 0);
 }
 
+/** 体力の帯の赤い所。after は、選んだ装備を使った後の状態。left まで減り、回復で埋まれば loss は0 */
+export function redPart(run: Run, after: Run = run): { left: number; loss: number } {
+  const left = Math.max(0, after.heroes[0]!.hp - incoming(after));
+  return { left, loss: Math.max(0, run.heroes[0]!.hp - left) };
+}
+
 /** 自分の番。敵が動くところまでは進めない */
 function heroPart(run: Run, gearId: number, targetId: number, inside: readonly number[]): GameEvent[] | null {
   const b = run.battle;

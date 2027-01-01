@@ -39,6 +39,7 @@ export class HpBar extends Phaser.GameObjects.Container {
   constructor(scene: Phaser.Scene, x: number, y: number, w: number, hp: number, max: number, color: number, high = 24, loss: number = C.danger) {
     super(scene, x, y);
     this.full = w;
+    this.width = w;
     this.high = high;
     const bar = (c: number) => scene.add.rectangle(0, 0, w, high, c).setOrigin(0, 0.5);
     this.red = bar(loss);
@@ -270,6 +271,8 @@ export function guideBar(scene: Phaser.Scene, x: number, y: number, id: TipId, p
   const [cx, cy] = point === 'left' ? [x + 24 + w / 2, y] : [x + shift, y - 24 - h / 2];
   const tail = point === 'left' ? [22, 0, 22, 40, 0, 20] : [0, 0, 40, 0, 20, 22];
   scene.add.polygon(point === 'left' ? x + 13 : x, point === 'left' ? y : y - 13, tail, C.info);
+  // 板が真上にない時は、線でつなぐ
+  if (shift) scene.add.rectangle((cx + x) / 2, y - 24, Math.abs(shift), 5, C.info);
   box(scene, cx, cy, w, h, C.deep).setStrokeStyle(5, C.info);
   scene.children.bringToTop(text.setPosition(cx, cy));
 }
