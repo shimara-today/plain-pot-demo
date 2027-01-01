@@ -4,7 +4,7 @@ import { C, FONT, family, label, type LabelOpts } from '../theme.ts';
 import { bindTip } from './tip.ts';
 
 /** 変わる数字の色 */
-const NUM_COLOR = C.fine;
+const NUM_COLOR = C.gold;
 /** 行の頭に来ない文字 */
 const TAIL = /^[、。）」！？ー]/;
 
@@ -48,7 +48,7 @@ const HEART = Array.from({ length: 24 }, (_, i) => {
   return [(16 * Math.sin(a) ** 3) / 32, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 32 - 0.08];
 });
 function heart(scene: Phaser.Scene, x: number, y: number, size: number): Phaser.GameObjects.Graphics {
-  const g = scene.add.graphics({ x, y }).fillStyle(C.heart);
+  const g = scene.add.graphics({ x, y }).fillStyle(C.ok);
   return g.fillPoints(HEART.map(([px, py]) => new Phaser.Math.Vector2(px! * size, py! * size)), true);
 }
 
@@ -58,7 +58,7 @@ function atomsOf(text: string, font: string, size: number, num: number, tips: bo
   const marked = new RegExp(`${NUM}([^${END}]*)${END}|${TERM}([\\w.]+):([^${END}]*)${END}|[A-Za-z0-9+\\-×/.]+|[^]`, 'gu');
   for (const [all, n, term, word] of text.matchAll(marked)) {
     if (n !== undefined) put(n, { color: num });
-    else if (term) put(word!, tips ? { term, color: C.block } : {});
+    else if (term) put(word!, tips ? { term, color: C.info } : {});
     else put(all);
   }
   return out;
@@ -125,8 +125,8 @@ export class Rich extends Phaser.GameObjects.Container {
   private termOf(s: string, x: number, y: number, w: number, size: number, term: string, o: RichOpts): Phaser.GameObjects.Container {
     const { scene } = this;
     const at = scene.add.container(x + w / 2, y, [
-      label(scene, 0, 0, s, { size, color: C.block, display: o.display, ox: 0.5 }),
-      scene.add.rectangle(0, size * 0.58, w, 3, C.block, 0.5),
+      label(scene, 0, 0, s, { size, color: C.info, display: o.display, ox: 0.5 }),
+      scene.add.rectangle(0, size * 0.58, w, 3, C.info, 0.5),
     ]);
     at.setSize(w, Math.max(64, size * 1.3)).setInteractive();
     bindTip(scene, at, aboutOf(term), true);

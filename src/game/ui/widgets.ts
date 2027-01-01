@@ -9,7 +9,7 @@ import { lvOf, statsOf } from '../../core/style.ts';
 import { fineCount } from '../../core/cauldron.ts';
 import { MAT_IDS, PLUS_KEYS, type FineMats, type Gear, type MatId, type Mats, type Plus, type TraitId } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
-import { C, box, label } from '../theme.ts';
+import { C, box, label, SIZE } from '../theme.ts';
 import { art } from './art.ts';
 import { rich } from './rich.ts';
 import { Tile, type TileOpts } from './Tile.ts';
@@ -17,27 +17,35 @@ import { bindTip } from './tip.ts';
 
 export function button(scene: Phaser.Scene, o: TileOpts & { text: string; primary?: boolean; size?: number }): Tile {
   const on = !!o.onTap;
-  const tile = new Tile(scene, { ...o, color: o.primary && on ? C.hot : (o.color ?? C.panel2) });
+  const tile = new Tile(scene, { ...o, color: o.primary && on ? C.gold : (o.color ?? C.panel2) });
   const color = o.primary && on ? C.dark : C.ink;
-  tile.add(rich(scene, 0, 0, o.text, { ox: 0.5, size: o.size ?? 44, color, num: color, wrap: o.w - 20, tips: false }));
+  tile.add(rich(scene, 0, 0, o.text, { ox: 0.5, size: o.size ?? SIZE.body, color, num: color, wrap: o.w - 20, tips: false }));
   return tile.setAlpha(on ? 1 : 0.5);
 }
 
 export class HpBar extends Phaser.GameObjects.Container {
   private readonly fill: Phaser.GameObjects.Rectangle;
+  private readonly red: Phaser.GameObjects.Rectangle;
   private readonly full: number;
+  private readonly high: number;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, w: number, hp: number, max: number, color: number) {
+  constructor(scene: Phaser.Scene, x: number, y: number, w: number, hp: number, max: number, color: number, high = 24) {
     super(scene, x, y);
     this.full = w;
-    this.fill = scene.add.rectangle(0, 0, w, 24, color).setOrigin(0, 0.5);
-    this.add([scene.add.rectangle(0, 0, w, 24, C.deep).setOrigin(0, 0.5), this.fill]);
+    this.high = high;
+    const bar = (c: number) => scene.add.rectangle(0, 0, w, high, c).setOrigin(0, 0.5);
+    this.red = bar(C.danger);
+    this.fill = bar(color);
+    this.add([bar(C.line), this.red, this.fill]);
     this.set(hp, max);
     scene.add.existing(this);
   }
 
-  set(hp: number, max: number): void {
-    this.fill.setSize(Math.max(0.01, (this.full * hp) / max), 24).setVisible(hp > 0);
+  /** left は、敵の番の後に残る体力。減る分は赤くする */
+  set(hp: number, max: number, left = hp): void {
+    const part = (r: Phaser.GameObjects.Rectangle, n: number) => r.setSize(Math.max(0.01, (this.full * n) / max), this.high).setVisible(n > 0);
+    part(this.red, hp);
+    part(this.fill, Math.min(hp, left));
   }
 }
 
@@ -124,10 +132,10 @@ export function styleBadge(scene: Phaser.Scene, x: number, y: number, style: Sty
 }
 
 function pips(scene: Phaser.Scene, y: number, g: Gear, w: number): Phaser.GameObjects.GameObject[] {
-  if (g.max > 6) return [label(scene, 0, y, `${g.d}/${g.max}`, { ox: 0.5, color: C.hot })];
+  if (g.max > 6) return [label(scene, 0, y, `${g.d}/${g.max}`, { ox: 0.5, color: C.gold })];
   const step = Math.min(34, w / g.max);
   return Array.from({ length: g.max }, (_, i) => {
-    const c = scene.add.circle((i - (g.max - 1) / 2) * step, y, 11, C.hot);
+    const c = scene.add.circle((i - (g.max - 1) / 2) * step, y, 11, C.gold);
     return i < g.d ? c : c.setFillStyle(C.deep).setStrokeStyle(3, C.mut);
   });
 }
@@ -159,12 +167,12 @@ export function gearCard(
     y: CARD_Y,
     w: CARD_W,
     h: CARD_H,
-    color: broken || !k ? C.deep : C.panel2,
+    color: broken || !k ? C.deep : C.panel,
     ring: o.ring,
     onTap: o.onTap,
   });
   if (!k) {
-    tile.add(label(scene, 0, 0, t('emptySlot'), { ox: 0.5, color: C.line }));
+    tile.add(label(scene, 0, 0, t('emptySlot'), { ox: 0.5, color: C.dim }));
     return tile;
   }
   const n = statsOf(o.tune, o.style, o.stew, o.g);
@@ -182,7 +190,7 @@ export function gearCard(
   const tall = lines.length > 2;
   tile.add([
     art(scene, 0, tall ? -108 : -96, `gear_${k}`, tall ? 84 : 104),
-    label(scene, 0, tall ? -40 : -14, t(`gear.${k}`), { ox: 0.5, size: 42 }),
+    label(scene, 0, tall ? -40 : -14, t(`gear.${k}`), { ox: 0.5 }),
     rich(scene, 0, tall ? 54 : lines.length > 1 ? 58 : 44, lines.join('\n'), { ox: 0.5, color: C.mut, tips: false, gap: 1.05 }),
   ]);
   const lv = o.g ? o.g.lv : lvOf(o.stew, null);
@@ -210,9 +218,9 @@ export function matRow(scene: Phaser.Scene, x: number, y: number, mats: Mats, si
   const extra = MAT_IDS.some(more);
   let left = 0;
   MAT_IDS.forEach((k) => {
-    const count = label(scene, left + size + 12, 0, `${mats[k]}`, { size: 44 });
+    const count = label(scene, left + size + 12, 0, `${mats[k]}`, { size: SIZE.body });
     row.add([art(scene, left + size / 2, 0, `mat_${k}`, size), count]);
-    if (more(k)) row.add(label(scene, count.x + count.width, 0, `+${more(k)}`, { size: 44, color: C.fine }));
+    if (more(k)) row.add(label(scene, count.x + count.width, 0, `+${more(k)}`, { size: SIZE.body, color: C.gold }));
     left += extra ? size + 36 + count.width + (more(k) ? 46 : 0) : size + 74;
   });
   return row.setScale(Math.min(1, maxW / left));
@@ -233,6 +241,6 @@ export function relicKind(scene: Phaser.Scene, x: number, y: number, series: Ser
   return scene.add.container(x, y, [name, ...stars]);
 }
 
-export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, color: number = C.panel): Phaser.GameObjects.Rectangle {
-  return box(scene, x + w / 2, y + h / 2, w, h, color, 28);
+export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number, color: number = C.panel): Phaser.GameObjects.Polygon {
+  return box(scene, x + w / 2, y + h / 2, w, h, color);
 }

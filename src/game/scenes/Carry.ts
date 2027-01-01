@@ -2,7 +2,7 @@ import { isExtra } from '../../core/data/extra.ts';
 import { carryCount } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
-import { C, W, label } from '../theme.ts';
+import { C, W, label, SIZE } from '../theme.ts';
 import { button, gearCard, stewName, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
@@ -25,21 +25,21 @@ export class Carry extends BaseScene {
     const { course, tune } = session;
     const n = carryCount(course, tune);
     const extra = isExtra(session.stew);
-    label(this, W / 2, 110, t(extra ? 'carryAll' : n ? 'carryTitle' : 'carryNothing'), { display: true, size: 76, ox: 0.5 });
+    label(this, W / 2, 110, t(extra ? 'carryAll' : n ? 'carryTitle' : 'carryNothing'), { display: true, size: SIZE.head, ox: 0.5 });
     this.backButton(t('toTitle'));
     if (extra) label(this, W / 2, 250, t('carryAllNote'), { ox: 0.5, color: C.mut });
     else if (n) {
-      label(this, W / 2, 216, t('carryCount', { k: this.picked.length, n }), { ox: 0.5, size: 54, color: C.ok });
+      label(this, W / 2, 216, t('carryCount', { k: this.picked.length, n }), { ox: 0.5, size: SIZE.lead, color: C.ok });
       label(this, W / 2, 290, t('carry.note'), { ox: 0.5, color: C.mut });
     }
     const next = session.preview();
     const { hp: to, max } = next.heroes[0]!;
     const from = Math.max(0, max - course.lost);
     styleBadge(this, W / 2 - 300, 400, course.style, tune);
-    label(this, W / 2, 400, from === to ? t('hpOf', { hp: to, max }) : t('carryHp', { from, to }), { ox: 0.5, size: 60 });
+    label(this, W / 2, 400, from === to ? t('hpOf', { hp: to, max }) : t('carryHp', { from, to }), { ox: 0.5, size: SIZE.lead });
 
     const y = 560;
-    button(this, { id: 'go', x: W / 2, y, w: 660, h: 150, text: t('nextStew', { stew: stewName(session.stew) }), primary: true, size: 52, onTap: () => this.start() });
+    button(this, { id: 'go', x: W / 2, y, w: 660, h: 150, text: t('nextStew', { stew: stewName(session.stew) }), primary: true, size: SIZE.body, onTap: () => this.start() });
     if (session.hasRelics) this.relicsButton({ x: W / 2 + 600, y, w: 460, h: 150 });
 
     if (!n && !extra) return;

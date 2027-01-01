@@ -117,6 +117,16 @@ export function planOf(run: Run, gearId: number, targetId: number, inside: reado
   return events && { run: copy, events };
 }
 
+/** 敵が予告どおりに動いた時に、受けるダメージの合計。守り、軽減、トゲで倒れる敵も数に入れる。run は変えない */
+export function incoming(run: Run): number {
+  const copy = structuredClone(run);
+  const b = copy.battle;
+  if (!b || !alive(b).length) return 0;
+  const out: GameEvent[] = [];
+  enemyPhase(copy, b, null, out);
+  return out.reduce((sum, e) => sum + (e.type === 'enemyAttack' ? e.dmg : 0), 0);
+}
+
 /** 自分の番。敵が動くところまでは進めない */
 function heroPart(run: Run, gearId: number, targetId: number, inside: readonly number[]): GameEvent[] | null {
   const b = run.battle;

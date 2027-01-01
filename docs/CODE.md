@@ -61,6 +61,7 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 |---|---|
 | 装備の実際の効果 | `statsOf()` |
 | 選んだ装備を使うと、自分の番に起きること | `planOf()`。写した `Run` で実際に使ってみる |
+| 敵が予告どおりに動いた時に受ける合計（体力の帯の赤い所） | `incoming()`。写した `Run` で敵の番を進める |
 | 煮汁の効果 | `brewPlus()` |
 | 敵の次の行動と攻撃の数 | `intent()`。予告と実際の攻撃が、同じ値を使う |
 | 煮物を重ねた時の効果の大きさ | `relicValue()`（`data/relics.ts`） |
@@ -80,9 +81,10 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `scenes/flow.ts` | `run.phase` から、開く画面を決める |
 | `ui/` | `Tile`（押せる四角）、`widgets`（札や棒）、`art`（絵か仮素材）、`rich`（数字の強調、用語の説明、♡）、`EnemyView`、`tip`（説明） |
 | `fx/EventPlayer.ts` | 起きたことを順に見せる。タップで早送り |
-| `theme.ts` | 色、文字、余白 |
+| `theme.ts` | 色の役割 `C`（共通の18色だけ）、文字の段 `SIZE`、角を段に欠いた板 `box()` |
 
-- 文字は40px以上、主なボタンは高さ130px以上を目安にする。スマホの横画面では約0.36倍に縮む
+- 文字は40px以上、押せる場所は高さ130px以上。スマホの横画面では約0.36倍に縮む。大きさは `SIZE` の段（40、48、60、76、96、160）から選び、数を直接書かない
+- 受ける、減る、危険は赤（面は `danger`、文字は `hot`）。1つの色を別の意味に使わない
 - 画面を作り直す時は、物を1つずつ `destroy()` する。`children.removeAll()` は並びから外すだけで、見えない物が押せるまま残る
 - `canvas.dataset.screen`（例 `Battle:1-0-0`）は、通しプレイが画面の状態を待つための目印。`mark()` を変えたら `tools/e2e.ts` も直す
 - `canvas.dataset.tiles` には、今押せる `Tile` の名前と場所が入る。通しプレイは `g.press('act')` のように名前で押す

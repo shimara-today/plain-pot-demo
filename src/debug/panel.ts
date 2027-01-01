@@ -19,11 +19,12 @@ import { MAT_IDS, TRAIT_IDS, type Run } from '../core/types.ts';
 import { el, FORM_CSS, numberInput, row, shield, tuneForm, type Child } from '../custom/form.ts';
 import { session } from '../game/session.ts';
 import { sceneFor } from '../game/scenes/flow.ts';
+import { C, css } from '../game/theme.ts';
 import { plain, t } from '../i18n/index.ts';
 import { matName, relicAbout, stewName } from '../game/ui/widgets.ts';
 
 const CSS = `
-#debug-open { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 10; padding: 14px 6px; border: 0; border-radius: 0 10px 10px 0; background: #ff8258; color: #2a0f07; font: 700 16px sans-serif; writing-mode: vertical-rl; opacity: .75; cursor: pointer; }
+#debug-open { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 10; padding: 14px 6px; border: 0; background: ${css(C.gold)}; color: ${css(C.dark)}; font: 700 16px sans-serif; writing-mode: vertical-rl; opacity: .75; cursor: pointer; }
 #debug { inset: 0 auto 0 0; width: min(560px, 100vw); }
 `;
 

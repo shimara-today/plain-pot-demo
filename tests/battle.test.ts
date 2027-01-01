@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { intent } from '../src/core/battle.ts';
+import { incoming, intent, planOf } from '../src/core/battle.ts';
 import { ENEMIES } from '../src/core/data/enemies.ts';
 import { act } from '../src/core/run.ts';
 import { battle, give, use } from './helpers.ts';
@@ -182,4 +182,18 @@ describe('勝敗', () => {
     use(r, 'fist');
     expect([r.phase, r.win]).toEqual(['pot', true]);
   });
+});
+
+test('受ける合計は、実際に減る体力と同じ。元の戦闘は変えない', () => {
+  for (const k of ['fist', 'shield', 'spike', 'flame'] as const) {
+    const r = battle([['wolf', 0], ['dragon', 0]]);
+    if (k !== 'fist') give(r, k);
+    const id = k === 'fist' ? 0 : r.gear.find((g) => g.k === k)!.id;
+    const was = structuredClone(r);
+    const n = incoming(planOf(r, id, 0)!.run);
+    expect(r).toEqual(was);
+    const hp = hero(r).hp;
+    use(r, k);
+    expect(hp - hero(r).hp).toBe(n);
+  }
 });

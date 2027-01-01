@@ -10,20 +10,20 @@ const SCALARS = keys(DEFAULT_TUNE).filter((k): k is Plain => typeof DEFAULT_TUNE
 const GEAR_COLUMNS: readonly (keyof GearNumbers)[] = ['atk', 'all', 'block', 'heal', 'thorns', 'd'];
 
 export const FORM_CSS = `
-.tune-panel { position: fixed; z-index: 11; box-sizing: border-box; overflow: auto; padding: 12px 16px 40px; background: #10211ff2; color: ${css(C.ink)}; font: 14px/1.5 ${family(FONT.body)}; }
+.tune-panel { position: fixed; z-index: 11; box-sizing: border-box; overflow: auto; padding: 12px 16px 40px; background: ${css(C.deep)}f2; color: ${css(C.ink)}; font: 14px/1.5 ${family(FONT.body)}; }
 .tune-panel[hidden] { display: none; }
-.tune-panel h2 { margin: 18px 0 6px; font-size: 16px; color: ${css(C.hot)}; }
+.tune-panel h2 { margin: 18px 0 6px; font-size: 16px; color: ${css(C.gold)}; }
 .tune-panel table { border-collapse: collapse; }
 .tune-panel td { padding: 3px 8px 3px 0; text-align: left; font-weight: 400; white-space: nowrap; }
 .tune-panel small { color: ${css(C.mut)}; }
 .tune-panel input[type=number] { width: 54px; }
-.tune-panel input, .tune-panel select, .tune-panel button, .tune-panel textarea { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid ${css(C.line)}; background: ${css(C.panel)}; color: inherit; }
-.tune-panel input.changed { border-color: ${css(C.hot)}; background: ${css(C.danger)}; }
+.tune-panel input, .tune-panel select, .tune-panel button, .tune-panel textarea { font: inherit; padding: 5px 8px; border: 1px solid ${css(C.line)}; background: ${css(C.panel)}; color: inherit; }
+.tune-panel input.changed { border-color: ${css(C.gold)}; background: ${css(C.line)}; }
 .tune-panel button { cursor: pointer; margin: 2px 4px 2px 0; }
 .tune-panel button:disabled { opacity: .4; }
 .tune-panel textarea { width: 100%; height: 72px; box-sizing: border-box; }
 .tune-panel label { display: inline-block; margin-right: 12px; }
-.tune-panel .close { position: sticky; top: 0; float: right; background: ${css(C.hot)}; color: ${css(C.dark)}; }
+.tune-panel .close { position: sticky; top: 0; float: right; background: ${css(C.gold)}; color: ${css(C.dark)}; }
 `;
 
 export type Child = Node | string;

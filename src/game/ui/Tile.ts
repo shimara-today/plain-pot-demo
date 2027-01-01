@@ -18,15 +18,17 @@ export interface TileOpts {
 export class Tile extends Phaser.GameObjects.Container {
   readonly id: string;
   readonly onTap: (() => void) | null;
-  private readonly focusRing: Phaser.GameObjects.Rectangle;
+  private readonly focusRing: Phaser.GameObjects.Polygon;
 
   constructor(scene: Phaser.Scene, o: TileOpts) {
     super(scene, o.x, o.y);
     this.id = o.id;
     this.onTap = o.onTap ?? null;
     const bg = box(scene, 0, 0, o.w, o.h, o.color ?? C.panel2);
+    // 暗い面は背景と同じ色なので、線で囲んで場所を示す
+    if (o.color === C.deep) bg.setStrokeStyle(4, C.line);
     if (o.ring !== undefined) bg.setStrokeStyle(8, o.ring);
-    this.focusRing = scene.add.rectangle(0, 0, o.w + 20, o.h + 20).setRounded(30).setStrokeStyle(6, C.block).setVisible(false);
+    this.focusRing = box(scene, 0, 0, o.w + 20, o.h + 20).setStrokeStyle(6, C.info).setVisible(false);
     this.add([bg, this.focusRing]);
     this.setSize(o.w, o.h);
     scene.add.existing(this);

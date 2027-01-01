@@ -27,8 +27,13 @@ const run = (cmd: string, args: string[], keep: RegExp) =>
   });
 
 const names = process.argv.slice(2);
+const KEEP = /error|Tests |FAIL|✓ built/;
+// npm run check と同じ内容。互いに依存しない3つは同時に回す
+const check = async () =>
+  (await run('node', ['tools/texts.ts'], KEEP)) &&
+  (await Promise.all(['typecheck', 'test', 'build'].map((name) => run('npm', ['run', name], KEEP)))).every(Boolean);
 const ok =
-  (await run('npm', ['run', 'check'], /error|Tests |FAIL|✓ built/)) &&
+  (await check()) &&
   (await run('node', ['tools/e2e.ts', OUT, ...names], /成功|失敗|Error|未満/));
 // 通しプレイが失敗しても、撮れた画像は見たい
 await run('node', ['tools/sheet.ts', OUT], /sheets/);

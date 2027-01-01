@@ -1,12 +1,12 @@
 import Phaser from 'phaser';
-import { alive, intent, jarPicks, planOf } from '../../core/battle.ts';
+import { alive, incoming, intent, jarPicks, planOf } from '../../core/battle.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import { statsOf } from '../../core/style.ts';
 import type { Gear, Run } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
 import { EventPlayer, type Stage } from '../fx/EventPlayer.ts';
 import { session } from '../session.ts';
-import { C, PAD, W, label } from '../theme.ts';
+import { C, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
@@ -54,7 +54,7 @@ export class Battle extends BaseScene {
     const b = run.battle!;
     if (!alive(b).some((e) => e.id === this.target)) this.target = alive(b)[0]?.id ?? 0;
 
-    label(this, PAD, 84, t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.fight, all: run.path.length }) }), { display: true, size: 46 });
+    label(this, PAD, 84, t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.fight, all: run.path.length }) }), { display: true, size: SIZE.body });
     this.relicStrip(700, 84, run.relics, isExtra(run.stew));
     matRow(this, 1040, 84, run.mats, isExtra(run.stew) ? 44 : 60, run.fine, 410);
     this.helpButton(1530, 84, () => this.openHelp([tr('help.battle1'), tr('help.battle2')], true, { tune: run.tune, style: run.style }));
@@ -71,8 +71,11 @@ export class Battle extends BaseScene {
     const hero = run.heroes[0]!;
     const y = 680;
     art(this, PAD + 40, y, 'hero', 72);
-    const hpText = label(this, PAD + 100, y - 4, t('hpOf', { hp: hero.hp, max: hero.max }), { size: 46 });
-    const bar = new HpBar(this, PAD + 380, y, 240, hero.hp, hero.max, C.ok);
+    const hpText = label(this, PAD + 100, y - 4, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });
+    const bar = new HpBar(this, PAD + 380, y, 240, hero.hp, hero.max, C.ok, 36);
+    // 予告のとおりに受けると減る分を、赤くする。装備を選んでいれば、使った後で数える
+    const after = this.plan?.run ?? run;
+    bar.set(hero.hp, hero.max, after.heroes[0]!.hp - incoming(after));
     styleBadge(this, PAD + 680, y, run.style, run.tune);
     const block = new Chip(this, PAD + 850, y, 'block');
     const thorns = new Chip(this, PAD + 1050, y, 'thorns');
@@ -85,9 +88,9 @@ export class Battle extends BaseScene {
     const touch = this.sys.game.device.input.touch;
     this.order().forEach((g, i) => {
       const broken = g.d <= 0;
-      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, ring: this.chosen === g.id ? C.hot : undefined, dim: broken, onTap: broken ? null : () => this.choose(g.id) }));
+      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, ring: this.chosen === g.id ? C.ink : undefined, dim: broken, onTap: broken ? null : () => this.choose(g.id) }));
     });
-    this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', ring: this.chosen === 0 ? C.hot : undefined, onTap: () => this.choose(0) }));
+    this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', ring: this.chosen === 0 ? C.ink : undefined, onTap: () => this.choose(0) }));
     this.drawPlan();
 
     this.stage = {
@@ -105,22 +108,28 @@ export class Battle extends BaseScene {
     };
   }
 
+  /** 選んだ装備を使った時の見込み */
+  private get plan(): ReturnType<typeof planOf> {
+    return this.chosen === null ? null : planOf(this.run, this.chosen, this.target, this.inside);
+  }
+
   /** 行動の欄：選んだ装備、使うと起きること、決めるボタン */
   private drawPlan(): void {
-    const { run, chosen } = this;
+    const { run } = this;
     const { x, y, w, h } = PLAN;
     const left = x + 28;
-    panel(this, x, y, w, h, C.deep);
+    panel(this, x, y, w, h);
     label(this, left, y + 40, t('turn', { n: run.battle!.turn }), { color: C.mut });
-    if (run.brew) rich(this, left, y + 72, tr('drunk', { list: brewAbout(run.brew) }), { oy: 0, wrap: w - 56, color: C.ok, gap: 1.05 });
-    const plan = chosen === null ? null : planOf(run, chosen, this.target, this.inside);
-    const top = y + (run.brew ? 172 : 84);
-    // 煮汁の行がある時は、小さくして欄に収める
-    const text = plan && rich(this, left, top, this.planText(plan.run), { oy: 0, wrap: w - 56, gap: 1.12, tips: false, size: run.brew ? 36 : 40 });
-    if (!text) label(this, left, top + 24, t('planEmpty'), { size: 44 });
+    const { plan } = this;
+    // 煮汁は、見込みを出している間は隠して、場所を空ける
+    const brew = plan ? null : run.brew;
+    if (brew) rich(this, left, y + 72, tr('drunk', { list: brewAbout(brew) }), { oy: 0, wrap: w - 56, color: C.ok, gap: 1.05 });
+    const top = y + (brew ? 172 : 84);
+    const text = plan && rich(this, left, top, this.planText(plan.run), { oy: 0, wrap: w - 56, gap: 1.12, tips: false });
+    if (!text) label(this, left, top + 24, t('planEmpty'), { size: SIZE.body });
     // 長い時は、注意書きを出さずに場所を空ける
     if (top + (text?.height ?? 0) < y + h - 215) label(this, x + w / 2, y + h - 190, t('actNote'), { ox: 0.5, color: C.mut });
-    button(this, { id: 'act', x: x + w / 2, y: y + h - 88, w: w - 40, h: 140, text: t('actButton'), primary: true, size: 56, onTap: plan ? () => void this.use() : null });
+    button(this, { id: 'act', x: x + w / 2, y: y + h - 88, w: w - 40, h: 140, text: t('actButton'), primary: true, size: SIZE.lead, onTap: plan ? () => void this.use() : null });
   }
 
   /** 使うとどうなるか。自分の番に起きることだけを書き、敵の次の行動は明かさない */
@@ -157,8 +166,8 @@ export class Battle extends BaseScene {
     const draw = () => {
       const w = 520;
       panel(this, 100, 180, W - 200, 720);
-      label(this, W / 2, 256, t(`gear.${jar.k}`), { display: true, size: 54, ox: 0.5 });
-      label(this, W / 2, 330, items.length ? t('jarPick', { k: picked.length, n }) : t('jarEmpty'), { ox: 0.5, size: 44, color: C.ok });
+      label(this, W / 2, 256, t(`gear.${jar.k}`), { display: true, size: SIZE.lead, ox: 0.5 });
+      label(this, W / 2, 330, items.length ? t('jarPick', { k: picked.length, n }) : t('jarEmpty'), { ox: 0.5, size: SIZE.body, color: C.ok });
       items.forEach((g, i) => {
         const at = picked.indexOf(g.id);
         const x = W / 2 + ((i % 3) - (Math.min(items.length, 3) - 1) / 2) * (w + 30);
@@ -168,18 +177,18 @@ export class Battle extends BaseScene {
           picked = at >= 0 ? picked.filter((id) => id !== g.id) : [...picked, g.id].slice(-n);
           this.redraw();
         };
-        const tile = new Tile(this, { id: `in${i}`, x, y, w, h: items.length > 3 ? 170 : 220, ring: at >= 0 ? C.hot : undefined, onTap: n ? tap : null });
+        const tile = new Tile(this, { id: `in${i}`, x, y, w, h: items.length > 3 ? 170 : 220, ring: at >= 0 ? C.ink : undefined, onTap: n ? tap : null });
         tile.add([
           art(this, -w / 2 + 75, 0, `gear_${g.k}`, 110),
-          label(this, -w / 2 + 145, -46, t(`gear.${g.k}`), { size: 44 }),
+          label(this, -w / 2 + 145, -46, t(`gear.${g.k}`), { size: SIZE.body }),
           rich(this, -w / 2 + 145, -14, gearAbout(statsOf(run.tune, run.style, run.stew, g), t('durabilityOf', { d: g.d, max: g.max })), { oy: 0, wrap: w - 160, color: C.mut, tips: false, gap: 1.05 }),
         ]);
-        if (at >= 0 && n > 1) tile.add(label(this, w / 2 - 20, -60, `${at + 1}`, { ox: 1, size: 50, color: C.hot }));
+        if (at >= 0 && n > 1) tile.add(label(this, w / 2 - 20, -60, `${at + 1}`, { ox: 1, size: SIZE.body, color: C.gold }));
       });
       const at = { y: 800, h: 140 };
       button(this, { ...at, id: 'jar_cancel', x: W / 2 - 280, w: 400, text: t('cancel'), onTap: () => this.closeOverlay() });
       button(this, {
-        ...at, id: 'jar_go', x: W / 2 + 200, w: 480, text: t('jarGo'), primary: true, size: 52,
+        ...at, id: 'jar_go', x: W / 2 + 200, w: 480, text: t('jarGo'), primary: true, size: SIZE.body,
         onTap: picked.length
           ? () => {
               this.chosen = jar.id;

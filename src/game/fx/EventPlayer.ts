@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { GameEvent } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
-import { C, H, W, css, label } from '../theme.ts';
+import { C, H, W, css, label, SIZE } from '../theme.ts';
 import type { EnemyView } from '../ui/EnemyView.ts';
 import type { Tile } from '../ui/Tile.ts';
 
@@ -57,7 +57,7 @@ export class EventPlayer {
     });
   }
 
-  private pop(x: number, y: number, text: string, color: number, size = 84): void {
+  private pop(x: number, y: number, text: string, color: number, size: number = SIZE.top): void {
     const o = label(this.scene, x, y, text, { display: true, size, color, ox: 0.5 }).setDepth(10).setStroke(css(C.deep), 14);
     this.scene.tweens.add({ targets: o, y: y - 90, alpha: { from: 1, to: 0 }, duration: 700, ease: 'Quad.easeIn', onComplete: () => o.destroy() });
   }
@@ -86,7 +86,7 @@ export class EventPlayer {
       }
       case 'block':
         stage.setBlock(e.block);
-        this.pop(stage.gain.x, stage.gain.y, t('blockN', { n: e.amount }), C.block, 60);
+        this.pop(stage.gain.x, stage.gain.y, t('blockN', { n: e.amount }), C.block, SIZE.lead);
         return this.wait(200);
       case 'heal':
         if (!e.amount) return;
@@ -96,7 +96,7 @@ export class EventPlayer {
       case 'gearBroke': {
         const card = stage.card(e.gearId);
         if (card) {
-          this.pop(card.x, card.y - 60, t('broken'), C.hot, 60);
+          this.pop(card.x, card.y - 60, t('broken'), C.hot, SIZE.lead);
           this.shake(card);
           scene.tweens.add({ targets: card, alpha: 0.45, duration: 200 });
         }
@@ -104,7 +104,7 @@ export class EventPlayer {
       }
       case 'usedUp': {
         const card = stage.card(e.jarId);
-        if (card) this.pop(card.x, card.y - 60, t('usedUp'), C.hot, 50);
+        if (card) this.pop(card.x, card.y - 60, t('usedUp'), C.hot, SIZE.body);
         return this.wait(300);
       }
       case 'enemyAttack': {
@@ -116,49 +116,49 @@ export class EventPlayer {
         if (e.dmg) {
           this.pop(stage.hero.x, stage.hero.y - 30, `-${e.dmg}`, C.hot);
           scene.cameras.main.shake(120, Math.min(0.012, 0.002 + e.dmg * 0.0007));
-        } else this.pop(stage.hero.x, stage.hero.y - 30, t('blocked'), C.block, 60);
+        } else this.pop(stage.hero.x, stage.hero.y - 30, t('blocked'), C.block, SIZE.lead);
         return this.wait(260);
       }
       case 'weaken': {
         const v = stage.enemy(e.enemyId);
         v.setWeak(e.amount);
-        this.pop(v.tile.x, v.tile.y - 40, t('weakened', { n: e.amount }), C.block, 60);
+        this.pop(v.tile.x, v.tile.y - 40, t('weakened', { n: e.amount }), C.block, SIZE.lead);
         return this.wait(300);
       }
       case 'enemyGuard': {
         const v = stage.enemy(e.enemyId);
         v.setGuard(e.amount);
         v.setWeak(0);
-        this.pop(v.tile.x, v.tile.y - 40, t('guard', { v: e.amount }), C.block, 60);
+        this.pop(v.tile.x, v.tile.y - 40, t('guard', { v: e.amount }), C.block, SIZE.lead);
         return this.wait(250);
       }
       case 'enemyCharge': {
         const v = stage.enemy(e.enemyId);
-        this.pop(v.tile.x, v.tile.y - 40, t('charge'), C.hot, 60);
+        this.pop(v.tile.x, v.tile.y - 40, t('charge'), C.hot, SIZE.lead);
         return this.wait(250);
       }
       case 'thornsUp':
         stage.setThorns(e.thorns);
-        this.pop(stage.gain.x, stage.gain.y, t('thornsUp', { n: e.amount }), C.ok, 60);
+        this.pop(stage.gain.x, stage.gain.y, t('thornsUp', { n: e.amount }), C.ok, SIZE.lead);
         return this.wait(200);
       case 'thorns': {
         const v = stage.enemy(e.enemyId);
         v.setHp(e.hp);
         this.shake(v.body);
-        this.pop(v.tile.x + 120, v.tile.y + 20, `${e.dmg}`, C.ok, 70);
+        this.pop(v.tile.x + 120, v.tile.y + 20, `${e.dmg}`, C.ok, SIZE.head);
         if (!e.hp) scene.tweens.add({ targets: v.tile, alpha: 0.3, duration: 200 });
         return this.wait(220);
       }
       case 'threaten': {
         const v = stage.enemy(e.enemyId);
         stage.setWeak(e.weak);
-        this.pop(v.tile.x, v.tile.y - 40, t('threatenOf', { v: e.amount }), C.hot, 60);
+        this.pop(v.tile.x, v.tile.y - 40, t('threatenOf', { v: e.amount }), C.hot, SIZE.lead);
         return this.wait(320);
       }
       case 'bite': {
         const card = stage.card(e.gearId);
         if (card) {
-          this.pop(card.x, card.y - 120, t('bitten'), C.hot, 60);
+          this.pop(card.x, card.y - 120, t('bitten'), C.hot, SIZE.lead);
           this.shake(card);
         }
         return this.wait(320);
@@ -166,19 +166,19 @@ export class EventPlayer {
       case 'enrage': {
         const v = stage.enemy(e.enemyId);
         this.shake(v.tile, 30);
-        this.pop(v.tile.x, v.tile.y - 100, t('enrage'), C.hot, 70);
+        this.pop(v.tile.x, v.tile.y - 100, t('enrage'), C.hot, SIZE.head);
         return this.wait(550);
       }
       case 'revive':
         stage.setHp(e.hp);
-        this.pop(stage.hero.x + 200, stage.hero.y - 40, t('revive'), C.ok, 60);
+        this.pop(stage.hero.x + 200, stage.hero.y - 40, t('revive'), C.ok, SIZE.lead);
         return this.wait(500);
       case 'win':
         stage.setHp(e.hp);
-        this.pop(W / 2, H / 2 - 120, t('won'), C.ok, 130);
+        this.pop(W / 2, H / 2 - 120, t('won'), C.ok, SIZE.logo);
         return this.wait(650);
       case 'lose':
-        this.pop(W / 2, H / 2 - 120, t('lost'), C.hot, 130);
+        this.pop(W / 2, H / 2 - 120, t('lost'), C.hot, SIZE.logo);
         return this.wait(900);
       case 'battleStart':
       case 'repaired':

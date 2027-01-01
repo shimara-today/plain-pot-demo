@@ -6,7 +6,7 @@ import { slotsOf, statsOf } from '../../core/style.ts';
 import { MAT_IDS, TRAIT_IDS, type Action, type Gear, type MatId, type Run, type TraitId } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
 import { session } from '../session.ts';
-import { C, PAD, W, label } from '../theme.ts';
+import { C, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
@@ -62,8 +62,8 @@ export class Camp extends BaseScene {
     const chosen = run.gear.find((g) => g.id === this.chosen);
 
     const hero = run.heroes[0]!;
-    label(this, PAD, 84, t('camp'), { display: true, size: 64 });
-    label(this, PAD + 210, 86, t('hpOf', { hp: hero.hp, max: hero.max }), { size: 46 });
+    label(this, PAD, 84, t('camp'), { display: true, size: SIZE.lead });
+    label(this, PAD + 210, 86, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });
     new HpBar(this, PAD + 520, 88, 100, hero.hp, hero.max, C.ok);
     styleBadge(this, PAD + 670, 84, run.style, run.tune);
     // 無限煮会は煮物が多いので、獲得した数は素材の札に出す
@@ -88,8 +88,8 @@ export class Camp extends BaseScene {
     else if (chosen) this.drawEditor(chosen);
     else if (picked.length) this.drawCan();
     else {
-      if (this.note) rich(this, X, 210, this.note, { size: 44, color: C.ok, oy: 0, wrap: WIDE });
-      label(this, X, 380, t('campEmpty'), { size: 44 });
+      if (this.note) rich(this, X, 210, this.note, { size: SIZE.body, color: C.ok, oy: 0, wrap: WIDE });
+      label(this, X, 380, t('campEmpty'), { size: SIZE.body });
       label(this, X, 450, t('campIdle'), { color: C.mut });
     }
     this.drawMats();
@@ -100,11 +100,11 @@ export class Camp extends BaseScene {
     for (let i = 0; i < slotsOf(run.tune, run.style); i++) {
       const g = run.gear[i] ?? null;
       const usable = !!g && (jar ? canStuff(run, jar, g) : true);
-      const ring = !g ? undefined : g === jar ? C.block : g === chosen ? C.hot : undefined;
+      const ring = !g ? undefined : g === jar ? C.change : g === chosen ? C.ink : undefined;
       gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${i}`, i, g, ring, tags: g && !jar ? this.tagsOf(g) : undefined, dim: !!g && !usable && g !== jar, onTap: usable ? () => this.choose(g.id) : null });
     }
     const leave = run.road.length ? t('toRoad') : t('leave');
-    button(this, { id: 'leave', x: W - 164, y: 1080 - 24 - 165, w: 248, h: 330, text: leave, primary: true, size: 48, onTap: () => this.leave() });
+    button(this, { id: 'leave', x: W - 164, y: 1080 - 24 - 165, w: 248, h: 330, text: leave, primary: true, size: SIZE.body, onTap: () => this.leave() });
   }
 
   /** 入れた素材が、鍛錬か合成に足りているか */
@@ -123,8 +123,8 @@ export class Camp extends BaseScene {
     const can = this.optionsFor(g);
     const out: [string, number][] = [];
     if (can.repair) out.push([t('tagRepair'), C.ok]);
-    if (can.reforge) out.push([t('tagReforge'), C.block]);
-    if (can.mix) out.push([t('tagMix'), C.fine]);
+    if (can.reforge) out.push([t('tagReforge'), C.change]);
+    if (can.mix) out.push([t('tagMix'), C.gold]);
     return out;
   }
 
@@ -156,10 +156,10 @@ export class Camp extends BaseScene {
       const on = left > 0 && picked.length < 2 && !spare;
       const tap = fine ? () => this.openMats(k) : () => this.pick({ mat: k });
       const tile = new Tile(this, { id: `mat_${k}`, x: PAD + 200 + i * 340, y: 606, w: 310, h: 150, onTap: on ? tap : null });
-      tile.add([matArt(this, -90, 0, k, 100), label(this, -20, 0, t('times', { n: left }), { size: 60 })]);
-      if (fine) tile.add(rich(this, 140, 46, `${t('fine')}${fine}`, { ox: 1, color: C.fine, tips: false, size: 32 }));
+      tile.add([matArt(this, -90, 0, k, 100), label(this, -20, fine ? -16 : 0, t('times', { n: left }), { size: SIZE.lead })]);
+      if (fine) tile.add(rich(this, 140, 48, `${t('fine')}${fine}`, { ox: 1, color: C.gold, tips: false }));
       const gained = isExtra(run.stew) ? run.loot.filter((m) => m === k).length + run.lootFine.filter((m) => m.mat === k).length : 0;
-      if (gained) tile.add(label(this, 140, -46, `+${gained}`, { ox: 1, color: C.ok }));
+      if (gained) tile.add(label(this, 140, -46, `+${gained}`, { ox: 1 }));
       tile.setAlpha(on ? 1 : 0.45);
     });
   }
@@ -173,7 +173,7 @@ export class Camp extends BaseScene {
       const rows = Math.ceil(list.length / 2);
       const top = 540 - (rows * 180 + 240) / 2;
       panel(this, 160, top, W - 320, rows * 180 + 240);
-      label(this, W / 2, top + 76, t('matPick', { mat: t(`mat.${k}`) }), { display: true, size: 52, ox: 0.5 });
+      label(this, W / 2, top + 76, t('matPick', { mat: t(`mat.${k}`) }), { display: true, size: SIZE.body, ox: 0.5 });
       list.forEach((trait, i) => {
         const tile = new Tile(this, {
           id: `pick_${trait ?? 'plain'}`, x: W / 2 + (i % 2 ? 395 : -395), y: top + 220 + Math.floor(i / 2) * 180, w: 760, h: 160,
@@ -184,8 +184,8 @@ export class Camp extends BaseScene {
         });
         tile.add([
           matArt(this, -300, 0, k, 110, trait),
-          label(this, -220, trait ? -32 : 0, matName(k, trait), { size: 48 }),
-          label(this, 350, 0, t('times', { n: left(trait) }), { ox: 1, size: 56 }),
+          label(this, -220, trait ? -32 : 0, matName(k, trait), { size: SIZE.body }),
+          label(this, 350, 0, t('times', { n: left(trait) }), { ox: 1, size: SIZE.lead }),
         ]);
         if (trait) {
           const [key, n] = traitPlus(run.tune, trait);
@@ -196,9 +196,10 @@ export class Camp extends BaseScene {
     }, true);
   }
 
+  /** 効果と耐久。補正の分も、数に入っている */
   private about(g: Gear, durability: string): string {
     const { run } = this;
-    return [gearAbout(statsOf(run.tune, run.style, run.stew, g), durability), plusLine(g.plus)].filter(Boolean).join('\n');
+    return gearAbout(statsOf(run.tune, run.style, run.stew, g), durability);
   }
 
   /** 装備を選ぶ前：この素材でできることの一覧と、装備がいらない作成と煮汁のボタン */
@@ -220,9 +221,6 @@ export class Camp extends BaseScene {
     if (!b) lines.push(...this.needMore());
     if (made && any((g) => this.optionsFor(g).mix)) lines.push(tr('canMix'));
     if (made && full) lines.push(tr('canSwap'));
-    label(this, X, 214, t('campCan'), { color: C.mut });
-    rich(this, X, 244, lines.join('\n'), { size: 42, oy: 0, wrap: WIDE, gap: 1.35 });
-
     const buttons: Choice[] = [];
     if (made && !full) {
       const g = crafted(run, made, [a.trait, b.trait]);
@@ -232,7 +230,11 @@ export class Camp extends BaseScene {
       const about = run.brew ? tr('drunk', { list: brewAbout(run.brew) }) : tr('drinkAbout', { list: brewAbout(brewPlus(run, a.mat, b.mat, [a.trait, b.trait])) });
       buttons.push({ id: 'drink', text: t('drinkButton'), about, action: canDrink(run) ? { type: 'drink', a: a.mat, b: b.mat, traitA: a.trait, traitB: b.trait } : undefined });
     }
-    this.drawRows(buttons, buttons.length > 1);
+    // ボタンが2段の時は、見出しを省いて場所を空ける
+    const two = buttons.length > 1;
+    if (!two) label(this, X, 214, t('campCan'), { color: C.mut });
+    rich(this, X, two ? 190 : 244, lines.join('\n'), { oy: 0, wrap: WIDE, gap: 1.35 });
+    this.drawRows(buttons);
   }
 
   private craftWith(replaceId?: number): Action {
@@ -241,12 +243,12 @@ export class Camp extends BaseScene {
   }
 
   /** ボタンと、その説明を、下から積んで並べる */
-  private drawRows(rows: Choice[], tight = false): void {
+  private drawRows(rows: Choice[]): void {
     rows.forEach((c, i) => {
-      const y = 452 - (rows.length - 1 - i) * (tight ? 116 : 140);
-      const wide = 280;
-      button(this, { id: c.id, x: X + wide / 2, y, w: wide, h: tight ? 108 : 130, text: c.text, primary: !!c.action, size: 36, onTap: c.action ? () => this.use(c.action!) : null });
-      rich(this, X + wide + 24, y, c.about, { size: 34, wrap: WIDE - wide - 30, gap: 1.1, color: c.action ? C.ink : C.mut });
+      const y = 456 - (rows.length - 1 - i) * 144;
+      const wide = 310;
+      button(this, { id: c.id, x: X + wide / 2, y, w: wide, h: 130, text: c.text, primary: !!c.action, size: SIZE.note, onTap: c.action ? () => this.use(c.action!) : null });
+      rich(this, X + wide + 24, y, c.about, { wrap: WIDE - wide - 30, gap: 1.1, color: c.action ? C.ink : C.mut });
     });
   }
 
@@ -286,10 +288,10 @@ export class Camp extends BaseScene {
       const about = [heal ? joinItems([first, tr('plus.heal', { n: heal })]) : first, this.about(next, t('durabilityMax', { max: next.max }))];
       rows.push({ id: 'swap', text: full ? t('swapButton') : t('craftButton'), about: about.join('\n'), action: this.craftWith(full ? gearId : undefined) });
     }
-    label(this, X, 218, gearTitle(g), { size: 50 });
+    label(this, X, 218, gearTitle(g), { size: SIZE.body });
     if (rows.length) this.drawRows(rows);
     else {
-      label(this, X, 360, t(b || ready ? 'rowNone' : 'campCan'), { size: 44, color: C.mut });
+      label(this, X, 360, t(b || ready ? 'rowNone' : 'campCan'), { color: C.mut });
       if (!b && !ready) rich(this, X, 400, this.needMore().join('\n'), { oy: 0, wrap: WIDE, gap: 1.35 });
     }
   }
@@ -312,13 +314,13 @@ export class Camp extends BaseScene {
   private drawEditor(g: Gear): void {
     const { run } = this;
     const i = run.gear.indexOf(g);
-    label(this, X, 218, gearTitle(g), { size: 50 });
+    label(this, X, 218, gearTitle(g), { size: SIZE.body });
     const heal = releaseHeal(run, g);
     const left = g.d <= 0 ? t('broken') : g.d === g.max ? t('durabilityMax', { max: g.max }) : t('durabilityOf', { d: g.d, max: g.max });
     if (g.inside) {
       const list = g.inside.map((x) => `${t(`gear.${x.k}`)} ${x.d}/${x.max}`);
       rich(this, X, 250, [left, g.inside.length ? joinItems(list) : t('jarEmpty'), t('stuffNote')].join('\n'), { color: C.mut, wrap: WIDE, oy: 0, gap: 1.05 });
-    } else rich(this, X, 252, this.about(g, left), { color: C.mut, wrap: WIDE, oy: 0 });
+    } else rich(this, X, 252, [this.about(g, left), plusLine(g.plus)].filter(Boolean).join('\n'), { color: C.mut, wrap: WIDE, oy: 0 });
     if (heal) rich(this, PAD + 1050, 218, tr('releaseHeal', { n: heal }), { ox: 1, color: C.ok });
     const move = (by: -1 | 1) => () => this.act({ type: 'moveGear', gearId: g.id, by });
     const b = { y: 452, w: 190, h: 130 };
@@ -341,7 +343,7 @@ export class Camp extends BaseScene {
 
   /** 壺に入れる装備を選ぶ */
   private drawStuffing(g?: Gear): void {
-    label(this, X, 218, g ? t(`gear.${g.k}`) : t('stuffPick'), { size: 50, color: g ? C.ink : C.ok });
+    label(this, X, 218, g ? t(`gear.${g.k}`) : t('stuffPick'), { size: SIZE.body, color: g ? C.ink : C.ok });
     label(this, X, 290, t('stuffNote'), { color: C.mut });
     const at = { y: 452, h: 130 };
     button(this, { ...at, id: 'stuff_go', x: X + 155, w: 310, text: t('stuffButton'), primary: true, onTap: g ? () => this.use({ type: 'stuff', jarId: this.stuffing, gearId: g.id }) : null });
@@ -351,7 +353,7 @@ export class Camp extends BaseScene {
   /** 枠がいっぱいの時に拾った、不思議な壺 */
   private drawFound(g?: Gear): void {
     art(this, X + 60, 250, 'gear_oddJar', 110);
-    label(this, X + 136, 224, t('foundJar'), { size: 44, color: C.ok });
+    label(this, X + 136, 224, t('foundJar'), { size: SIZE.body, color: C.ok });
     label(this, X + 136, 284, g ? t('takeRow', { name: t(`gear.${g.k}`) }) : t('foundPick'), { color: C.mut });
     const at = { y: 452, h: 130, w: 310 };
     button(this, { ...at, id: 'take', x: X + 155, text: t('takeJar'), primary: true, onTap: g ? () => this.use({ type: 'takeJar', replaceId: g.id }) : null });
@@ -363,7 +365,7 @@ export class Camp extends BaseScene {
     const { run, picked } = this;
     const rx = PAD + 1110;
     const rw = W - PAD - rx;
-    panel(this, rx, 170, rw, 330, C.deep);
+    panel(this, rx, 170, rw, 330);
     label(this, rx + 36, 216, t(picked.length ? 'forecastAfter' : 'forecast'), { color: C.mut });
     // 小釜に入れた分を引いた残りを、勝った時の大釜で数える
     const rest = structuredClone({ mats: run.mats, fine: run.fine });
@@ -371,10 +373,10 @@ export class Camp extends BaseScene {
     const f = relicOf(potMats({ ...run, ...rest, win: true }), run.tune);
     if (f) {
       art(this, rx + 90, 308, `relic_${f.id}`, 110);
-      relicKind(this, rx + 170, 276, f.series, f.rank, C.hot);
-      label(this, rx + 170, 334, t(`relic.${f.id}`), { size: 50 });
+      relicKind(this, rx + 170, 276, f.series, f.rank, C.gold);
+      label(this, rx + 170, 334, t(`relic.${f.id}`), { size: SIZE.body });
       rich(this, rx + 36, 432, relicAbout(f.id), { wrap: rw - 60, gap: 1.05 });
-    } else label(this, rx + rw / 2, 340, t('forecastNone'), { ox: 0.5, size: 46 });
+    } else label(this, rx + rw / 2, 340, t('forecastNone'), { ox: 0.5, size: SIZE.body });
 
     panel(this, rx, 520, rw, 180);
     label(this, rx + 36, 580, t(run.road.length ? 'nextRoad' : 'nextFoe'), { color: C.mut });

@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { Intent } from '../../core/battle.ts';
 import type { Enemy } from '../../core/types.ts';
 import { t } from '../../i18n/index.ts';
-import { C, box, label } from '../theme.ts';
+import { C, box, label, SIZE } from '../theme.ts';
 import { art } from './art.ts';
 import { Chip } from './Chip.ts';
 import { bindTip } from './tip.ts';
@@ -46,16 +46,16 @@ export class EnemyView {
       w: ENEMY_W,
       h: ENEMY_H,
       color: C.panel,
-      ring: targeted && live ? C.hot : undefined,
+      ring: targeted && live ? C.ink : undefined,
       onTap: live ? onTap : null,
     });
     this.body = art(scene, 0, -62, `enemy_${e.k}`, 160);
-    this.bar = new HpBar(scene, -190, 144, 380, e.hp, e.max, C.hot);
+    this.bar = new HpBar(scene, -190, 144, 380, e.hp, e.max, C.dim);
     this.hpText = label(scene, 0, 102, `${e.hp}/${e.max}`, { ox: 0.5 });
     this.guard = new Chip(scene, -100, 200, 'block');
     this.weak = new Chip(scene, 100, 200, 'weak');
     const name = t(`enemy.${e.k}`);
-    this.tile.add([this.body, label(scene, 0, 50, e.strong ? t('strongName', { name }) : name, { ox: 0.5, size: 44, color: e.strong ? C.hot : C.ink }), this.hpText, this.bar, this.guard, this.weak]);
+    this.tile.add([this.body, label(scene, 0, 50, e.strong ? t('strongName', { name }) : name, { ox: 0.5, size: SIZE.body, color: e.strong ? C.hot : C.ink }), this.hpText, this.bar, this.guard, this.weak]);
     this.setGuard(e.guard);
     this.setWeak(e.weak);
     if (!live) {
@@ -64,8 +64,8 @@ export class EnemyView {
     }
     const harm = (intent.t === 'attack' || intent.t === 'bite') && intent.v > 0;
     const next = scene.add.container(0, -190, [
-      box(scene, 0, 0, 320, 72, harm ? C.danger : C.deep, 20),
-      label(scene, 0, 0, intentText(intent), { ox: 0.5, size: 46 }),
+      box(scene, 0, 0, 320, 72, harm ? C.danger : C.deep),
+      label(scene, 0, 0, intentText(intent), { ox: 0.5, size: SIZE.body }),
     ]);
     this.tile.add(next);
     // 攻撃と守り以外は、何が起きるかを説明する

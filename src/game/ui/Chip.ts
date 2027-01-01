@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { t } from '../../i18n/index.ts';
-import { C, box, label } from '../theme.ts';
+import { C, box, label, SIZE } from '../theme.ts';
 import { bindTip } from './tip.ts';
 
 export type Keyword = 'block' | 'weak' | 'thorns';
@@ -21,8 +21,8 @@ export class Chip extends Phaser.GameObjects.Container {
     super(scene, x, y);
     this.kind = kind;
     const [points, color] = SHAPE[kind];
-    this.value = label(scene, -8, -2, '', { size: 46, color });
-    this.add([box(scene, 0, 0, 180, 68, C.deep, 20), scene.add.polygon(-46, 0, points, color), this.value]);
+    this.value = label(scene, -8, -2, '', { size: SIZE.body, color });
+    this.add([box(scene, 0, 0, 180, 68, C.deep), scene.add.polygon(-46, 0, points, color), this.value]);
     // 見た目より縦に大きくして、指でも押せるようにする
     this.setSize(190, 90).setInteractive();
     scene.add.existing(this);

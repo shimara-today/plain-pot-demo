@@ -2,7 +2,7 @@ import { STEWS } from '../../core/data/extra.ts';
 import { canExtend, courseDone } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
-import { C, W, label } from '../theme.ts';
+import { C, W, label, SIZE } from '../theme.ts';
 import { button, stewName } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
@@ -16,17 +16,17 @@ export class Title extends BaseScene {
 
   protected draw(): void {
     const { run, progress, course } = session;
-    label(this, W / 2, 200, t('title'), { display: true, size: 170, ox: 0.5 });
-    if (progress.plays) label(this, W / 2, 340, t('record', { plays: progress.plays, wins: progress.wins }), { ox: 0.5, color: C.mut });
-    if (progress.best > STEWS) label(this, W / 2, 394, t('bestRecord', { n: stewName(progress.best) }), { ox: 0.5, color: C.ok });
+    label(this, W / 2, 200, t('title'), { display: true, size: SIZE.logo, ox: 0.5 });
+    if (progress.plays) label(this, W / 2, 328, t('record', { plays: progress.plays, wins: progress.wins }), { ox: 0.5, color: C.mut });
+    if (progress.best > STEWS) label(this, W / 2, 380, t('bestRecord', { n: stewName(progress.best) }), { ox: 0.5, color: C.ok });
 
-    if (course.custom) label(this, W - 40, 60, t('custom'), { ox: 1, size: 46, color: C.hot });
+    if (course.custom) label(this, W - 40, 60, t('custom'), { ox: 1, size: SIZE.body, color: C.mut });
 
     const openStyle = () => {
       session.openCourse();
       this.scene.start('Style');
     };
-    const at = { y: 510, w: 540, h: 180, size: 52 };
+    const at = { y: 510, w: 540, h: 180, size: SIZE.body };
     const left = { ...at, id: 'resume', x: W / 2 - 290, primary: true };
     const right = { ...at, id: 'restart', x: W / 2 + 290 };
     const restart = () =>
@@ -51,7 +51,7 @@ export class Title extends BaseScene {
       button(this, { ...left, text: t('nextStew', { stew: stewName(session.stew) }), onTap: () => this.scene.start('Carry') });
       restart();
     } else {
-      button(this, { ...at, id: 'start', x: W / 2, w: 640, text: course.offer.length ? t('styleTitle') : t('start'), primary: true, size: 60, onTap: openStyle });
+      button(this, { ...at, id: 'start', x: W / 2, w: 640, text: course.offer.length ? t('styleTitle') : t('start'), primary: true, size: SIZE.lead, onTap: openStyle });
     }
 
     const y = 740;

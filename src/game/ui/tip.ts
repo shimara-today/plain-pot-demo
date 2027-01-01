@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { C, W, box, label } from '../theme.ts';
+import { C, W, box, label, SIZE } from '../theme.ts';
 import { rich } from './rich.ts';
 
 const E = Phaser.Input.Events;
@@ -23,8 +23,8 @@ function show(scene: Phaser.Scene, target: Phaser.GameObjects.Container, [name, 
   const up = ty > 420;
   const y = ty + (up ? -1 : 1) * (target.height / 2 + h / 2 + 24);
   const tip = scene.add.container(x, y, [
-    box(scene, 0, 0, w, h, C.deep).setStrokeStyle(5, C.block),
-    label(scene, -w / 2 + 32, -h / 2 + 46, name, { color: C.block, size: 44 }),
+    box(scene, 0, 0, w, h, C.deep).setStrokeStyle(5, C.info),
+    label(scene, -w / 2 + 32, -h / 2 + 46, name, { color: C.info, size: SIZE.body }),
     body,
   ]);
   shown.set(scene, tip.setDepth(40));

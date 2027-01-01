@@ -5,7 +5,7 @@ help.title2,タイトルの遊び方,素材は[camp]で使うか、残して[cau
 help.title3,タイトルの遊び方,{fights}[fight]で1つの[stew]、{stews}つの[stew]で1[course]。敵は[stew]ごとに強くなる。,,,
 help.title4,タイトルの遊び方,[course]が終わると[relic]はなくなり、[codex]にだけ残る。,,,
 help.battle1,戦闘の遊び方,敵と装備を選び、「行動する」を押す。敵の上に、次の行動が出ている。,,,
-help.battle2,戦闘の遊び方,演出の途中で押すと早送り。,,,
+help.battle2,戦闘の遊び方,体力の帯の赤い所は、次に減る分。演出の途中で押すと早送り。,,,
 pot.rest,煮込む画面,入れなかった素材は消える。,,,
 carry.note,引き継ぎの画面,最初の装備に加わる。[durability]はそのまま。,,,
 codex.about,図鑑の印の説明,"[codex]に記載されている、

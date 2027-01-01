@@ -5,7 +5,7 @@ import { slotsOf } from '../../core/style.ts';
 import type { Run } from '../../core/types.ts';
 import { t, tr } from '../../i18n/index.ts';
 import { session } from '../session.ts';
-import { C, PAD, W, label } from '../theme.ts';
+import { C, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
@@ -32,8 +32,8 @@ export class Road extends BaseScene {
   protected draw(): void {
     const { run } = this;
     const hero = run.heroes[0]!;
-    label(this, PAD, 84, t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.phase === 'event' ? run.fight : run.fight + 1, all: run.path.length }) }), { display: true, size: 46 });
-    label(this, PAD + 500, 86, t('hpOf', { hp: hero.hp, max: hero.max }), { size: 46 });
+    label(this, PAD, 84, t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.phase === 'event' ? run.fight : run.fight + 1, all: run.path.length }) }), { display: true, size: SIZE.body });
+    label(this, PAD + 500, 86, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });
     new HpBar(this, PAD + 780, 88, 90, hero.hp, hero.max, C.ok);
     styleBadge(this, PAD + 920, 84, run.style, run.tune);
     this.relicStrip(1000, 84, run.relics, true, run.phase === 'road' ? () => this.scene.start('Relics', { from: 'Road' }) : undefined);
@@ -47,12 +47,12 @@ export class Road extends BaseScene {
     for (let i = 0; i < slotsOf(run.tune, run.style); i++) {
       const g = run.gear[i] ?? null;
       const tap = forge && g && !g.inside ? () => this.choose(g.id) : null;
-      gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${i}`, i, g, ring: g && g.id === this.chosen ? C.hot : undefined, onTap: tap });
+      gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${i}`, i, g, ring: g && g.id === this.chosen ? C.ink : undefined, onTap: tap });
     }
   }
 
   private drawChoices(): void {
-    label(this, W / 2, 180, t('roadTitle'), { display: true, size: 56, ox: 0.5 });
+    label(this, W / 2, 180, t('roadTitle'), { display: true, size: SIZE.lead, ox: 0.5 });
     this.run.road.forEach((road, i) => {
       const x = W / 2 + (i ? 440 : -440);
       const tile = new Tile(this, { id: `road${i}`, x, y: 462, w: 840, h: 460, color: C.panel, onTap: () => this.go(i) });
@@ -64,13 +64,13 @@ export class Road extends BaseScene {
     if ('event' in road) {
       tile.add([
         art(this, 0, -100, `event_${road.event}`, 170),
-        label(this, 0, 36, t(`event.${road.event}`), { display: true, size: 56, ox: 0.5 }),
+        label(this, 0, 36, t(`event.${road.event}`), { display: true, size: SIZE.lead, ox: 0.5 }),
         rich(this, 0, 90, tr(`event.${road.event}.about`), { ox: 0.5, oy: 0, wrap: 780, color: C.mut, tips: false }),
       ]);
       return;
     }
     const strong = road.foes.some((f) => f.strong);
-    tile.add(label(this, 0, -184, t('roadFight'), { display: true, size: 46, ox: 0.5, color: strong ? C.hot : C.ink }));
+    tile.add(label(this, 0, -184, t('roadFight'), { display: true, size: SIZE.body, ox: 0.5, color: strong ? C.hot : C.ink }));
     road.foes.forEach((f, n) => {
       const x = (n - (road.foes.length - 1) / 2) * 270;
       const name = t(`enemy.${f.k}`);
@@ -93,16 +93,16 @@ export class Road extends BaseScene {
   private drawEvent(): void {
     const { run } = this;
     const event = run.event!;
-    label(this, W / 2, 180, t(`event.${event}`), { display: true, size: 64, ox: 0.5 });
+    label(this, W / 2, 180, t(`event.${event}`), { display: true, size: SIZE.lead, ox: 0.5 });
     art(this, W / 2, 290, `event_${event}`, 130);
-    rich(this, W / 2, 396, tr(`event.${event}.about`), { ox: 0.5, size: 44, wrap: 1500 });
+    rich(this, W / 2, 396, tr(`event.${event}.about`), { ox: 0.5, size: SIZE.body, wrap: 1760 });
     if (event === 'forge') label(this, W / 2, 466, t('hammerPick'), { ox: 0.5, color: C.mut });
     const list = EVENTS[event];
     const w = list.length > 2 ? 340 : 640;
     list.forEach((option, i) => {
       const ok = canChoose(run, option) && (option !== 'hammer' || !!this.chosen);
       const x = W / 2 + (i - (list.length - 1) / 2) * (w + 24);
-      button(this, { id: `option_${option}`, x, y: 600, w, h: 150, text: this.optionText(option), size: list.length > 2 ? 40 : 44, primary: option !== 'pass', onTap: ok ? () => this.pickOption(option) : null });
+      button(this, { id: `option_${option}`, x, y: 600, w, h: 150, text: this.optionText(option), size: list.length > 2 ? SIZE.note : SIZE.body, primary: option !== 'pass', onTap: ok ? () => this.pickOption(option) : null });
     });
   }
 

@@ -228,7 +228,7 @@ flat storybook illustration with thick dark outlines, empty space in the upper t
 
 ## 差し替え方
 
-1. 背景の色を抜いて、PNG（透過）にする。縁に色が残らないか、暗い緑の上で確かめる
+1. 背景の色を抜いて、PNG（透過）にする。縁に色が残らないか、画面の板の色（`#2b2f45`）の上で確かめる
 2. 正方形にして、表の寸法へ縮める。余白は少なめ
 3. [ASSETS.md](ASSETS.md) の「登録の手順」で、置いて登録する
 
