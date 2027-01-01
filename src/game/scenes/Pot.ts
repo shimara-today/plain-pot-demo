@@ -88,7 +88,7 @@ export class Pot extends BaseScene {
   private async showBrew(fx: Fx, mats: Mats, { relic, firstSeen }: StewResult): Promise<void> {
     const [x, y] = [W / 2, 700];
     this.add.rectangle(W / 2, H / 2, W, H, C.bg);
-    const pot = art(this, x, y, 'icon_pot', 420);
+    const pot = art(this, x, y, 'icon_pot', 432);
     fx.sound('sfx_brew');
     if (relic) fx.sound('sfx_relic');
     // 多い時は、種類ごとに6つまで見せる
@@ -97,12 +97,12 @@ export class Pot extends BaseScene {
       const delay = (i / all.length) * 220;
       const o = art(this, m.x, 300 + (i % 2) * 50, `mat_${m.k}`, 110);
       fx.move(o, { x, delay }, 260, 'Linear');
-      fx.move(o, { y: y - 60, scale: o.scale * 0.4, angle: 200, delay, onComplete: () => o.destroy() }, 260, 'Back.easeIn');
+      fx.move(o, { y: y - 150, scale: o.scale * 0.3, angle: 200, delay, onComplete: () => o.destroy() }, 260, 'Back.easeIn');
     });
     await fx.wait(all.length ? 320 : 60);
     fx.move(pot, { angle: { from: -3, to: 3 }, yoyo: true, repeat: -1 }, 60, 'Sine.easeInOut');
     fx.move(pot, { scale: pot.scale * 1.12 }, 480, 'Quad.easeIn');
-    fx.steam(x, y - 170, 300, 12);
+    fx.steam(x, y - 170, 220, 12, 27);
     await fx.wait(all.length ? 530 : 400);
     if (!relic) return;
     // ★が多いほど、初めての煮物ならさらに、派手にする

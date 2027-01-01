@@ -134,7 +134,7 @@ export function styleAbout(style: StyleId, { style: s }: Tune): string {
 /** 煮汁を飲んでいる印。乗せるかタッチすると効果が出る */
 export function brewBadge(scene: Phaser.Scene, x: number, y: number, brew: Plus | null): void {
   if (!brew) return;
-  const badge = scene.add.container(x, y, [art(scene, 0, 0, 'icon_brew', 68)]);
+  const badge = scene.add.container(x, y, [art(scene, 0, 0, 'icon_brew', 66)]);
   badge.setSize(72, 90).setInteractive();
   bindTip(scene, badge, [t('brew'), tr('drinkAbout', { list: brewAbout(brew) })], true);
 }

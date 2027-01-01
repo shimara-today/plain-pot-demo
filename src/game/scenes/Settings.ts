@@ -79,7 +79,7 @@ export class Settings extends BaseScene {
     button(this, { ...at, id: 'log', x: right, y: 780, text: t('log.last'), onTap: session.log.length ? () => this.openLog() : null });
     if (this.from !== 'Title') button(this, { ...at, id: 'title', x: left, y: 940, text: t('toTitle'), onTap: () => this.scene.start('Title') });
     const gear = new Tile(this, { id: 'custom', x: W - 90, y: H - 90, w: 130, h: 130, onTap: () => this.tapGear() });
-    gear.add(art(this, 0, 0, 'icon_gear', 64));
+    gear.add(art(this, 0, 0, 'icon_gear', 66));
     if (this.taps > 2) label(this, W - 180, H - 90, t('custom.left', { n: CUSTOM_TAPS - this.taps }), { color: C.mut, ox: 1 });
   }
 

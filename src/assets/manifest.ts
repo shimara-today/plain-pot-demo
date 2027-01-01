@@ -39,11 +39,15 @@ export interface Asset<K extends string = ArtKey> {
   url: string;
 }
 
-/** 絵が決まったら、ここに1件ずつ足す。ない間は PLACEHOLDER で描く */
-export const ASSETS: readonly Asset[] = [];
+/** コードで作った、仮の絵と音 */
+const made = <K extends ArtKey | SfxKey | BgmKey>(key: K, path: string): Asset<K> => ({ key, path, origin: 'ai', author: 'Claude', license: '自作の仮素材', url: '' });
 
-/** コードで作った、仮の音 */
-const made = <K extends SfxKey | BgmKey>(key: K, path: string): Asset<K> => ({ key, path, origin: 'ai', author: 'Claude', license: '自作の仮素材', url: '' });
+/** 絵が決まったら、ここに1件ずつ足す。ない間は PLACEHOLDER で描く */
+export const ASSETS: readonly Asset[] = [
+  made('icon_pot', 'icons/pot.png'),
+  made('icon_gear', 'icons/gear.png'),
+  made('icon_brew', 'icons/brew.png'),
+];
 
 /** 使う音。SFX_KEYS の音は、すべてここに登録する */
 export const SOUNDS: readonly Asset<SfxKey | BgmKey>[] = [

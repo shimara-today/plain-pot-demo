@@ -88,11 +88,11 @@ export class Fx {
     }
   }
 
-  /** 湯気が上がって消える */
-  steam(x: number, y: number, w: number, n: number, color: number = C.mut): void {
+  /** 湯気が上がって消える。bit は粒の大きさで、釜の絵の1ドットに合わせる */
+  steam(x: number, y: number, w: number, n: number, bit = 18, color: number = C.mut): void {
     for (let i = 0; i < n; i++) {
-      const o = this.scene.add.circle(x + ((i + 0.5) / n - 0.5) * w, y, 12 + (i % 3) * 7, color, 0.8).setDepth(8);
-      this.move(o, { y: y - 130 - (i % 4) * 35, scale: { from: 0.4, to: 1.3 }, alpha: 0, delay: (i % 5) * 50, onComplete: () => o.destroy() }, 480);
+      const o = this.scene.add.rectangle(x + ((i + 0.5) / n - 0.5) * w, y, bit, bit, color, 0.8).setDepth(8);
+      this.move(o, { y: y - 130 - (i % 4) * 35, scale: { from: 0.6, to: 1.4 }, alpha: 0, delay: (i % 5) * 50, onComplete: () => o.destroy() }, 480);
     }
   }
 }

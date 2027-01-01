@@ -20,6 +20,8 @@ export function startGame(parent: string): Phaser.Game {
     type: Phaser.AUTO,
     backgroundColor: C.deep,
     banner: false,
+    // 16×16の絵を半端な倍率で出しても、粒の形を残す（WebGLだけ）
+    render: { smoothPixelArt: true },
     scale: { parent, mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: W, height: H },
     scene: [Boot, Title, Style, Battle, Camp, Pot, Result, Carry, Final, Relics, Road, Settings, Titles, Records],
   });

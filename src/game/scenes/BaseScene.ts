@@ -243,7 +243,7 @@ export abstract class BaseScene extends Phaser.Scene {
     if (log) button(this, { id: 'log', x: W - PAD - 365, y: 84, w: 130, h: 130, text: t('log'), onTap: () => this.openLog() });
     button(this, { id: 'help', x: W - PAD - 215, y: 84, w: 130, h: 130, text: t('help'), size: SIZE.lead, onTap: help });
     const gear = new Tile(this, { id: 'settings', x: W - PAD - 65, y: 84, w: 130, h: 130, onTap: () => this.openSettings() });
-    gear.add(art(this, 0, 0, 'icon_gear', 76));
+    gear.add(art(this, 0, 0, 'icon_gear', 82));
   }
 
   protected openHowto(): void {

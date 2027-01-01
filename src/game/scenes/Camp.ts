@@ -430,7 +430,7 @@ export class Camp extends BaseScene {
     const { x, w } = SIDE;
     const cx = x + w / 2;
     const pot = new Tile(this, { id: 'forecast', x: cx, y: 245, w, h: 150, color: C.panel, onTap: f ? () => this.openForecast(f) : null });
-    pot.add([art(this, -84, 0, 'icon_pot', 100).setAlpha(f ? 1 : 0.4), arrow(this, 0, 0)]);
+    pot.add([art(this, -84, 0, 'icon_pot', 96).setAlpha(f ? 1 : 0.4), arrow(this, 0, 0)]);
     if (f) pot.add(art(this, 84, 0, `relic_${f.id}`, 110));
     else pot.add(label(this, 84, 0, t('minus'), { ox: 0.5, size: SIZE.lead, color: C.dim }));
 
@@ -545,16 +545,16 @@ export class Camp extends BaseScene {
   private async showCook(fx: Fx, mats: readonly Picked[], k: GearId, slot: number): Promise<void> {
     const [x, y] = [PAD + POT_W / 2, 520];
     panel(this, x - POT_W / 2, 170, POT_W, 530);
-    const pot = art(this, x, y, 'icon_pot', 260);
+    const pot = art(this, x, y, 'icon_pot', 256);
     mats.forEach((p, i) => {
       const o = matArt(this, PAD + 105, 262 + i * 164, p.mat, 112, p.trait);
       const delay = i * 60;
       fx.move(o, { x, delay }, 220, 'Linear');
-      fx.move(o, { y: y - 60, scale: 0.4, angle: 200, delay, onComplete: () => o.destroy() }, 220, 'Back.easeIn');
+      fx.move(o, { y: y - 88, scale: 0.3, angle: 200, delay, onComplete: () => o.destroy() }, 220, 'Back.easeIn');
     });
     await fx.wait(260);
     fx.move(pot, { angle: { from: -4, to: 4 }, yoyo: true, repeat: 2 }, 40, 'Sine.easeInOut');
-    fx.steam(x, y - 90, 180, 7);
+    fx.steam(x, y - 100, 130, 7, 16);
     await fx.wait(220);
     const o = art(this, x, y - 100, `gear_${k}`, 210).setDepth(20);
     const scale = o.scale;
@@ -578,7 +578,7 @@ export class Camp extends BaseScene {
         const up = this.run.gear.find((g) => g.id === e.gearId)!.d - (was.find((g) => g.id === e.gearId)?.d ?? 0);
         if (up > 0) fx.pop(x, CARD_Y + 60, `+${up}`, C.gold, SIZE.head);
       } else if (e.type === 'reforged' || e.type === 'crafted') fx.flash(at(e.gearId), CARD_Y, CARD_W, CARD_H, C.ink, 260);
-      else if (e.type === 'drunk') fx.steam(1160, 84, 90, 7, C.change);
+      else if (e.type === 'drunk') fx.steam(1160, 84, 90, 7, 10, C.change);
       else if (e.type === 'stuffed') {
         const from = was.findIndex((g) => this.run.gear.every((x) => x.id !== g.id));
         const o = art(this, cardX(Math.max(0, from)), CARD_Y - 96, `gear_${e.k}`, 104).setDepth(20);
