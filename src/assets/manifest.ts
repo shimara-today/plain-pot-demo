@@ -16,6 +16,7 @@ export type ArtKey =
   | 'hero'
   | 'icon_gear'
   | 'icon_brew'
+  | 'icon_pot'
   | 'bg_forest'
   | 'bg_camp'
   | 'bg_cauldron';
@@ -39,6 +40,7 @@ export const PLACEHOLDER: Record<Exclude<ArtKey, `bg_${string}`>, [glyph: string
   hero: ['狩', 0xc9d0c4],
   icon_gear: ['歯', 0xc9d0c4],
   icon_brew: ['汁', 0xa88ae0],
+  icon_pot: ['釜', 0xc9d0c4],
   enemy_slime: ['粘', 0x55b59a],
   enemy_wolf: ['狼', 0xc9d0c4],
   enemy_boar: ['猪', 0xdba062],

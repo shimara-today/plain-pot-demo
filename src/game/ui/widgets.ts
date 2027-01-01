@@ -99,9 +99,6 @@ export const insideText = (g: Gear | null): string => joinItems((g?.inside ?? []
 /** 煮汁の効果 */
 export const brewAbout = (plus: Plus): string => joinItems(PLUS_KEYS.filter((k) => plus[k]).map((k) => tr(`brew.${k}`, { n: plus[k]! })));
 
-/** 補正を短い言葉で並べる */
-export const plusWords = (plus: Plus): string => joinItems(PLUS_KEYS.filter((k) => plus[k]).map((k) => tr(`plus.${k}`, { n: plus[k]! })));
-
 /** 付けている煮物の数 */
 export const relicsText = (n: number, stew: number): string => t('relicsButton', { n, all: relicSlots(stew) });
 

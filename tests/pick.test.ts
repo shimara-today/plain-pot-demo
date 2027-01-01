@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { haveMat, makeGear } from '../src/core/camp.ts';
 import type { RelicId } from '../src/core/data/relics.ts';
-import { canAdd, choicesOf, leftAll, leftOf, type Picked } from '../src/core/pick.ts';
+import { canAdd, choicesOf, leftAll, leftOf, plansFor, type Picked } from '../src/core/pick.ts';
 import { act } from '../src/core/run.ts';
 import { MAT_IDS, TRAIT_IDS, type Action, type FineMats, type Mats, type Run, type TraitId } from '../src/core/types.ts';
 import { PLAIN, camp } from './helpers.ts';
@@ -117,6 +117,58 @@ describe.each(states)('小釜：%s', (_, make) => {
         }
     expect([...offered].sort()).toEqual([...legal(r)].sort());
   });
+});
+
+/** 変わり種を区別しない、行動の名前 */
+const rough = (a: Action): string | null =>
+  a.type === 'repair' || a.type === 'reforge' ? `${a.type} ${a.gearId} ${a.mat}` : a.type === 'mix' ? `mix ${a.gearId} ${[a.a, a.b].sort().join()}` : null;
+
+describe.each(states)('装備から引く：%s', (_, make) => {
+  test('素材が足りている札は、ルールでできることとちょうど同じ。見本も素材の数も合う', () => {
+    const r = make();
+    const before = structuredClone(r);
+    const all: Action[] = [];
+    for (const { id: gearId } of r.gear) {
+      for (const mat of MAT_IDS) {
+        // 変わり種しかない時は、性質を付けないと実行できない
+        const own = Object.entries(r.fine[mat]).flatMap(([x, n]) => Array<TraitId>(n).fill(x as TraitId));
+        for (const traits of [[], own.slice(0, 1), own.slice(0, 2)]) all.push({ type: 'repair', mat, gearId, traits }, { type: 'reforge', mat, gearId, traits });
+      }
+      for (const a of kinds(r)) for (const b of kinds(r)) all.push({ type: 'mix', a: a.mat, b: b.mat, traitA: a.trait, traitB: b.trait, gearId });
+    }
+    const can = new Set(all.filter((a) => act(structuredClone(r), a)).map(rough));
+    const offered = new Set<string | null>();
+    for (const g of r.gear)
+      for (const p of plansFor(r, g)) {
+        const choice = choicesOf(r, p.picked, g).find((c) => c.id === p.id);
+        if (p.short.length) {
+          expect(p.short.every((x) => x.have < x.need)).toBe(true);
+          continue;
+        }
+        for (const x of p.picked) expect(leftOf(r, p.picked, x.mat, x.trait)).toBeGreaterThanOrEqual(0);
+        expect(choice?.next).toEqual(p.next);
+        const key = rough(choice!.action);
+        expect(offered.has(key)).toBe(false);
+        offered.add(key);
+        expect(act(structuredClone(r), choice!.action), key!).not.toBeNull();
+      }
+    expect([...offered].sort()).toEqual([...can].sort());
+    expect(r).toEqual(before);
+  });
+});
+
+test('装備から引く：普通の素材から使い、足りない素材は数を返す', () => {
+  const r = camp({ fang: 1, hide: 1 }, [], PLAIN, 4);
+  r.fine.fang = { sharp: 2 };
+  const g = r.gear[0]!;
+  g.d = 1;
+  const plans = plansFor(r, g);
+  expect(plans.map((p) => `${p.id} ${p.mats.join('+')}`)).toEqual(['repair fang', 'reforge hide', 'reforge core', ...['fang+hide', 'fang+core', 'hide+core'].map((x) => `mix ${x}`)]);
+  expect(plans[0]!.picked).toEqual([{ mat: 'fang' }, { mat: 'fang', trait: 'sharp' }]);
+  expect(plans[1]!.short).toEqual([{ mat: 'hide', have: 1, need: 2 }]);
+  expect(plans[3]!.short).toEqual([]);
+  g.d = g.max;
+  expect(plansFor(r, g).map((p) => p.id)).toEqual(['reforge', 'reforge']);
 });
 
 describe('心臓の丸煮と、同じ系統の2つ目', () => {

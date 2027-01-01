@@ -107,6 +107,7 @@ text, letters, watermark, signature, frame, border, background scenery, floor sh
 
 | ファイル | キー | 被写体 |
 |---|---|---|
+| `icons/pot.png` | `icon_pot` | `One large round iron cauldron seen from the front, pale grey green, flat and very simple shape.` |
 | `icons/brew.png` | `icon_brew` | `One small round wooden cup filled with glowing violet broth, one steam curl, very simple bold shape.` |
 | `icons/gear.png` | `icon_gear` | `One single bold cogwheel, pale grey green, flat and very simple shape.` |
 

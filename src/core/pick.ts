@@ -1,7 +1,7 @@
 /** 小釜に入れた素材と、選んだ装備から、できることを決める。画面は、ここが返した物に文章と位置を付けるだけ */
 import { afterMix, afterReforge, afterRepair, canDrink, canMix, canRepair, crafted, gearFull, haveMat, PICK_MAX, reforgeHeal, reforgeOf, releaseHeal, repairCost, repairHeal } from './camp.ts';
 import { isJar, recipeOf, type GearId } from './data/gear.ts';
-import type { Action, FineMat, Gear, MatId, Run, TraitId } from './types.ts';
+import { MAT_IDS, MAT_PAIRS, TRAIT_IDS, type Action, type FineMat, type Gear, type MatId, type Run, type TraitId } from './types.ts';
 
 /** 小釜に入れた素材1つ。まだ使っていない */
 export type Picked = Pick<FineMat, 'mat'> & Partial<FineMat>;
@@ -73,4 +73,38 @@ export function choicesOf(run: Run, picked: readonly Picked[], gear?: Gear): Cho
   if (made && (gear || !full)) out.push({ id: 'craft', used: picked, heal: full && gear ? releaseHeal(run, gear) : 0, next: crafted(run, made, traits), action: { type: 'craft', ...pair, replaceId: full ? gear?.id : undefined } });
   if (!gear && canDrink(run)) out.push({ id: 'drink', used: picked, action: { type: 'drink', ...pair } });
   return out;
+}
+
+/** 装備から逆に引いた、できること1つ */
+export interface Plan {
+  id: 'repair' | 'reforge' | 'mix';
+  /** 使う素材の系統 */
+  mats: readonly MatId[];
+  /** 釜に入れる素材。足りない物は普通の素材で埋めてある */
+  picked: Picked[];
+  /** 足りない素材。なければ、釜に入れて実行できる */
+  short: { mat: MatId; have: number; need: number }[];
+  /** 使った後の装備の見本。上出来は含まない */
+  next: Gear;
+}
+
+/** 系統の素材を need 個選ぶ。普通の物から使い、足りない分だけ変わり種を足す */
+function gather(run: Run, mat: MatId, need: number): Picked[] {
+  const own = [undefined, ...TRAIT_IDS].flatMap((trait) => Array<Picked>(leftOf(run, [], mat, trait)).fill(trait ? { mat, trait } : { mat }));
+  return Array.from({ length: need }, (_, i) => own[i] ?? { mat });
+}
+
+/** 装備にできることの全部。素材が足りない物も含む。捨てて作成するのは、作る物から考えるので含まない */
+export function plansFor(run: Run, gear: Gear): Plan[] {
+  const cost = repairCost(run);
+  const sets: [mats: MatId[], need: number][] = [...MAT_IDS.map((m): [MatId[], number] => [[m], cost]), ...MAT_PAIRS.map(([a, b]): [MatId[], number] => [[a, b], 1])];
+  return sets.flatMap(([mats, need]): Plan[] => {
+    const picked = mats.flatMap((m) => gather(run, m, need));
+    // 足りない素材があると仮定して、できることと見本を、素材から選ぶ時と同じ関数で決める
+    const ample: Run = { ...run, mats: { fang: run.mats.fang + need, hide: run.mats.hide + need, core: run.mats.core + need } };
+    const c = choicesOf(ample, picked, gear).find((x) => x.id === 'repair' || x.id === 'reforge' || x.id === 'mix');
+    if (!c?.next) return [];
+    const short = mats.map((mat) => ({ mat, have: haveMat(run, mat), need })).filter((x) => x.have < need);
+    return [{ id: c.id as Plan['id'], mats, picked, short, next: c.next }];
+  });
 }

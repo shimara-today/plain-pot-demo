@@ -476,6 +476,8 @@ async function furnace(name: string, options: BrowserContextOptions): Promise<st
 
   await g.press('gear1');
   await g.until('Camp:1-2-0-@1/6', true);
+  await g.shot('plans');
+  await g.press('tidy');
   await g.shot('edit');
   await g.press('right');
   await g.until('Camp:1-2-0-@2/6', true);
@@ -725,6 +727,24 @@ async function extraCamp(name: string, options: BrowserContextOptions): Promise<
   r = (await g.run())!;
   check(r.gear[4]!.plus?.heal === 2 && r.gear[4]!.plus.block === 3, '変わり種2つの補正が両方付く');
 
+  // 装備から引く：札で素材が入り、消費せずに戻れる。素材を替えても、装備は選んだまま
+  await g.press('gear2');
+  await g.until('Camp:1-3-1-@2/6', true);
+  await g.shot('plans');
+  await g.press('plan_hide');
+  await g.until('Camp:1-3-1-hide@2/6', true);
+  await g.press('slot0');
+  await g.until('Camp:1-3-1-@2/6', true);
+  await g.press('plan_fang');
+  await g.until('Camp:1-3-1-fang@2/6', true);
+  await g.shot('follow');
+  await g.press('gear2');
+  await g.until('Camp:1-3-1-@2/6', true);
+  check((await g.run())!.mats.fang === r.mats.fang, '札を押しただけでは消費しない');
+  await g.press('plan_fang', 'reforge');
+  await g.until('Camp:1-4-1-', true);
+  check((await g.run())!.gear[2]!.k === 'bone', '装備から引いて合成する');
+
   // 行き先へ進み、敵3体と強敵の戦い
   await g.press('leave');
   await g.until('Road:road-1');
@@ -734,6 +754,9 @@ async function extraCamp(name: string, options: BrowserContextOptions): Promise<
   await g.until('Camp:1-', false);
   await g.press('forecast');
   await g.shot('forecast');
+  await g.tap(960, 1060);
+  await g.press('next');
+  await g.shot('next');
   await g.tap(960, 1060);
   await g.press('leave');
   await g.until('Road:road-1');
@@ -814,16 +837,16 @@ async function jars(name: string, options: BrowserContextOptions): Promise<strin
   await g.shot('make');
   await g.press('reforge');
   await g.until('Camp:1-1-0-', true);
-  await g.press('gear0');
+  await g.press('gear0', 'tidy');
   await g.shot('empty');
   for (const k of ['sword', 'wand']) {
-    await g.press(...(k === 'sword' ? [] : ['gear0']), 'stuff');
+    await g.press(...(k === 'sword' ? [] : ['gear0', 'tidy']), 'stuff');
     if (k === 'sword') await g.shot('stuff');
     await g.press('gear1', 'stuff_go');
   }
   let r = (await g.run())!;
   check(r.gear.length === 2 && r.gear[0]!.inside!.map((x) => x.k).join() === 'sword,wand', '壺に2つ入れる');
-  await g.press('gear0');
+  await g.press('gear0', 'tidy');
   await g.shot('inside');
   await g.press('inside');
   await g.shot('inside_list');
