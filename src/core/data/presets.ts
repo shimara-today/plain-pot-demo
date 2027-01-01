@@ -24,7 +24,7 @@ const gear = (id: number, k: GearId, lv: number, max: number, extra: { plus?: Pl
 /** 煮会3に勝ったコース。煮物は、重ねた数だけ同じ物を並べて付ける */
 const record = (style: StyleId, relics: readonly [RelicId, number][], chest: Gear[]): CourseRecord => ({
   // 煮会は3つ。煮物が3種に足りなければ、くり返す
-  stews: Array.from({ length: STEWS }, (_, i) => ({ win: true, fight: 7, turns: 22 + i * 4, relic: relics[i % relics.length]![0] })),
+  stews: Array.from({ length: STEWS }, (_, i) => ({ win: true, fight: 7, turns: 0, relic: relics[i % relics.length]![0] })),
   owned: relics.map(([id]) => id),
   equipped: relics.flatMap(([id, n]) => Array<RelicId>(n).fill(id)),
   counts: Object.fromEntries(relics),

@@ -8,7 +8,7 @@ import type { EnemyView } from '../ui/EnemyView.ts';
 import type { Tile } from '../ui/Tile.ts';
 import { CARD_H, CARD_W } from '../ui/widgets.ts';
 import { Fx } from './Fx.ts';
-import { soundOf } from './sounds.ts';
+import { isEcho, soundOf } from './sounds.ts';
 
 /** これ以上のダメージは、数字を大きく出す */
 const BIG = 15;
@@ -31,7 +31,7 @@ export class EventPlayer extends Fx {
   private readonly stage: Stage;
   /** 直前に使った装備。攻撃の音は、最初に当たった時だけ鳴らす */
   private used: GearId = 'fist';
-  private struck = false;
+  private hits: GameEvent[] = [];
 
   constructor(scene: Phaser.Scene, stage: Stage) {
     super(scene);
@@ -52,21 +52,21 @@ export class EventPlayer extends Fx {
 
   private async one(e: GameEvent): Promise<void> {
     const { stage } = this;
-    const again = e.type === 'hit' && this.struck;
+    const again = e.type === 'hit' && this.hits.length > 0;
     // 動きの後に鳴らす物は、それぞれの所で鳴らす
-    if (e.type !== 'enemyAttack' && e.type !== 'gearBroke' && !again) this.sound(soundOf(e, this.used));
+    if (e.type !== 'enemyAttack' && e.type !== 'gearBroke' && !isEcho(e, this.hits)) this.sound(soundOf(e, this.used));
     switch (e.type) {
       case 'useGear': {
         const card = stage.card(e.gearId);
         this.used = e.k;
-        this.struck = false;
+        this.hits = [];
         if (card) this.move(card.setDepth(5), { y: '-=90', yoyo: true, hold: 60 }, 120, 'Quad.easeIn');
         if (e.weak) stage.setWeak(0);
         return this.wait(120);
       }
       case 'hit': {
         const v = stage.enemy(e.enemyId);
-        this.struck = true;
+        this.hits.push(e);
         // 当たった瞬間に、少しだけ止める
         if (e.dmg) this.shine(v.body, v.tile.x, v.tile.y - 62, 170);
         await this.wait(again ? 20 : 60);

@@ -52,10 +52,10 @@ export const springAmount = (run: Run): number => {
   return Math.min(Math.round((h.max * run.tune.extra.springHeal) / 100), h.max - h.hp);
 };
 
-/** 今、選べるか。体力を払うものは、力尽きない時だけ */
 /** 選べるけれど、何も増えない。今は、体力が満タンの時の湧き水だけ */
 export const isIdle = (run: Run, option: EventOption): boolean => option === 'drink' && springAmount(run) === 0;
 
+/** 今、選べるか。体力を払うものは、力尽きない時だけ */
 export function canChoose(run: Run, option: EventOption): boolean {
   if (run.phase !== 'event' || !run.event || !EVENTS[run.event].includes(option)) return false;
   const { hp } = run.heroes[0]!;

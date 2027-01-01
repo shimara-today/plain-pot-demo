@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { GEAR_IDS, GEAR_MATS, REFORGE } from '../src/core/data/gear.ts';
 import { STYLE_GEAR, STYLE_IDS, type StyleId } from '../src/core/data/styles.ts';
 import { DEFAULT_TUNE } from '../src/core/data/tune.ts';
+import { spentTraits } from '../src/core/camp.ts';
 import { act, newRun } from '../src/core/run.ts';
 import { gearNumbers, slotsOf } from '../src/core/style.ts';
 import type { MatId } from '../src/core/types.ts';
@@ -157,4 +158,12 @@ test('ごった煮で増えた耐久は、合成しても残る', () => {
   const r = camp({ core: 2 }, ['mix1']);
   act(r, { type: 'reforge', mat: 'core', gearId: r.gear[0]!.id });
   expect(r.gear[0]).toMatchObject({ k: 'flint', d: 4, max: 4 });
+});
+
+test('鍛え直しの演出には、減った素材を全部出す。変わり種と素材が1つずつでも2つ', () => {
+  const r = camp({ core: 1 });
+  r.fine.core = { sharp: 1 };
+  const before = structuredClone({ mats: r.mats, fine: r.fine });
+  act(r, { type: 'reforge', mat: 'core', gearId: r.gear[0]!.id, traits: ['sharp'] });
+  expect(spentTraits(before, r, 'core', ['sharp'])).toEqual(['sharp', undefined]);
 });

@@ -75,6 +75,12 @@ export function pay(run: Pick<Run, 'mats' | 'fine'>, mat: MatId, n: number, trai
   run.mats[mat] -= n;
 }
 
+/** 払う前と後を比べて、減った素材の性質を、減った数だけ返す。ふつうの素材は undefined */
+export function spentTraits(before: Pick<Run, 'mats' | 'fine'>, after: Pick<Run, 'mats' | 'fine'>, mat: MatId, traits: Traits): Traits {
+  const left = (r: Pick<Run, 'mats' | 'fine'>) => r.mats[mat] + fineCount(r.fine, mat);
+  return Array.from({ length: left(before) - left(after) }, (_, i) => traits[i]);
+}
+
 /** 2つの素材を1つずつ。同じ素材なら合わせて2つ払う */
 const canPayPair = (run: Run, a: MatId, b: MatId, ta?: TraitId, tb?: TraitId): boolean =>
   a === b ? canPay(run, a, 2, [ta, tb]) : canPay(run, a, 1, [ta]) && canPay(run, b, 1, [tb]);

@@ -58,3 +58,7 @@ describe('デフォルト記録', () => {
     expect([p.plays, p.wins, p.best, p.records]).toEqual([1, 1, NEXT, []]);
   });
 });
+
+test('遊んでいない煮会のターン数は、持たせない', () => {
+  for (const id of PRESET_IDS) expect(PRESETS[id].stews.map((s) => s.turns)).toEqual([0, 0, 0]);
+});

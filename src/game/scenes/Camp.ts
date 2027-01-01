@@ -1,4 +1,4 @@
-import { brewPlus, canStuff, gearFull, mixPlus, pay, releaseHeal, repairBonus, repairCost, traitPlus } from '../../core/camp.ts';
+import { brewPlus, canStuff, gearFull, mixPlus, pay, releaseHeal, repairBonus, repairCost, traitPlus, spentTraits } from '../../core/camp.ts';
 import { potMats, relicOf, type RelicResult } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import type { EnemyId } from '../../core/data/enemies.ts';
@@ -37,6 +37,8 @@ const WIDE = 1240;
 const POT_W = 1490;
 const SIDE = { x: PAD + POT_W + 20, w: W - 2 * PAD - POT_W - 20 };
 
+/** 上の帯の煮汁の印。飲んだ時は、ここから湯気を出す */
+const BREW = { x: 1340, y: 84 };
 /** できることの色 */
 const TONE: Record<Choice['id'], number> = { repair: C.ok, reforge: C.change, mix: C.gold, craft: C.ink, drink: C.ink };
 
@@ -92,7 +94,7 @@ export class Camp extends BaseScene {
 
     // 素材は下の札に出すので、上の帯には置かない
     this.topBar(run, { place: t('camp'), hp: true, mats: false, onRelics: extra ? () => this.scene.start('Relics', { from: 'Camp' }) : undefined });
-    if (extra) brewBadge(this, 1340, 84, run.brew);
+    if (extra) brewBadge(this, BREW.x, BREW.y, run.brew);
     this.corner(() => this.openHelp(this.helpLines(), false, { tune: run.tune, style: run.style }), true);
 
     // 小釜
@@ -573,7 +575,7 @@ export class Camp extends BaseScene {
         const up = this.run.gear.find((g) => g.id === e.gearId)!.d - (was.find((g) => g.id === e.gearId)?.d ?? 0);
         if (up > 0) fx.pop(x, CARD_Y + 60, `+${up}`, C.gold, SIZE.head);
       } else if (e.type === 'reforged' || e.type === 'crafted') fx.flash(at(e.gearId), CARD_Y, CARD_W, CARD_H, C.ink, 260);
-      else if (e.type === 'drunk') fx.steam(1160, 84, 90, 7, 10, C.change);
+      else if (e.type === 'drunk') fx.steam(BREW.x, BREW.y, 90, 7, 10, C.change);
       else if (e.type === 'stuffed') {
         const from = was.findIndex((g) => this.run.gear.every((x) => x.id !== g.id));
         const o = art(this, cardX(Math.max(0, from)), CARD_Y - 96, `gear_${e.k}`, 104).setDepth(20);
@@ -584,6 +586,7 @@ export class Camp extends BaseScene {
 
   private act(a: Action): void {
     const was = structuredClone(this.run.gear);
+    const held = structuredClone({ mats: this.run.mats, fine: this.run.fine });
     const events = session.act(a) ?? [];
     const gearName = (id: number) => t(`gear.${this.run.gear.find((g) => g.id === id)!.k}`);
     this.note = '';
@@ -605,7 +608,8 @@ export class Camp extends BaseScene {
     for (const e of events) fx.sound(soundOf(e));
     const made = events.find((e) => e.type === 'reforged' || e.type === 'crafted');
     if (!made) return finish();
-    const mats: Picked[] = a.type === 'craft' ? [{ mat: a.a, trait: a.traitA }, { mat: a.b, trait: a.traitB }] : a.type === 'reforge' ? [{ mat: a.mat, trait: a.traits?.[0] }] : [];
+    // 鍛え直しは、入れた数より多く減ることがあるので、減った分を数える
+    const mats: Picked[] = a.type === 'craft' ? [{ mat: a.a, trait: a.traitA }, { mat: a.b, trait: a.traitB }] : a.type === 'reforge' ? spentTraits(held, this.run, a.mat, a.traits ?? []).map((trait) => ({ mat: a.mat, trait })) : [];
     void this.animate((f) => this.showCook(f, mats, made.k, this.run.gear.findIndex((g) => g.id === made.gearId))).then(finish);
   }
 

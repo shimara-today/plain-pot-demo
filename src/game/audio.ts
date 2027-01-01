@@ -44,7 +44,9 @@ class GameAudio {
     if (now - (this.last.get(key) ?? -Infinity) < SAME) return;
     this.last.set(key, now);
     this.played.push(key);
-    game.canvas.dataset.sfx = this.played.slice(-30).join(' ');
+    // 自動の確認で読むのは、直近の30件だけ
+    if (this.played.length > 30) this.played.shift();
+    game.canvas.dataset.sfx = this.played.join(' ');
     const v = gain(session.settings.sfx) * volume;
     if (!v) return;
     this.rest = Math.max(this.rest, JINGLE[key] ?? 0);

@@ -47,7 +47,8 @@ export class Final extends BaseScene {
       if (seen) label(this, W - 150, y, t('log'), { ox: 1, color: C.mut });
       label(this, x + 50, y, stewName(stew), { size: SIZE.body });
       label(this, x + 380, y, h.win ? t('finalWin') : t('finalLose', { fight: h.fight }), { size: SIZE.body, color: h.win ? C.ok : C.hot });
-      label(this, x + 770, y, t('finalTurns', { n: h.turns }), { color: C.mut });
+      // デフォルト記録の煮会は、遊んでいないので数えない
+      if (h.turns) label(this, x + 770, y, t('finalTurns', { n: h.turns }), { color: C.mut });
       if (h.relic) {
         art(this, x + 1000, y, `relic_${h.relic}`, 100);
         label(this, x + 1076, y, t(`relic.${h.relic}`), { size: SIZE.body });

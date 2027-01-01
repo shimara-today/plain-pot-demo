@@ -21,6 +21,9 @@ const OPTION: Record<EventOption, SfxKey | null> = {
   taste: 'sfx_drink',
 };
 
+/** 全体への攻撃は、当たるたびには鳴らさない。傷を与えた音が鳴った後の当たりは黙る */
+export const isEcho = (e: GameEvent, before: readonly GameEvent[]): boolean => e.type === 'hit' && before.some((x) => x.type === 'hit' && x.dmg > 0);
+
 /** 起きたことで鳴らす音。used は、直前に使った装備 */
 export function soundOf(e: GameEvent, used: GearId = 'fist'): SfxKey | null {
   switch (e.type) {

@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { SFX_KEYS, SOUNDS } from '../src/assets/manifest.ts';
 import type { MatId } from '../src/core/types.ts';
-import { soundOf } from '../src/game/fx/sounds.ts';
+import { isEcho, soundOf } from '../src/game/fx/sounds.ts';
 import { createStore, readSettings } from '../src/platform/save.ts';
 
 const have = new Set<string>(SOUNDS.map((s) => s.key));
@@ -28,6 +28,13 @@ test('当たった時と防がれた時、煮会に勝った時と途中の戦�
   expect(soundOf({ ...win, boss: true })).toBe('sfx_win');
   expect(soundOf({ ...win, boss: false })).toBe('sfx_clear');
   expect(soundOf({ type: 'heal', amount: 0, hp: 10 })).toBeNull();
+});
+
+test('全体への攻撃で、1体目が防いでも、傷を与えた当たりは鳴らす', () => {
+  const hit = (dmg: number) => ({ type: 'hit' as const, enemyId: 1, dmg, guarded: 0, hp: 5, guard: 0 });
+  expect(isEcho(hit(4), [hit(0)])).toBe(false);
+  expect(isEcho(hit(4), [hit(0), hit(3)])).toBe(true);
+  expect(isEcho(hit(0), [])).toBe(false);
 });
 
 test('設定は保存でき、読めない値は初期値に戻る', () => {
