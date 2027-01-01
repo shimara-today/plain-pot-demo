@@ -16,8 +16,9 @@ export const PLAIN: Tune = {
   // ルールのテストが、調整のたびに壊れないように決めておく
   extra: {
     fights: 5, hpGrow: 100, atkGrow: 100, lvRate: 20, great: 0, shieldGreat: 0, strongHp: 150, strongAtk: 120,
-    fineDrop: 0, fineAtk: 3, fineBlock: 3, fineHeal: 2, mixThorns: 1, mixAll: 2, mixHeal: 2,
+    fineDrop: 0, fineAtk: 3, fineBlock: 3, fineHeal: 2, fineThorns: 1, fineAll: 2, mixThorns: 1, mixAll: 2, mixHeal: 2,
     eventChance: 0, springHeal: 30, forgeHp: 8, oddPotHp: 25,
+    brewAtk: 2, brewBlock: 2, brewHeal: 2, brewGrow: 50, jarSize: 3, jarPick: 2, jarDrop: 0, relicDrop: 0,
   },
   style: { guardBlock: 2, guardThorns: 2, bloodHeal: 2, bloodHpDown: 10, staffAll: 2, smithBonus: 1, fistAtk: 4, fistSlots: 5, lastMult: 2 },
 };

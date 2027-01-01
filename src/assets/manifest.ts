@@ -3,17 +3,18 @@ import type { GearId } from '../core/data/gear.ts';
 import type { RelicId } from '../core/data/relics.ts';
 import type { EventId } from '../core/data/road.ts';
 import type { StyleId } from '../core/data/styles.ts';
-import type { MatId } from '../core/types.ts';
+import type { MatId, TraitId } from '../core/types.ts';
 
 export type ArtKey =
   | `enemy_${EnemyId}`
   | `gear_${GearId}`
   | `style_${StyleId}`
   | `mat_${MatId}`
-  | `fine_${MatId}`
+  | `trait_${TraitId}`
   | `event_${EventId}`
   | `relic_${RelicId}`
   | 'hero'
+  | 'icon_gear'
   | 'bg_forest'
   | 'bg_camp'
   | 'bg_cauldron';
@@ -35,6 +36,7 @@ export const ASSETS: readonly Asset[] = [];
 /** 仮素材：色付きの丸と1文字 */
 export const PLACEHOLDER: Record<Exclude<ArtKey, `bg_${string}`>, [glyph: string, color: number]> = {
   hero: ['狩', 0xa8e6a1],
+  icon_gear: ['歯', 0xb3cbc4],
   enemy_slime: ['粘', 0x7fc8a9],
   enemy_wolf: ['狼', 0xb9c4cf],
   enemy_boar: ['猪', 0xc98f5f],
@@ -66,9 +68,13 @@ export const PLACEHOLDER: Record<Exclude<ArtKey, `bg_${string}`>, [glyph: string
   mat_fang: ['牙', 0xf0e6cd],
   mat_hide: ['皮', 0xdba062],
   mat_core: ['核', 0xff6d57],
-  fine_fang: ['牙', 0xffd75e],
-  fine_hide: ['皮', 0xffd75e],
-  fine_core: ['核', 0xffd75e],
+  trait_sharp: ['鋭', 0xff9a8a],
+  trait_hard: ['硬', 0x9ad0ff],
+  trait_heal: ['癒', 0xa8e6a1],
+  trait_thorn: ['棘', 0x7fd1c7],
+  trait_burst: ['弾', 0xffd75e],
+  gear_keepJar: ['保', 0xe8c48a],
+  gear_oddJar: ['奇', 0xb9a6e0],
   event_peddler: ['商', 0xf0cfa0],
   event_spring: ['泉', 0x9ad0ff],
   event_forge: ['鎚', 0xc0c8d0],

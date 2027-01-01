@@ -13,9 +13,9 @@ export interface GearNumbers {
   d: number;
 }
 
-/** 煮ごとに持つ、変えられる数値。デバッグ画面で差し替える */
+/** 煮会ごとに持つ、変えられる数値。デバッグ画面で差し替える */
 export interface Tune {
-  /** 1煮の戦の数（最後は必ずドラゴン） */
+  /** 1煮会の戦の数（最後は必ずドラゴン） */
   fights: number;
   heroHp: number;
   /** 勝つたびに回復する体力 */
@@ -33,9 +33,9 @@ export interface Tune {
   rank3: number;
   /** 1なら、装備を捨てた時と入れ替えた時に「残りの耐久+1」だけ回復する */
   discardHeal: number;
-  /** 次の煮の前に戻る体力（減った分の％） */
+  /** 次の煮会の前に戻る体力（減った分の％） */
   stewHeal: number;
-  /** 1煮目、2煮目の後に引き継ぐ装備の数 */
+  /** 煮会1、煮会2の後に引き継ぐ装備の数 */
   carry: number[];
   /** 流儀の数値 */
   style: {
@@ -50,10 +50,10 @@ export interface Tune {
     /** 壊れる一振りの倍率 */
     lastMult: number;
   };
-  /** 追い煮（4煮目から）の数値。％は百分率 */
+  /** 無限煮会（無限煮会4から）の数値。％は百分率 */
   extra: {
     fights: number;
-    /** 1煮ごとに、敵の体力と攻撃が何％になるか */
+    /** 1煮会ごとに、敵の体力と攻撃が何％になるか */
     hpGrow: number;
     atkGrow: number;
     /** 段が1上がるごとに増える効果（％） */
@@ -63,11 +63,13 @@ export interface Tune {
     shieldGreat: number;
     strongHp: number;
     strongAtk: number;
-    /** 普通の敵が上質な素材を落とす確率（％） */
+    /** 普通の敵が変わり種を落とす確率（％） */
     fineDrop: number;
     fineAtk: number;
     fineBlock: number;
     fineHeal: number;
+    fineThorns: number;
+    fineAll: number;
     mixThorns: number;
     mixAll: number;
     mixHeal: number;
@@ -76,6 +78,17 @@ export interface Tune {
     springHeal: number;
     forgeHp: number;
     oddPotHp: number;
+    /** 煮汁：素材1つごとの効果と、1煮会ごとに増える割合（％） */
+    brewAtk: number;
+    brewBlock: number;
+    brewHeal: number;
+    brewGrow: number;
+    /** 壺に入る数と、保存の壺から1ターンに使える数 */
+    jarSize: number;
+    jarPick: number;
+    /** 強敵が不思議な壺と煮物を落とす確率（％） */
+    jarDrop: number;
+    relicDrop: number;
   };
   gear: Record<GearId, GearNumbers>;
 }
@@ -123,6 +136,8 @@ export const DEFAULT_TUNE: Tune = {
     fineAtk: 3,
     fineBlock: 3,
     fineHeal: 2,
+    fineThorns: 1,
+    fineAll: 2,
     mixThorns: 1,
     mixAll: 2,
     mixHeal: 2,
@@ -130,6 +145,14 @@ export const DEFAULT_TUNE: Tune = {
     springHeal: 30,
     forgeHp: 8,
     oddPotHp: 25,
+    brewAtk: 2,
+    brewBlock: 2,
+    brewHeal: 2,
+    brewGrow: 50,
+    jarSize: 3,
+    jarPick: 2,
+    jarDrop: 15,
+    relicDrop: 50,
   },
   gear: {
     sword: gear({ atk: 6 }),
@@ -147,6 +170,9 @@ export const DEFAULT_TUNE: Tune = {
     needle: gear({ block: 10, thorns: 3 }),
     blaze: gear({ atk: 18 }),
     blood: gear({ atk: 8, heal: 6 }),
+    /** 壺。効果は中の装備で決まる */
+    keepJar: gear({ d: 4 }),
+    oddJar: gear({ d: 3 }),
     /** 素手。壊れない */
     fist: gear({ atk: 3, d: 0 }),
   },
@@ -166,10 +192,12 @@ const LIMITS: Record<string, [min: number, max: number]> = {
   d: [1, 20],
   hpGrow: [100, 300],
   atkGrow: [100, 300],
+  jarSize: [1, 6],
+  jarPick: [1, 6],
 };
 
 /**
- * 以前は全部の項目を保存していて、煮ごとの倍率を laps と呼んでいた。
+ * 以前は全部の項目を保存していて、煮会ごとの倍率を laps と呼んでいた。
  * その頃の初期値のままの項目は、今の初期値に合わせる。
  */
 function upgrade(v: unknown): unknown {

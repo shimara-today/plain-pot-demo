@@ -1,13 +1,14 @@
-import { potMats, relicOf } from '../../core/cauldron.ts';
+import { fineCount, potMats, relicOf } from '../../core/cauldron.ts';
 import { MAT_IDS, type MatId, type Mats, type Run } from '../../core/types.ts';
-import { t } from '../../i18n/index.ts';
+import { t, tr } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
-import { button, panel, relicAbout, relicKind } from '../ui/widgets.ts';
+import { rich } from '../ui/rich.ts';
+import { button, panel, relicAbout, relicKind, stewName } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
-/** 煮の終わりに、大釜へ入れる素材を選ぶ */
+/** 煮会の終わりに、大釜へ入れる素材を選ぶ */
 export class Pot extends BaseScene {
   private run!: Run;
   private chosen!: Mats;
@@ -25,12 +26,12 @@ export class Pot extends BaseScene {
   protected draw(): void {
     const { run, chosen } = this;
     const have = potMats(run);
-    label(this, 60, 84, t('stewOf', { n: run.stew }), { display: true, size: 52, color: C.mut });
+    label(this, 60, 84, stewName(run.stew), { display: true, size: 52, color: C.mut });
     this.backButton(t('toTitle'));
     label(this, W / 2, 84, t(run.win ? 'potWin' : 'potLose'), { display: true, size: 76, ox: 0.5, color: run.win ? C.ok : C.hot });
     label(this, W / 2, 176, t(run.win ? 'potWinNote' : 'potLoseNote'), { ox: 0.5, size: 44 });
     label(this, W / 2, 232, t('join.items', { a: t('potTitle'), b: t('pot.rest') }), { ox: 0.5, color: C.mut });
-    if (MAT_IDS.some((k) => run.fine[k])) label(this, W / 2, 520, t('potFine'), { ox: 0.5, color: C.fine });
+    if (MAT_IDS.some((k) => fineCount(run.fine, k))) rich(this, W / 2, 520, tr('potFine'), { ox: 0.5, color: C.fine });
 
     MAT_IDS.forEach((k, i) => {
       const x = W / 2 + (i - 1) * 520;
@@ -51,7 +52,7 @@ export class Pot extends BaseScene {
       const stacked = owned.includes(r.id) ? t('relicOwned', { n: (session.course.counts[r.id] ?? 1) + 1 }) : t('relicNew');
       label(this, W / 2 + 580, 610, codex.includes(r.id) ? stacked : t('relicFirst'), { ox: 1, color: C.mut });
       label(this, W / 2 - 300, 694, t(`relic.${r.id}`), { display: true, size: 60 });
-      label(this, W / 2 - 300, 780, relicAbout(r.id), { size: 44 });
+      rich(this, W / 2 - 300, 780, relicAbout(r.id), { size: 44 });
     } else label(this, W / 2, 694, t('forecastNone'), { ox: 0.5, size: 46 });
 
     button(this, { id: 'brew', x: W / 2, y: 952, w: 700, h: 160, text: t('potConfirm'), primary: true, size: 64, onTap: () => this.brew() });

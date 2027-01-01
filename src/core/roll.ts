@@ -1,4 +1,4 @@
-/** 追い煮の行き先を決める */
+/** 無限煮会の行き先を決める */
 import { isExtra } from './data/extra.ts';
 import { EVENT_IDS, GROUPS, MID_FOES, WEAK_FOES, type Foe, type Road } from './data/road.ts';
 import { pick, rnd } from './rng.ts';
@@ -12,7 +12,7 @@ function group(run: Run, fight: number): Foe[] {
   );
 }
 
-/** 次の戦の行き先を2つ。ボス戦の前と、基本の3煮では空 */
+/** 次の戦の行き先を2つ。ボス戦の前と、基本の3つの煮会では空 */
 export function rollRoads(run: Run): void {
   const fight = run.fight + 1;
   if (!isExtra(run.stew) || fight >= run.path.length) {

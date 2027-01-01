@@ -1,19 +1,20 @@
 import { ENEMIES, type EnemyId, type EnemyMove } from './data/enemies.ts';
 import { isExtra, STEWS } from './data/extra.ts';
-import type { GearId } from './data/gear.ts';
-import { countOf, relicValue } from './data/relics.ts';
+import { gainFine, gainJar } from './camp.ts';
+import { isJar } from './data/gear.ts';
+import { countOf, DROP_RANKS, relicValue, SERIES, type RelicId } from './data/relics.ts';
 import type { Foe } from './data/road.ts';
 import type { Tune } from './data/tune.ts';
 import { pick, rnd } from './rng.ts';
 import { rollRoads } from './roll.ts';
 import { startThorns, statsOf } from './style.ts';
-import { MAT_IDS, type Battle, type Enemy, type Gear, type GameEvent, type Run } from './types.ts';
+import { MAT_IDS, TRAIT_IDS, type Battle, type Enemy, type Gear, type GameEvent, type Run } from './types.ts';
 
 export type Intent = EnemyMove;
 
 export const alive = (b: Battle): Enemy[] => b.enemies.filter((e) => e.hp > 0);
 
-/** その煮の、敵の強さの倍率。追い煮は、3煮目の倍率から伸び続ける */
+/** その煮会の、敵の強さの倍率。無限煮会は、煮会3の倍率から伸び続ける */
 export function scaleOf(tune: Tune, stew: number): { hp: number; atk: number } {
   const base = tune.stews[Math.min(stew, tune.stews.length) - 1]!;
   if (!isExtra(stew)) return base;
@@ -36,9 +37,9 @@ export function startBattle(run: Run, group: readonly (EnemyId | Foe)[]): GameEv
   run.phase = 'battle';
   run.fight++;
   for (const h of run.heroes) {
-    h.block = 0;
+    h.block = run.brew?.block ?? 0;
     h.weak = 0;
-    h.thorns = startThorns(run.tune, run.style);
+    h.thorns = startThorns(run.tune, run.style) + (run.brew?.thorns ?? 0);
   }
   return [{ type: 'battleStart', fight: run.fight }];
 }
@@ -62,7 +63,7 @@ export function intent(run: Run, e: Enemy): Intent {
 
 /** boost は、竜牙酒で最初の攻撃が何倍か */
 function hit(run: Run, e: Enemy, base: number, boost: number, weak: number, out: GameEvent[]): void {
-  const dmg = Math.max(0, base + countOf(run.relics, 'fang1') - weak) * boost;
+  const dmg = Math.max(0, base + countOf(run.relics, 'fang1') + (run.brew?.atk ?? 0) - weak) * boost;
   const guarded = Math.min(e.guard, dmg);
   e.guard -= guarded;
   const dealt = dmg - guarded;
@@ -86,21 +87,68 @@ function heal(run: Run, amount: number, out: GameEvent[]): void {
   out.push({ type: 'heal', amount: v, hp: h.hp });
 }
 
-/** 装備を1つ使い、続けて敵が行動する。使えないなら null */
-export function useGear(run: Run, gearId: number, targetId: number): GameEvent[] | null {
+/** 壺から1ターンに使える装備の数。壺の耐久は、中身を1つ使うたびに1減る */
+export const jarPicks = (run: Run, jar: Gear): number => Math.min(jar.d, jar.inside?.length ?? 0, jar.k === 'keepJar' ? run.tune.extra.jarPick : 1);
+
+/** 装備を1つ（壺なら中の装備を選んだ順に）使い、続けて敵が行動する。使えないなら null */
+export function useGear(run: Run, gearId: number, targetId: number, inside: readonly number[] = []): GameEvent[] | null {
+  const out = heroPart(run, gearId, targetId, inside);
+  if (!out) return null;
+  const b = run.battle!;
+  run.stats.turns++;
+  if (alive(b).length) enemyPhase(run, b, run.gear.find((g) => g.id === gearId) ?? null, out);
+  else win(run, b, out);
+  return out;
+}
+
+/** 使った時に、自分の番に起きること。元の run は変えない。画面の見込みに使う */
+export function planOf(run: Run, gearId: number, targetId: number, inside: readonly number[] = []): { run: Run; events: GameEvent[] } | null {
+  const copy = structuredClone(run);
+  const events = heroPart(copy, gearId, targetId, inside);
+  return events && { run: copy, events };
+}
+
+/** 自分の番。敵が動くところまでは進めない */
+function heroPart(run: Run, gearId: number, targetId: number, inside: readonly number[]): GameEvent[] | null {
   const b = run.battle;
   if (run.phase !== 'battle' || !b) return null;
   const gear = gearId ? (run.gear.find((g) => g.id === gearId) ?? null) : null;
   if (gearId && (!gear || gear.d <= 0)) return null;
+  const out: GameEvent[] = [];
+  if (!gear || !isJar(gear.k)) {
+    swing(run, b, gear, gearId, targetId, out);
+    if (gear?.d === 0) {
+      run.stats.broke++;
+      out.push({ type: 'gearBroke', gearId });
+    }
+    return out;
+  }
+  const items = inside.map((id) => gear.inside?.find((g) => g.id === id));
+  if (!items.length || items.length > jarPicks(run, gear) || new Set(items).size < items.length || items.includes(undefined)) return null;
+  for (const item of items as Gear[]) {
+    // 1つ目で全員倒したら、2つ目は使わずに残る
+    if (!alive(b).length) break;
+    gear.d--;
+    swing(run, b, item, gearId, targetId, out);
+    if (item.d > 0) continue;
+    gear.inside = gear.inside!.filter((g) => g !== item);
+    out.push({ type: 'usedUp', jarId: gearId, k: item.k });
+  }
+  if (gear.d === 0) {
+    run.stats.broke++;
+    out.push({ type: 'gearBroke', gearId });
+  }
+  return out;
+}
 
-  const k: GearId = gear ? gear.k : 'fist';
+/** 装備か素手の一振り。cardId は、画面で動かす札（壺の中の装備なら壺） */
+function swing(run: Run, b: Battle, gear: Gear | null, cardId: number, targetId: number, out: GameEvent[]): void {
   const def = statsOf(run.tune, run.style, run.stew, gear);
   const hero = run.heroes[0]!;
-  const out: GameEvent[] = [];
   if (gear) gear.d--;
   const { weak } = hero;
   hero.weak = 0;
-  out.push({ type: 'useGear', gearId, k, d: gear ? gear.d : 0, ...(weak ? { weak } : {}) });
+  out.push({ type: 'useGear', gearId: cardId, k: gear ? gear.k : 'fist', d: gear ? gear.d : 0, ...(weak ? { weak } : {}) });
 
   // 散り際の流儀：壊れる一振りは、効果がすべて大きくなる
   const mult = gear && gear.d === 0 && run.style === 'last' ? run.tune.style.lastMult : 1;
@@ -111,7 +159,7 @@ export function useGear(run: Run, gearId: number, targetId: number): GameEvent[]
     const target = alive(b).find((e) => e.id === targetId) ?? alive(b)[0]!;
     hit(run, target, def.atk * mult, boost, weak, out);
   }
-  if (def.all) for (const e of alive(b)) hit(run, e, def.all * mult, boost, weak, out);
+  if (def.all) for (const e of alive(b)) hit(run, e, (def.all + (run.brew?.all ?? 0)) * mult, boost, weak, out);
   if (def.block) {
     hero.block += def.block * mult;
     out.push({ type: 'block', amount: def.block * mult, block: hero.block });
@@ -122,17 +170,7 @@ export function useGear(run: Run, gearId: number, targetId: number): GameEvent[]
     out.push({ type: 'thornsUp', amount: def.thorns * mult, thorns: hero.thorns });
   }
   if (gear && attacks && run.style === 'blood') heal(run, run.tune.style.bloodHeal, out);
-
   run.stats.uses++;
-  if (gear && gear.d === 0) {
-    run.stats.broke++;
-    out.push({ type: 'gearBroke', gearId: gear.id });
-  }
-
-  run.stats.turns++;
-  if (alive(b).length) enemyPhase(run, b, gear, out);
-  else win(run, b, out);
-  return out;
 }
 
 /** used は、このターンに使った装備。素手なら null */
@@ -177,7 +215,7 @@ function enemyPhase(run: Run, b: Battle, used: Gear | null, out: GameEvent[]): v
       out.push({ type: 'enemyCharge', enemyId: e.id });
     }
     const extra = isExtra(run.stew);
-    // 追い煮の敵は、次の行動を乱数で選ぶ。ためた後だけは、続きの大技になる
+    // 無限煮会の敵は、次の行動を乱数で選ぶ。ためた後だけは、続きの大技になる
     const charged = a.t === 'charge';
     e.step = extra && !charged ? nextStep(run, e) : e.step + 1;
     // 予告した行動を終えてから、後半の動きに切り替える
@@ -189,7 +227,9 @@ function enemyPhase(run: Run, b: Battle, used: Gear | null, out: GameEvent[]): v
   }
   // トゲで全滅することがある
   if (!alive(b).length) return win(run, b, out);
-  hero.block = 0;
+  // 煮汁は、次のターンの始めにも効く
+  hero.block = run.brew?.block ?? 0;
+  if (run.brew?.heal) heal(run, run.brew.heal, out);
   b.turn++;
 }
 
@@ -234,15 +274,28 @@ function win(run: Run, b: Battle, out: GameEvent[]): void {
   run.loot = b.enemies.flatMap((e) => ENEMIES[e.k].drops);
   for (let i = countOf(run.relics, 'mix2'); i > 0; i--) run.loot.push(pick(run, MAT_IDS));
   for (const k of run.loot) run.mats[k]++;
-  // 追い煮では、強敵が必ず、ほかの敵もまれに上質な素材を落とす
+  // 無限煮会では、強敵が必ず、ほかの敵もまれに変わり種を落とす。性質は敵で決まる
+  const { fineDrop, relicDrop, jarDrop } = run.tune.extra;
+  const chance = (percent: number): boolean => rnd(run) * 100 < percent;
   run.lootFine = isExtra(run.stew)
-    ? b.enemies.filter((e) => e.strong || rnd(run) * 100 < run.tune.extra.fineDrop).map((e) => pick(run, ENEMIES[e.k].drops))
+    ? b.enemies.filter((e) => e.strong || chance(fineDrop)).map(({ k }) => ({ mat: pick(run, ENEMIES[k].drops), trait: ENEMIES[k].trait ?? pick(run, TRAIT_IDS) }))
     : [];
-  for (const k of run.lootFine) run.fine[k]++;
+  for (const { mat, trait } of run.lootFine) gainFine(run, mat, trait);
+  const strong = b.enemies.filter((e) => e.strong);
+  run.foundRelics = strong.filter(() => chance(relicDrop)).map(() => dropRelic(run));
+  for (const _ of strong) if (chance(jarDrop)) gainJar(run);
+  run.brew = null;
   hero.block = 0;
   hero.hp = Math.min(hero.max, hero.hp + run.tune.winHeal);
   run.phase = boss ? 'pot' : 'camp';
   run.win = boss;
   if (!boss) rollRoads(run);
-  out.push({ type: 'win', loot: [...run.loot], hp: hero.hp, boss, ...(run.lootFine.length ? { fine: [...run.lootFine] } : {}) });
+  out.push({ type: 'win', loot: [...run.loot], hp: hero.hp, boss, ...(run.lootFine.length ? { fine: [...run.lootFine] } : {}), ...(run.foundRelics.length ? { relics: [...run.foundRelics] } : {}) });
+}
+
+/** 強敵が落とす煮物 */
+function dropRelic(run: Run): RelicId {
+  let left = rnd(run) * 100;
+  const rank = DROP_RANKS.find(([, p]) => (left -= p) < 0)?.[0] ?? 1;
+  return `${pick(run, SERIES)}${rank}`;
 }

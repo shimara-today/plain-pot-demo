@@ -10,6 +10,8 @@ export interface Stage {
   enemy(id: number): EnemyView;
   card(gearId: number): Tile | undefined;
   hero: { x: number; y: number };
+  /** 守りとトゲが増えた時に、数を出す所 */
+  gain: { x: number; y: number };
   setHp(hp: number): void;
   setBlock(block: number): void;
   setThorns(thorns: number): void;
@@ -84,7 +86,7 @@ export class EventPlayer {
       }
       case 'block':
         stage.setBlock(e.block);
-        this.pop(stage.hero.x + 610, stage.hero.y, t('blockN', { n: e.amount }), C.block, 60);
+        this.pop(stage.gain.x, stage.gain.y, t('blockN', { n: e.amount }), C.block, 60);
         return this.wait(200);
       case 'heal':
         if (!e.amount) return;
@@ -99,6 +101,11 @@ export class EventPlayer {
           scene.tweens.add({ targets: card, alpha: 0.45, duration: 200 });
         }
         return this.wait(350);
+      }
+      case 'usedUp': {
+        const card = stage.card(e.jarId);
+        if (card) this.pop(card.x, card.y - 60, t('usedUp'), C.hot, 50);
+        return this.wait(300);
       }
       case 'enemyAttack': {
         const v = stage.enemy(e.enemyId);
@@ -132,7 +139,7 @@ export class EventPlayer {
       }
       case 'thornsUp':
         stage.setThorns(e.thorns);
-        this.pop(stage.hero.x + 610, stage.hero.y, t('thornsUp', { n: e.amount }), C.ok, 60);
+        this.pop(stage.gain.x, stage.gain.y, t('thornsUp', { n: e.amount }), C.ok, 60);
         return this.wait(200);
       case 'thorns': {
         const v = stage.enemy(e.enemyId);
@@ -180,6 +187,9 @@ export class EventPlayer {
       case 'discarded':
       case 'moved':
       case 'mixed':
+      case 'drunk':
+      case 'stuffed':
+      case 'jarTaken':
       case 'eventStart':
       case 'eventDone':
         return;

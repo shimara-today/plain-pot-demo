@@ -1,21 +1,31 @@
 import Phaser from 'phaser';
-import { alive, intent } from '../../core/battle.ts';
+import { alive, intent, jarPicks, planOf } from '../../core/battle.ts';
 import { isExtra } from '../../core/data/extra.ts';
+import { statsOf } from '../../core/style.ts';
 import type { Gear, Run } from '../../core/types.ts';
-import { t } from '../../i18n/index.ts';
+import { t, tr } from '../../i18n/index.ts';
 import { EventPlayer, type Stage } from '../fx/EventPlayer.ts';
 import { session } from '../session.ts';
 import { C, PAD, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
-import type { Tile } from '../ui/Tile.ts';
-import { HpBar, gearCard, matRow, styleBadge } from '../ui/widgets.ts';
+import { rich } from '../ui/rich.ts';
+import { Tile } from '../ui/Tile.ts';
+import { brewAbout, button, effectLines, gearAbout, gearCard, HpBar, joinItems, matRow, panel, stewName, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
+/** 敵を並べる幅。右は、行動の欄 */
+const FIELD = 1400;
+const PLAN = { x: 1440, y: 160, w: 440, h: 546 };
+
 export class Battle extends BaseScene {
   private target = 0;
+  /** 選んだ装備の番号。0 は素手、null はまだ選んでいない */
+  private chosen: number | null = null;
+  /** 壺から使う中身の番号 */
+  private inside: number[] = [];
   private player: EventPlayer | null = null;
   private views = new Map<number, EnemyView>();
   private cards = new Map<number, Tile>();
@@ -28,6 +38,7 @@ export class Battle extends BaseScene {
   override create(): void {
     this.run = session.run!;
     this.target = 0;
+    this.unpick();
     this.player = null;
     this.input.on(Phaser.Input.Events.POINTER_DOWN, () => this.player?.skip());
     super.create();
@@ -43,17 +54,16 @@ export class Battle extends BaseScene {
     const b = run.battle!;
     if (!alive(b).some((e) => e.id === this.target)) this.target = alive(b)[0]?.id ?? 0;
 
-    label(this, PAD, 84, t('join.items', { a: t('stewOf', { n: run.stew }), b: t('fightOf', { n: run.fight, all: run.path.length }) }), { display: true, size: 46 });
-    label(this, PAD + 510, 86, t('turn', { n: b.turn }), { color: C.mut });
-    this.relicStrip(780, 84, run.relics, isExtra(run.stew));
+    label(this, PAD, 84, t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.fight, all: run.path.length }) }), { display: true, size: 46 });
+    this.relicStrip(700, 84, run.relics, isExtra(run.stew));
     matRow(this, 1040, 84, run.mats, isExtra(run.stew) ? 44 : 60, run.fine, 410);
-    this.helpButton(1530, 84, () => this.openHelp([t('help.battle1'), t('help.battle2')], true, { tune: run.tune, style: run.style }));
+    this.helpButton(1530, 84, () => this.openHelp([tr('help.battle1'), tr('help.battle2')], true, { tune: run.tune, style: run.style }));
     this.backButton(t('toTitle'));
 
     this.views.clear();
-    const gap = 60;
+    const gap = 20;
     b.enemies.forEach((e, i) => {
-      const x = W / 2 + (i - (b.enemies.length - 1) / 2) * (ENEMY_W + gap);
+      const x = (PAD + FIELD) / 2 + (i - (b.enemies.length - 1) / 2) * (ENEMY_W + gap);
       const view = new EnemyView(this, x, 390, e, intent(run, e), e.id === this.target, () => this.aim(e.id));
       this.views.set(e.id, view);
     });
@@ -62,11 +72,11 @@ export class Battle extends BaseScene {
     const y = 680;
     art(this, PAD + 40, y, 'hero', 72);
     const hpText = label(this, PAD + 100, y - 4, t('hpOf', { hp: hero.hp, max: hero.max }), { size: 46 });
-    const bar = new HpBar(this, PAD + 440, y, 420, hero.hp, hero.max, C.ok);
-    styleBadge(this, PAD + 940, y, run.style, run.tune);
-    const block = new Chip(this, PAD + 1110, y, 'block');
-    const thorns = new Chip(this, PAD + 1310, y, 'thorns');
-    const weak = new Chip(this, PAD + 1510, y, 'weak');
+    const bar = new HpBar(this, PAD + 380, y, 240, hero.hp, hero.max, C.ok);
+    styleBadge(this, PAD + 680, y, run.style, run.tune);
+    const block = new Chip(this, PAD + 850, y, 'block');
+    const thorns = new Chip(this, PAD + 1050, y, 'thorns');
+    const weak = new Chip(this, PAD + 1250, y, 'weak');
     block.show(hero.block);
     thorns.show(hero.thorns);
     weak.show(hero.weak);
@@ -75,14 +85,16 @@ export class Battle extends BaseScene {
     const touch = this.sys.game.device.input.touch;
     this.order().forEach((g, i) => {
       const broken = g.d <= 0;
-      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, dim: broken, onTap: broken ? null : () => this.use(g.id) }));
+      this.cards.set(g.id, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: `gear${g.id}`, i, g, hint: touch || broken ? '' : `${i + 1}`, ring: this.chosen === g.id ? C.hot : undefined, dim: broken, onTap: broken ? null : () => this.choose(g.id) }));
     });
-    this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', onTap: () => this.use(0) }));
+    this.cards.set(0, gearCard(this, { tune: run.tune, style: run.style, stew: run.stew, id: 'fist', i: 6, g: null, k: 'fist', hint: touch ? '' : '0', ring: this.chosen === 0 ? C.hot : undefined, onTap: () => this.choose(0) }));
+    this.drawPlan();
 
     this.stage = {
       enemy: (id: number) => this.views.get(id)!,
       card: (id: number) => this.cards.get(id),
       hero: { x: PAD + 500, y },
+      gain: { x: PAD + 1000, y },
       setHp: (hp: number) => {
         hpText.setText(t('hpOf', { hp, max: hero.max }));
         bar.set(hp, hero.max);
@@ -93,15 +105,94 @@ export class Battle extends BaseScene {
     };
   }
 
+  /** 行動の欄：選んだ装備、使うと起きること、決めるボタン */
+  private drawPlan(): void {
+    const { run, chosen } = this;
+    const { x, y, w, h } = PLAN;
+    const left = x + 28;
+    panel(this, x, y, w, h, C.deep);
+    label(this, left, y + 40, t('turn', { n: run.battle!.turn }), { color: C.mut });
+    if (run.brew) rich(this, left, y + 72, tr('drunk', { list: brewAbout(run.brew) }), { oy: 0, wrap: w - 56, color: C.ok, gap: 1.05 });
+    const plan = chosen === null ? null : planOf(run, chosen, this.target, this.inside);
+    const top = y + (run.brew ? 172 : 84);
+    if (plan) rich(this, left, top, this.planText(plan.run), { oy: 0, wrap: w - 56, gap: 1.12, tips: false });
+    else label(this, left, top + 24, t('planEmpty'), { size: 44 });
+    label(this, x + w / 2, y + h - 190, t('actNote'), { ox: 0.5, color: C.mut });
+    button(this, { id: 'act', x: x + w / 2, y: y + h - 88, w: w - 40, h: 140, text: t('actButton'), primary: true, size: 56, onTap: plan ? () => void this.use() : null });
+  }
+
+  /** 使うとどうなるか。自分の番に起きることだけを書き、敵の次の行動は明かさない */
+  private planText(after: Run): string {
+    const { run, chosen } = this;
+    const jar = run.gear.find((g) => g.id === chosen && g.inside);
+    const names = jar ? this.inside.map((id) => jar.inside!.find((g) => g.id === id)!.k) : [run.gear.find((g) => g.id === chosen)?.k ?? 'fist'];
+    const lines = [tr('planUse', { name: names.map((k) => t(`gear.${k}`)).reduce((a, b) => t('join.slash', { a, b })) })];
+    after.battle!.enemies.forEach((e, i) => {
+      const was = run.battle!.enemies[i]!.hp;
+      if (!was || was === e.hp) return;
+      const hit = tr('planHit', { name: t(`enemy.${e.k}`), n: was - e.hp });
+      lines.push(e.hp ? hit : joinItems([hit, t('planKill')]));
+    });
+    const [now, next] = [run.heroes[0]!, after.heroes[0]!];
+    const gain = { atk: 0, all: 0, block: next.block - now.block, heal: next.hp - now.hp, thorns: next.thorns - now.thorns, d: 0 };
+    if (gain.block || gain.heal || gain.thorns) lines.push(joinItems(effectLines(gain)));
+    return lines.join('\n');
+  }
+
+  /** 壺の中から、使う装備を選ぶ */
+  private openJar(jar: Gear): void {
+    const { run } = this;
+    const items = jar.inside!;
+    const n = jarPicks(run, jar);
+    let picked: number[] = this.chosen === jar.id ? [...this.inside] : [];
+    const draw = () => {
+      const w = 520;
+      panel(this, 100, 180, W - 200, 720);
+      label(this, W / 2, 256, t(`gear.${jar.k}`), { display: true, size: 54, ox: 0.5 });
+      label(this, W / 2, 330, items.length ? t('jarPick', { k: picked.length, n }) : t('jarEmpty'), { ox: 0.5, size: 44, color: C.ok });
+      items.forEach((g, i) => {
+        const at = picked.indexOf(g.id);
+        const x = W / 2 + ((i % 3) - (Math.min(items.length, 3) - 1) / 2) * (w + 30);
+        const y = items.length > 3 ? 450 + Math.floor(i / 3) * 190 : 530;
+        const tap = () => {
+          // 多く選んだら、先に選んだ物を外す
+          picked = at >= 0 ? picked.filter((id) => id !== g.id) : [...picked, g.id].slice(-n);
+          this.redraw();
+        };
+        const tile = new Tile(this, { id: `in${i}`, x, y, w, h: items.length > 3 ? 170 : 220, ring: at >= 0 ? C.hot : undefined, onTap: n ? tap : null });
+        tile.add([
+          art(this, -w / 2 + 75, 0, `gear_${g.k}`, 110),
+          label(this, -w / 2 + 145, -46, t(`gear.${g.k}`), { size: 44 }),
+          rich(this, -w / 2 + 145, -14, gearAbout(statsOf(run.tune, run.style, run.stew, g), t('durabilityOf', { d: g.d, max: g.max })), { oy: 0, wrap: w - 160, color: C.mut, tips: false, gap: 1.05 }),
+        ]);
+        if (at >= 0 && n > 1) tile.add(label(this, w / 2 - 20, -60, `${at + 1}`, { ox: 1, size: 50, color: C.hot }));
+      });
+      const at = { y: 800, h: 140 };
+      button(this, { ...at, id: 'jar_cancel', x: W / 2 - 280, w: 400, text: t('cancel'), onTap: () => this.closeOverlay() });
+      button(this, {
+        ...at, id: 'jar_go', x: W / 2 + 200, w: 480, text: t('jarGo'), primary: true, size: 52,
+        onTap: picked.length
+          ? () => {
+              this.chosen = jar.id;
+              this.inside = picked;
+              this.closeOverlay();
+            }
+          : null,
+      });
+    };
+    this.openOverlay(draw, true);
+  }
+
   protected override mark(): string {
-    return this.player ? 'busy' : `${this.run.fight}-${this.run.stats.uses}-${this.target}`;
+    const at = this.chosen === null ? '' : `@${this.chosen}${this.inside.length ? `:${this.inside.join('+')}` : ''}`;
+    return this.player ? 'busy' : `${this.run.fight}-${this.run.stats.uses}-${this.target}${at}`;
   }
 
   private stage!: Stage;
 
-  protected override openOverlay(draw: () => void): void {
+  protected override openOverlay(draw: () => void, modal = false): void {
     // 演出の途中で描き直すと、動きが消えてしまう
-    if (!this.player) super.openOverlay(draw);
+    if (!this.player) super.openOverlay(draw, modal);
   }
 
   private aim(id: number): void {
@@ -110,10 +201,30 @@ export class Battle extends BaseScene {
     this.redraw();
   }
 
-  private async use(gearId: number): Promise<void> {
+  private unpick(): void {
+    this.chosen = null;
+    this.inside = [];
+  }
+
+  /** 装備を選ぶ。同じ装備をもう一度押したら使う。壺は、中身を選ぶ画面を出す */
+  private choose(gearId: number): void {
     if (this.player) return;
-    const events = session.act({ type: 'useGear', gearId, targetId: this.target });
+    const jar = this.run.gear.find((g) => g.id === gearId && g.inside);
+    if (jar) return this.openJar(jar);
+    if (this.chosen === gearId) return void this.use();
+    this.unpick();
+    this.chosen = gearId;
+    // 続けて Enter を押すと「行動する」になるように
+    this.focusId = null;
+    this.redraw();
+  }
+
+  /** 選んだ装備を使って、ターンを終える */
+  private async use(): Promise<void> {
+    if (this.player || this.chosen === null) return;
+    const events = session.act({ type: 'useGear', gearId: this.chosen, targetId: this.target, inside: this.inside });
     if (!events) return;
+    this.unpick();
     const player = new EventPlayer(this, this.stage);
     this.player = player;
     this.game.canvas.dataset.screen = 'Battle:busy';
@@ -125,16 +236,20 @@ export class Battle extends BaseScene {
     else this.leave();
   }
 
-  /** 戦が終わった後の画面へ。最後の煮に負けた時は記録済みで、大釜を通らない */
+  /** 戦が終わった後の画面へ。最後の煮会に負けた時は記録済みで、大釜を通らない */
   private leave(): void {
     this.scene.start(session.run ? sceneFor(session.run) : 'Final');
   }
 
   protected override back(): void {
     this.player = null;
-    // 煮が終わっていたら、結果を見ずに戻らせない
+    // 煮会が終わっていたら、結果を見ずに戻らせない
     if (this.run.phase === 'pot') this.leave();
     else super.back();
+  }
+
+  protected override onEnter(): void {
+    void this.use();
   }
 
   protected override onKey(key: string): boolean {
@@ -144,7 +259,7 @@ export class Battle extends BaseScene {
     }
     if (/^[0-6]$/.test(key)) {
       const g = key === '0' ? { id: 0, d: 1 } : this.order()[Number(key) - 1];
-      if (g && g.d > 0) void this.use(g.id);
+      if (g && g.d > 0) this.choose(g.id);
       return true;
     }
     const foes = alive(this.run.battle!);

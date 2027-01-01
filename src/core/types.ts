@@ -9,13 +9,23 @@ export type MatId = 'fang' | 'hide' | 'core';
 export const MAT_IDS: readonly MatId[] = ['fang', 'hide', 'core'];
 export type Mats = Record<MatId, number>;
 
+/** 変わり種の性質。名前の前に付く（癒しの牙） */
+export type TraitId = 'sharp' | 'hard' | 'heal' | 'thorn' | 'burst';
+export const TRAIT_IDS: readonly TraitId[] = ['sharp', 'hard', 'heal', 'thorn', 'burst'];
+/** 変わり種の素材1つ */
+export interface FineMat {
+  mat: MatId;
+  trait: TraitId;
+}
+/** 系統と性質ごとの、変わり種の数 */
+export type FineMats = Record<MatId, Partial<Record<TraitId, number>>>;
+
 /** 違う素材2つの組 */
 export const MAT_PAIRS: readonly (readonly [MatId, MatId])[] = [['fang', 'hide'], ['fang', 'core'], ['hide', 'core']];
 /** 順番によらない、素材2つの名前（abc 順） */
 export const pairKey = (a: MatId, b: MatId): string => [a, b].sort().join('+');
 
-/** 上質な素材と混ぜ鍛錬で付く補正 */
-/** 並びは、画面に出す順 */
+/** 変わり種と強化鍛錬で付く補正、煮汁の効果。並びは、画面に出す順 */
 export const PLUS_KEYS = ['atk', 'all', 'heal', 'block', 'thorns'] as const;
 export type PlusKey = (typeof PLUS_KEYS)[number];
 export type Plus = Partial<Record<PlusKey, number>>;
@@ -27,9 +37,11 @@ export interface Gear {
   max: number;
   /** 鍛錬とごった煮で増えた最大耐久。合成しても残る */
   up: number;
-  /** 鍛錬と合成で上がった段。効くのは追い煮から */
+  /** 鍛錬と合成で上がった段。効くのは無限煮会から */
   lv: number;
   plus?: Plus;
+  /** 壺の中身。壺だけが持つ */
+  inside?: Gear[];
 }
 
 export interface Hero {
@@ -75,7 +87,7 @@ export interface Stats {
 
 export interface Run {
   tune: Tune;
-  /** コースの何煮目か（1から） */
+  /** コースの何つ目の煮会か（1から） */
   stew: number;
   seed: number;
   /** 乱数の内部状態 */
@@ -84,13 +96,19 @@ export interface Run {
   relics: RelicId[];
   style: StyleId | null;
   mats: Mats;
-  /** 上質な素材。追い煮でだけ手に入る */
-  fine: Mats;
+  /** 変わり種の素材。無限煮会でだけ手に入る */
+  fine: FineMats;
+  /** 飲んだ煮汁。次の戦が終わるまで効く */
+  brew: Plus | null;
+  /** 枠がいっぱいで、拾ったまま持てずにいる不思議な壺 */
+  found: boolean;
+  /** 直前の戦で拾った煮物 */
+  foundRelics: RelicId[];
   gear: Gear[];
   heroes: Hero[];
-  /** 戦ごとの敵。追い煮では、選んだ後に埋まる（出来事なら空のまま） */
+  /** 戦ごとの敵。無限煮会では、選んだ後に埋まる（出来事なら空のまま） */
   path: EnemyId[][];
-  /** 追い煮の、次の行き先の候補。ボス戦の前は空 */
+  /** 無限煮会の、次の行き先の候補。ボス戦の前は空 */
   road: Road[];
   /** 起きている出来事 */
   event: EventId | null;
@@ -100,7 +118,7 @@ export interface Run {
   win: boolean;
   battle: Battle | null;
   loot: MatId[];
-  lootFine: MatId[];
+  lootFine: FineMat[];
   /** 起き上がった回数 */
   revived: number;
   stats: Stats;
@@ -108,15 +126,22 @@ export interface Run {
 
 export type Action =
   /** gearId が 0 なら素手 */
-  | { type: 'useGear'; gearId: number; targetId: number }
-  /** fine は、使う素材のうち上質な物の数 */
-  | { type: 'repair'; mat: MatId; gearId: number; fine?: number }
+  /** inside は、gearId が壺の時に使う中身の番号 */
+  | { type: 'useGear'; gearId: number; targetId: number; inside?: readonly number[] }
+  /** traits は、使う素材のうち変わり種の性質 */
+  | { type: 'repair'; mat: MatId; gearId: number; traits?: readonly TraitId[] }
   /** 合わない素材で、別の装備に変える */
-  | { type: 'reforge'; mat: MatId; gearId: number; fine?: number }
+  | { type: 'reforge'; mat: MatId; gearId: number; traits?: readonly TraitId[] }
   /** 枠が満杯のときは、上書きする装備の replaceId が必要 */
-  | { type: 'craft'; a: MatId; b: MatId; fineA?: boolean; fineB?: boolean; replaceId?: number }
-  /** 追い煮：違う素材2つで鍛錬する */
-  | { type: 'mix'; a: MatId; b: MatId; fineA?: boolean; fineB?: boolean; gearId: number }
+  | { type: 'craft'; a: MatId; b: MatId; traitA?: TraitId; traitB?: TraitId; replaceId?: number }
+  /** 無限煮会：違う素材2つで鍛錬する */
+  | { type: 'mix'; a: MatId; b: MatId; traitA?: TraitId; traitB?: TraitId; gearId: number }
+  /** 無限煮会：素材2つを煮汁にして飲む */
+  | { type: 'drink'; a: MatId; b: MatId; traitA?: TraitId; traitB?: TraitId }
+  /** 装備を壺に入れる。取り出せない */
+  | { type: 'stuff'; jarId: number; gearId: number }
+  /** 拾った不思議な壺を、装備と入れ替えて持つ。replaceId がなければ置いていく */
+  | { type: 'takeJar'; replaceId?: number }
   | { type: 'chooseRoad'; i: number }
   /** gearId は、古い鍛冶場で打つ装備 */
   | { type: 'chooseEvent'; option: EventOption; gearId?: number }
@@ -134,6 +159,8 @@ export type GameEvent =
   | { type: 'block'; amount: number; block: number }
   | { type: 'heal'; amount: number; hp: number }
   | { type: 'gearBroke'; gearId: number }
+  /** 壺の中の装備を使い切って、なくなった */
+  | { type: 'usedUp'; jarId: number; k: GearId }
   | { type: 'enemyAttack'; enemyId: number; dmg: number; blocked: number; hp: number; block: number }
   | { type: 'weaken'; enemyId: number; amount: number }
   | { type: 'enemyGuard'; enemyId: number; amount: number }
@@ -147,7 +174,7 @@ export type GameEvent =
   /** 後半の動きに切り替わった */
   | { type: 'enrage'; enemyId: number }
   | { type: 'revive'; hp: number }
-  | { type: 'win'; loot: MatId[]; hp: number; boss: boolean; fine?: MatId[] }
+  | { type: 'win'; loot: MatId[]; hp: number; boss: boolean; fine?: FineMat[]; relics?: RelicId[] }
   | { type: 'lose' }
   /** great は上出来（段が2上がる） */
   | { type: 'repaired'; gearId: number; great?: true }
@@ -156,6 +183,9 @@ export type GameEvent =
   | { type: 'eventDone'; event: EventId; option: EventOption }
   | { type: 'reforged'; gearId: number; k: GearId }
   | { type: 'crafted'; gearId: number; k: GearId; replacedId: number | null }
+  | { type: 'drunk'; plus: Plus }
+  | { type: 'stuffed'; jarId: number; k: GearId }
+  | { type: 'jarTaken'; gearId: number }
   | { type: 'discarded'; gearId: number }
   | { type: 'moved'; gearId: number }
   | { type: 'battleStart'; fight: number };

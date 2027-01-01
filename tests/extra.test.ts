@@ -1,4 +1,4 @@
-/** 追い煮（4煮目から）：段、重ね、素材の細分化、敵、行き先、コースの終わり方 */
+/** 無限煮会（無限煮会4から）：段、重ね、素材の細分化、敵、行き先、コースの終わり方 */
 import { describe, expect, test } from 'vitest';
 import { intent, startBattle } from '../src/core/battle.ts';
 import { potMats } from '../src/core/cauldron.ts';
@@ -17,17 +17,17 @@ const tune = (extra: Partial<Tune['extra']> = {}): Tune => ({ ...PLAIN, extra: {
 const gear = (k: Gear['k'], lv = 0, plus?: Gear['plus']): Gear => ({ id: 1, k, d: 3, max: 3, up: 0, lv, ...(plus ? { plus } : {}) });
 const hero = (r: Run) => r.heroes[0]!;
 
-/** 追い煮の小釜と戦い */
+/** 無限煮会の小釜と戦い */
 const camp = (mats: Partial<Mats>, relics: RelicId[] = [], t = tune(), stew = 4): Run => campAt(mats, relics, t, stew);
 const fight = (foes: [EnemyId, number][], relics: RelicId[] = [], t = tune(), stew = 4): Run => battle(foes, relics, t, stew);
 
 describe('段（Lv）', () => {
-  test('3煮目までは効かない。追い煮は1段ごとに20%増える', () => {
+  test('煮会3までは効かない。無限煮会は1段ごとに20%増える', () => {
     const atk = (stew: number, lv: number) => statsOf(PLAIN, null, stew, gear('sword', lv)).atk;
     expect([atk(3, 3), atk(4, 0), atk(4, 1), atk(4, 2), atk(9, 5)]).toEqual([6, 6, 7, 8, 12]);
   });
 
-  test('素手は、追い煮が1つ進むごとに1段', () => {
+  test('素手は、無限煮会が1つ進むごとに1段', () => {
     expect([3, 4, 6].map((s) => statsOf(PLAIN, null, s, null).atk)).toEqual([3, 4, 5]);
   });
 
@@ -35,7 +35,7 @@ describe('段（Lv）', () => {
     expect(statsOf(PLAIN, null, 4, gear('sword', 5, { atk: 3, heal: 2 }))).toMatchObject({ atk: 15, heal: 2 });
   });
 
-  test('鍛錬と合成で1段上がる。3煮目までも数える', () => {
+  test('鍛錬と合成で1段上がる。煮会3までも数える', () => {
     const r = newRun(1, [], PLAIN);
     r.phase = 'camp';
     r.mats = { fang: 2, hide: 0, core: 2 };
@@ -45,7 +45,7 @@ describe('段（Lv）', () => {
     expect(r.gear[0]).toMatchObject({ k: 'flint', lv: 2 });
   });
 
-  test('上出来は追い煮の鍛錬だけ。普通の盾は別の確率', () => {
+  test('上出来は無限煮会の鍛錬だけ。普通の盾は別の確率', () => {
     const lv = (stew: number, i: number, t: Tune) => {
       const r = camp({ fang: 2, hide: 2 }, [], t, stew);
       r.gear[i]!.d = 1;
@@ -56,7 +56,7 @@ describe('段（Lv）', () => {
     const shieldOnly = tune({ great: 0, shieldGreat: 100 });
     expect(lv(4, 0, shieldOnly)[0]).toBe(1);
     expect(lv(4, 2, shieldOnly)[0]).toBe(2);
-    // 3煮目までは、乱数も使わない
+    // 煮会3までは、乱数も使わない
     expect(lv(3, 2, shieldOnly)).toEqual([1, true]);
   });
 });
@@ -113,7 +113,7 @@ describe('煮物の重ね', () => {
     expect(r.phase).toBe('pot');
   });
 
-  test('同じ煮物を作るたびに数が増える。重ねて持っていくのは追い煮だけ', () => {
+  test('同じ煮物を作るたびに数が増える。重ねて持っていくのは無限煮会だけ', () => {
     const p = emptyProgress();
     for (let i = 0; i < 3; i++) gainRelic(p, 'fang1');
     gainRelic(p, 'mix3');
@@ -122,7 +122,7 @@ describe('煮物の重ね', () => {
     expect(relicsFor(p.course, 4)).toEqual(['fang1', 'fang1', 'fang1', 'mix3']);
   });
 
-  test('12種とも、重ねた状態で煮を始められる', () => {
+  test('12種とも、重ねた状態で煮会を始められる', () => {
     for (const id of RELIC_IDS) expect(newRun(1, [id, id, id], DEFAULT_TUNE, 5).phase).toBe('road');
   });
 });
@@ -132,7 +132,7 @@ describe('素材の細分化', () => {
     ['fang', 'hide', { thorns: 1 }],
     ['fang', 'core', { all: 2 }],
     ['hide', 'core', { heal: 2 }],
-  ] as const)('%s と %s の混ぜ鍛錬は、段が上がって補正が付く', (a, b, plus) => {
+  ] as const)('%s と %s の強化鍛錬は、段が上がって補正が付く', (a, b, plus) => {
     const r = camp({ [a]: 1, [b]: 1 });
     const g = r.gear[0]!;
     g.d = 1;
@@ -141,7 +141,7 @@ describe('素材の細分化', () => {
     expect(r.mats).toEqual({ fang: 0, hide: 0, core: 0 });
   });
 
-  test('混ぜ鍛錬は追い煮だけ。減っていない装備、同じ素材ではできない', () => {
+  test('強化鍛錬は無限煮会だけ。減っていない装備、同じ素材ではできない', () => {
     const r = camp({ fang: 2, core: 1 }, [], tune(), 3);
     r.gear[0]!.d = 1;
     expect(act(r, { type: 'mix', a: 'fang', b: 'core', gearId: r.gear[0]!.id })).toBeNull();
@@ -151,34 +151,34 @@ describe('素材の細分化', () => {
     expect(act(x, { type: 'mix', a: 'fang', b: 'fang', gearId: x.gear[0]!.id })).toBeNull();
   });
 
-  test('上質な素材を使うと、その系統の補正が付く', () => {
+  test('変わり種を使うと、その系統の補正が付く', () => {
     const r = camp({ fang: 1 });
-    r.fine = { fang: 1, hide: 1, core: 1 };
+    r.fine = { fang: { sharp: 1 }, hide: { hard: 1 }, core: { heal: 1 } };
     const g = r.gear[0]!;
     g.d = 1;
-    act(r, { type: 'repair', mat: 'fang', gearId: g.id, fine: 1 });
-    expect([g.plus, r.mats.fang, r.fine.fang]).toEqual([{ atk: 3 }, 0, 0]);
-    act(r, { type: 'craft', a: 'hide', b: 'core', fineA: true, fineB: true });
+    act(r, { type: 'repair', mat: 'fang', gearId: g.id, traits: ['sharp'] });
+    expect([g.plus, r.mats.fang, r.fine.fang]).toEqual([{ atk: 3 }, 0, {}]);
+    act(r, { type: 'craft', a: 'hide', b: 'core', traitA: 'hard', traitB: 'heal' });
     expect(r.gear.at(-1)!.plus).toEqual({ block: 3, heal: 2 });
   });
 
-  test('持っていない上質な素材は使えない', () => {
+  test('持っていない変わり種は使えない', () => {
     const r = camp({ fang: 2 });
     r.gear[0]!.d = 1;
-    expect(act(r, { type: 'repair', mat: 'fang', gearId: r.gear[0]!.id, fine: 1 })).toBeNull();
+    expect(act(r, { type: 'repair', mat: 'fang', gearId: r.gear[0]!.id, traits: ['sharp'] })).toBeNull();
     expect(r.mats.fang).toBe(2);
   });
 
   test('大釜では素材2つ分。負けたら半分', () => {
     const r = camp({ fang: 1 });
-    r.fine.fang = 2;
+    r.fine.fang = { sharp: 1, heal: 1 };
     r.win = true;
     expect(potMats(r).fang).toBe(5);
     r.win = false;
     expect(potMats(r).fang).toBe(3);
   });
 
-  test('強敵は上質な素材を必ず落とす。3煮目までは落とさない', () => {
+  test('強敵は変わり種を必ず落とす。煮会3までは落とさない', () => {
     const r = newRun(1, [], tune(), 4);
     r.fight = 0;
     startBattle(r, [{ k: 'boar', strong: true }]);
@@ -186,7 +186,7 @@ describe('素材の細分化', () => {
     expect(e).toMatchObject({ strong: true, hp: 26 });
     e.hp = 1;
     use(r, 'fist');
-    expect(r.lootFine).toHaveLength(1);
+    expect(r.lootFine).toMatchObject([{ trait: 'thorn' }]);
     const n = newRun(1, [], tune({ fineDrop: 100 }), 3);
     n.battle!.enemies[0]!.hp = 1;
     n.battle!.enemies.length = 1;
@@ -195,8 +195,8 @@ describe('素材の細分化', () => {
   });
 });
 
-describe('追い煮の敵', () => {
-  test('1煮ごとに体力と攻撃が伸びる', () => {
+describe('無限煮会の敵', () => {
+  test('1煮会ごとに体力と攻撃が伸びる', () => {
     const t = tune({ hpGrow: 150, atkGrow: 200 });
     const at = (stew: number) => {
       const r = fight([['wolf', 0]], [], t, stew);
@@ -252,7 +252,7 @@ describe('追い煮の敵', () => {
   });
 });
 
-describe('追い煮の始まりと行き先', () => {
+describe('無限煮会の始まりと行き先', () => {
   test('装備は全部持ち越して全回復し、足りない分を足す', () => {
     const carried = [gear('leather', 2), gear('needle', 1, { thorns: 1 })].map((g) => ({ ...g, d: 0 }));
     const r = newRun(1, [], tune(), 4, { carried });
@@ -315,12 +315,12 @@ describe('追い煮の始まりと行き先', () => {
     return r;
   };
 
-  test('行商：素材2つを上質な素材1つに替える', () => {
+  test('行商：素材2つを変わり種1つに替える', () => {
     const r = event('peddler', { hide: 3 });
     expect(act(r, { type: 'chooseEvent', option: 'fang' })).toBeNull();
     expect(act(r, { type: 'chooseEvent', option: 'drink' })).toBeNull();
     act(r, { type: 'chooseEvent', option: 'hide' });
-    expect([r.mats.hide, r.fine.hide, r.phase, r.road.length]).toEqual([1, 1, 'camp', 2]);
+    expect([r.mats.hide, Object.keys(r.fine.hide).length, r.phase, r.road.length]).toEqual([1, 1, 'camp', 2]);
   });
 
   test('湧き水：回復か、素材2つ', () => {
@@ -341,7 +341,7 @@ describe('追い煮の始まりと行き先', () => {
     expect([hero(r).hp, r.gear[0]!.lv]).toEqual([36, 1]);
     const p = event('oddPot');
     act(p, { type: 'chooseEvent', option: 'taste' });
-    expect([hero(p).hp, p.fine.fang + p.fine.hide + p.fine.core]).toEqual([33, 2]);
+    expect([hero(p).hp, p.lootFine.length]).toEqual([33, 2]);
     const weak = event('oddPot');
     hero(weak).hp = 11;
     expect(act(weak, { type: 'chooseEvent', option: 'taste' })).toBeNull();
@@ -356,7 +356,7 @@ describe('コースの終わり方', () => {
     return settle(p, r);
   };
 
-  test('3煮目に勝つと、追い煮へ進むか終えるかを選べる', () => {
+  test('煮会3に勝つと、無限煮会へ進むか終えるかを選べる', () => {
     const p = emptyProgress();
     for (const s of [1, 2, 3]) won(p, s);
     expect([courseDone(p.course), canExtend(p.course), stewNo(p.course), p.best]).toEqual([false, true, 4, 3]);
@@ -364,7 +364,7 @@ describe('コースの終わり方', () => {
     expect([courseDone(p.course), canExtend(p.course), stewNo(p.course)]).toEqual([true, false, 3]);
   });
 
-  test('追い煮は、1回負けたら終わり。負けた煮では何も作らない', () => {
+  test('無限煮会は、1回負けたら終わり。負けた煮では何も作らない', () => {
     const p = emptyProgress();
     for (const s of [1, 2, 3, 4]) won(p, s);
     const r = newRun(9, [], tune(), 5);
@@ -373,14 +373,14 @@ describe('コースの終わり方', () => {
     expect([courseDone(p.course), stewNo(p.course), p.best, endCourse(p.course)]).toEqual([true, 5, 4, false]);
   });
 
-  test('3煮目より前は、負けても続き、終えることはできない', () => {
+  test('煮会3より前は、負けても続き、終えることはできない', () => {
     const p = emptyProgress();
     settle(p, newRun(1, [], tune()));
     expect([courseDone(p.course), canExtend(p.course), endCourse(p.course)]).toEqual([false, false, false]);
   });
 });
 
-test('追い煮の途中経過を、そのまま読み直せる', () => {
+test('無限煮会の途中経過を、そのまま読み直せる', () => {
   const map = new Map<string, string>();
   const s: KeyValue = { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v), removeItem: (k) => void map.delete(k) };
   const runs = [newRun(1, ['fang1', 'fang1'], tune(), 6), fight([['wolf', 0]])];

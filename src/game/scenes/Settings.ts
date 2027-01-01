@@ -1,21 +1,54 @@
-import { t } from '../../i18n/index.ts';
+import { STEWS } from '../../core/data/extra.ts';
+import { t, tr } from '../../i18n/index.ts';
 import { session } from '../session.ts';
-import { W, label } from '../theme.ts';
+import { C, H, W, label } from '../theme.ts';
+import { openCustom } from '../../custom/panel.ts';
+import { art } from '../ui/art.ts';
+import { Tile } from '../ui/Tile.ts';
 import { button } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
+const CUSTOM_TAPS = 7;
+
 /** 設定。音量と言語の切り替えは、後でここに足す */
 export class Settings extends BaseScene {
+  /** 歯車を続けて押した回数と、最後に押した時刻 */
+  private taps = 0;
+  private tapped = 0;
+  private closeCustom: (() => void) | null = null;
+
   constructor() {
     super('Settings');
+  }
+
+  override create(): void {
+    this.taps = 0;
+    this.events.once('shutdown', () => this.closeCustom?.());
+    super.create();
   }
 
   protected draw(): void {
     label(this, W / 2, 150, t('settings'), { display: true, size: 90, ox: 0.5 });
     this.backButton();
-    const lines = () => (['help.title0', 'help.title1', 'help.title2', 'help.title3', 'help.title4', 'help.title5'] as const).map((k) => t(k));
+    const { fights } = session.tune;
+    const lines = () => [tr('help.title0'), tr('help.title1'), tr('help.title2'), tr('help.title3', { fights, stews: STEWS }), tr('help.title4'), tr('help.title5', { n: STEWS })];
     const at = { x: W / 2, w: 700, h: 160, size: 56 };
     button(this, { ...at, id: 'howto', y: 420, text: t('howto'), onTap: () => this.openHelp(lines(), true) });
     button(this, { ...at, id: 'chart', y: 620, text: t('chartButton'), onTap: () => this.openChart(session.tune, session.course.style) });
+    const gear = new Tile(this, { id: 'custom', x: W - 90, y: H - 80, w: 100, h: 100, onTap: () => this.tapGear() });
+    gear.add(art(this, 0, 0, 'icon_gear', 64));
+    if (this.taps > 2) label(this, W - 160, H - 80, t('custom.left', { n: CUSTOM_TAPS - this.taps }), { size: 32, color: C.mut, ox: 1 });
+  }
+
+  /** 7回続けて押すと、カスタムゲームの画面を開く */
+  private tapGear(): void {
+    const now = performance.now();
+    this.taps = now - this.tapped < 2000 ? this.taps + 1 : 1;
+    this.tapped = now;
+    if (this.taps >= CUSTOM_TAPS) {
+      this.taps = 0;
+      this.closeCustom = openCustom(() => this.scene.start('Style'));
+    }
+    this.redraw();
   }
 }

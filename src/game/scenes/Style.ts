@@ -3,6 +3,7 @@ import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
+import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
 import { button, styleAbout } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
@@ -32,7 +33,7 @@ export class Style extends BaseScene {
       tile.add([
         art(this, 0, -224, `style_${s}`, 150),
         label(this, 0, -104, t(`style.${s}`), { display: true, size: 50, ox: 0.5 }),
-        label(this, 0, -44, styleAbout(s, session.tune), { ox: 0.5, oy: 0, wrap: 530, align: 'center' }),
+        rich(this, 0, -44, styleAbout(s, session.tune), { ox: 0.5, oy: 0, wrap: 530, tips: false }),
         label(this, 0, 180, t('styleGear'), { ox: 0.5, color: C.mut }),
         ...gear.map((k, n) => art(this, (n - (gear.length - 1) / 2) * 110, 256, `gear_${k}`, 90)),
       ]);

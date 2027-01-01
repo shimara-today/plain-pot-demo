@@ -4,7 +4,7 @@ import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
-import { button, panel } from '../ui/widgets.ts';
+import { button, panel, stewName } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 /** コースが終わった時の成績 */
@@ -28,19 +28,20 @@ export class Final extends BaseScene {
     const wins = stews.filter((h) => h.win).length;
     const choose = canExtend(session.course);
     const n = stews.length;
-    const title = choose ? t('finalChoose', { n }) : n > STEWS ? t('finalExtra', { n, wins }) : t('finalTitle', { wins });
+    const title = choose ? t('finalChoose', { stew: stewName(n) }) : n > STEWS ? t('finalExtra', { stew: stewName(n), wins }) : t('finalTitle', { all: STEWS, wins });
     label(this, W / 2, 130, title, { display: true, size: 90, ox: 0.5, color: choose || wins === STEWS ? C.ok : C.ink });
-    if (best > STEWS) label(this, W / 2, 210, t('bestRecord', { n: best }), { ox: 0.5, color: C.mut });
+    if (session.course.custom) label(this, 40, 60, t('custom'), { size: 46, color: C.hot });
+    if (best > STEWS) label(this, W / 2, 210, t('bestRecord', { n: stewName(best) }), { ox: 0.5, color: C.mut });
 
-    // 追い煮まで進んだら、直近の3煮だけを並べる
+    // 無限煮会まで進んだら、直近の3つの煮会だけを並べる
     const first = Math.max(0, n - STEWS);
     stews.slice(first).forEach((h, i) => {
       const y = 320 + i * 160;
       const x = 200;
       panel(this, x, y - 70, W - 2 * x, 140, C.deep);
-      label(this, x + 50, y, t('finalStew', { n: first + i + 1 }), { size: 50 });
-      label(this, x + 250, y, h.win ? t('finalWin') : t('finalLose', { fight: h.fight }), { size: 50, color: h.win ? C.ok : C.hot });
-      label(this, x + 700, y, t('finalTurns', { n: h.turns }), { size: 46, color: C.mut });
+      label(this, x + 50, y, stewName(first + i + 1), { size: 50 });
+      label(this, x + 380, y, h.win ? t('finalWin') : t('finalLose', { fight: h.fight }), { size: 50, color: h.win ? C.ok : C.hot });
+      label(this, x + 770, y, t('finalTurns', { n: h.turns }), { size: 46, color: C.mut });
       if (h.relic) {
         art(this, x + 1000, y, `relic_${h.relic}`, 100);
         label(this, x + 1076, y, t(`relic.${h.relic}`), { size: 46 });

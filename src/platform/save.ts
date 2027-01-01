@@ -1,17 +1,18 @@
 import { ENEMIES } from '../core/data/enemies.ts';
-import { GEAR_IDS } from '../core/data/gear.ts';
+import { GEAR_IDS, isJar } from '../core/data/gear.ts';
 import { EVENT_IDS, type Road } from '../core/data/road.ts';
-import { RELIC_IDS, RELIC_SLOTS, type RelicId } from '../core/data/relics.ts';
+import { RELIC_IDS, relicSlots, type RelicId } from '../core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../core/data/styles.ts';
 import { changedOnly, readTune, type Tune } from '../core/data/tune.ts';
 import { emptyProgress, emptyCourse, type StewRecord, type Progress, type Course } from '../core/progress.ts';
-import { PLUS_KEYS, type Gear, type Run } from '../core/types.ts';
+import { MAT_IDS, PLUS_KEYS, TRAIT_IDS, type Gear, type Run } from '../core/types.ts';
 
 /** 途中経過の形を変えたら上げる。古い途中経過は捨て、煮物は残す */
-export const RUN_VERSION = 4;
+export const RUN_VERSION = 5;
 const PROGRESS_KEY = 'plain-pot/progress';
 const RUN_KEY = 'plain-pot/run';
 const TUNE_KEY = 'plain-pot/debug-tune';
+const CUSTOM_KEY = 'plain-pot/custom-tune';
 
 export type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -24,6 +25,9 @@ export interface SaveStore {
   /** デバッグ画面で変えた数値。なければ null */
   loadTune(): Tune | null;
   saveTune(t: Tune | null): void;
+  /** カスタムゲームの画面で変えた数値。なければ null */
+  loadCustom(): Tune | null;
+  saveCustom(t: Tune | null): void;
   /** 書き込みに失敗していないか */
   readonly ok: boolean;
 }
@@ -42,7 +46,12 @@ const goodGear = (g: Gear): boolean =>
   [g.id, g.d, g.max, g.up, g.lv].every(Number.isInteger) &&
   g.d >= 0 &&
   g.d <= g.max &&
-  Object.entries(g.plus ?? {}).every(([k, v]) => (PLUS_KEYS as readonly string[]).includes(k) && Number.isFinite(v));
+  goodPlus(g.plus) &&
+  // 壺だけが中身を持ち、壺の中に壺はない
+  (isJar(g.k) ? Array.isArray(g.inside) && g.inside.every((x) => goodGear(x) && !isJar(x.k)) : g.inside === undefined);
+
+const goodPlus = (plus: unknown): boolean =>
+  Object.entries(plus ?? {}).every(([k, v]) => (PLUS_KEYS as readonly string[]).includes(k) && Number.isFinite(v));
 
 const goodRoad = (r: Road): boolean =>
   'foes' in r ? r.foes.length > 0 && r.foes.every((f) => f.k in ENEMIES) : EVENT_IDS.includes(r.event);
@@ -58,7 +67,7 @@ function readCourse(v: unknown): Course {
   return {
     stews,
     owned,
-    equipped: relicList(o.equipped).filter((x) => owned.includes(x)).slice(0, RELIC_SLOTS),
+    equipped: relicList(o.equipped).filter((x) => owned.includes(x)).slice(0, relicSlots(stews.length + 1)),
     counts: Object.fromEntries(owned.map((id) => [id, Math.max(1, count(counts[id]))])),
     ended: o.ended === true,
     style: styleList([o.style])[0] ?? null,
@@ -66,6 +75,7 @@ function readCourse(v: unknown): Course {
     lost: count(o.lost),
     // 以前の装備には、段がない
     chest: (Array.isArray(o.chest) ? (o.chest as Gear[]) : []).map((g) => g && { ...g, lv: g.lv ?? 0 }).filter(goodGear),
+    custom: o.custom && typeof o.custom === 'object' ? changedOnly(readTune(o.custom)) : null,
   };
 }
 
@@ -92,7 +102,10 @@ export function readRun(text: string | null): Run | null {
       (r.phase !== 'road' || r.road.length > 0) &&
       (r.phase !== 'event' || EVENT_IDS.includes(r.event!)) &&
       r.road.every(goodRoad) &&
-      [r.fine.fang, r.fine.hide, r.fine.core, r.revived].every(Number.isInteger) &&
+      MAT_IDS.every((m) => Object.entries(r.fine[m]).every(([k, n]) => (TRAIT_IDS as readonly string[]).includes(k) && Number.isInteger(n))) &&
+      goodPlus(r.brew) &&
+      r.foundRelics.every((id) => RELIC_IDS.includes(id)) &&
+      Number.isInteger(r.revived) &&
       (r.phase !== 'battle' || r.battle!.enemies.some((e) => e.hp > 0)) &&
       (r.battle?.enemies ?? []).every((e) => e.k in ENEMIES && Number.isFinite(e.hp) && Number.isFinite(e.weak) && typeof e.half === 'boolean') &&
       r.gear.every(goodGear) &&
@@ -131,21 +144,25 @@ export function createStore(getStorage: () => KeyValue): SaveStore {
     else memory.set(k, v);
     attempt((s) => (v === null ? s.removeItem(k) : s.setItem(k, v)));
   };
+  const readKey = (k: string): Tune | null => {
+    try {
+      const v = JSON.parse(get(k) ?? 'null');
+      return v && readTune(v);
+    } catch {
+      return null;
+    }
+  };
+  // 変えた項目だけを残す。残りは、その時の初期値に従う
+  const writeKey = (k: string, t: Tune | null) => set(k, t && JSON.stringify(changedOnly(t)));
   return {
     loadProgress: () => readProgress(get(PROGRESS_KEY)),
     saveProgress: (p) => set(PROGRESS_KEY, JSON.stringify(p)),
     loadRun: () => readRun(get(RUN_KEY)),
     saveRun: (run) => set(RUN_KEY, run && JSON.stringify({ version: RUN_VERSION, run })),
-    loadTune: () => {
-      try {
-        const v = JSON.parse(get(TUNE_KEY) ?? 'null');
-        return v && readTune(v);
-      } catch {
-        return null;
-      }
-    },
-    // 変えた項目だけを残す。残りは、その時の初期値に従う
-    saveTune: (t) => set(TUNE_KEY, t && JSON.stringify(changedOnly(t))),
+    loadTune: () => readKey(TUNE_KEY),
+    saveTune: (t) => writeKey(TUNE_KEY, t),
+    loadCustom: () => readKey(CUSTOM_KEY),
+    saveCustom: (t) => writeKey(CUSTOM_KEY, t),
     get ok() {
       return ok;
     },

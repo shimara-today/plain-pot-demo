@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { C, W, box, label } from '../theme.ts';
+import { rich } from './rich.ts';
 
 const E = Phaser.Input.Events;
 const shown = new WeakMap<Phaser.Scene, Phaser.GameObjects.Container>();
@@ -14,8 +15,8 @@ function show(scene: Phaser.Scene, target: Phaser.GameObjects.Container, [name, 
   const { tx, ty } = target.getWorldTransformMatrix();
   const w = 760;
   // 文の行数に合わせて、高さを決める
-  const body = label(scene, -w / 2 + 32, 0, text, { wrap: w - 60, oy: 0 }).setLineSpacing(-8);
-  const h = Math.max(190, body.height + 112);
+  const body = rich(scene, -w / 2 + 32, 0, text, { wrap: w - 60, oy: 0, tips: false });
+  const h = Math.max(190, body.height + 116);
   body.setY(-h / 2 + 88);
   const x = Phaser.Math.Clamp(tx, w / 2 + 20, W - w / 2 - 20);
   // 画面の上の方にある物は、下に出す

@@ -9,7 +9,7 @@ import { bindTip } from './tip.ts';
 import { Tile } from './Tile.ts';
 import { HpBar } from './widgets.ts';
 
-export const ENEMY_W = 560;
+export const ENEMY_W = 440;
 export const ENEMY_H = 480;
 
 function intentText(a: Intent): string {
@@ -49,13 +49,13 @@ export class EnemyView {
       ring: targeted && live ? C.hot : undefined,
       onTap: live ? onTap : null,
     });
-    this.body = art(scene, 0, -44, `enemy_${e.k}`, 190);
-    this.bar = new HpBar(scene, -220, 150, 440, e.hp, e.max, C.hot);
-    this.hpText = label(scene, 220, 104, `${e.hp}/${e.max}`, { ox: 1 });
-    this.guard = new Chip(scene, -110, 200, 'block');
-    this.weak = new Chip(scene, 110, 200, 'weak');
+    this.body = art(scene, 0, -62, `enemy_${e.k}`, 160);
+    this.bar = new HpBar(scene, -190, 144, 380, e.hp, e.max, C.hot);
+    this.hpText = label(scene, 0, 102, `${e.hp}/${e.max}`, { ox: 0.5 });
+    this.guard = new Chip(scene, -100, 200, 'block');
+    this.weak = new Chip(scene, 100, 200, 'weak');
     const name = t(`enemy.${e.k}`);
-    this.tile.add([this.body, label(scene, -220, 104, e.strong ? t('strongName', { name }) : name, { size: 44, color: e.strong ? C.hot : C.ink }), this.hpText, this.bar, this.guard, this.weak]);
+    this.tile.add([this.body, label(scene, 0, 50, e.strong ? t('strongName', { name }) : name, { ox: 0.5, size: 44, color: e.strong ? C.hot : C.ink }), this.hpText, this.bar, this.guard, this.weak]);
     this.setGuard(e.guard);
     this.setWeak(e.weak);
     if (!live) {

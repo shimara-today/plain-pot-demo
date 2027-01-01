@@ -52,7 +52,7 @@ describe('次の煮', () => {
     expect(r.heroes[0]).toMatchObject({ hp: 35, max: 44 });
   });
 
-  test('引き継ぐ数は、1煮目の後が1個、2煮目の後が2個', () => {
+  test('引き継ぐ数は、煮会1の後が1個、煮会2の後が2個', () => {
     const p = emptyProgress();
     const r = camp({});
     r.gear[0]!.d = 1;

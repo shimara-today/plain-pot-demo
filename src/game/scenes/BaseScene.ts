@@ -1,26 +1,31 @@
 import Phaser from 'phaser';
-import { t } from '../../i18n/index.ts';
-import { REFORGE, recipeOf, type BaseGearId, type GearId } from '../../core/data/gear.ts';
-import { finePlus, mixPlus } from '../../core/camp.ts';
+import { t, tr } from '../../i18n/index.ts';
+import { KEEP_JAR_FROM, REFORGE, recipeOf, type BaseGearId, type GearId } from '../../core/data/gear.ts';
+import { mixPlus, traitPlus } from '../../core/camp.ts';
 import { countOf, type RelicId } from '../../core/data/relics.ts';
 import type { Tune } from '../../core/data/tune.ts';
 import type { StyleId } from '../../core/data/styles.ts';
 import { gearNumbers } from '../../core/style.ts';
-import { MAT_IDS, MAT_PAIRS, type MatId } from '../../core/types.ts';
+import { MAT_IDS, MAT_PAIRS, TRAIT_IDS, type MatId } from '../../core/types.ts';
 import { session } from '../session.ts';
 import { C, H, PAD, W, css, label } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { Tile, type TileOpts } from '../ui/Tile.ts';
-import { button, matArt, panel, relicAbout, shortWords } from '../ui/widgets.ts';
+import { rich } from '../ui/rich.ts';
+import { button, matArt, panel, relicAbout, relicsText, shortWords } from '../ui/widgets.ts';
 
 /**
  * 状態から画面全体を描き直す方式の土台。
  * 矢印キーで近くの押せる物へ移り、Enter か Space で押す。
  */
 export abstract class BaseScene extends Phaser.Scene {
-  private focusId: string | null = null;
+  protected focusId: string | null = null;
   /** 画面の上に重ねる説明。どこかを押すと閉じる */
   private overlay: (() => void) | null = null;
+  /** 重ねた画面の中で選ぶ物がある。キー操作は、重ねた物だけに効く */
+  private modal = false;
+  /** 重ねた画面より下にある物の数 */
+  private under = 0;
   /** 2回押しのボタンで、1回押された物 */
   private armed: string | null = null;
 
@@ -30,6 +35,8 @@ export abstract class BaseScene extends Phaser.Scene {
   protected onKey(_key: string): boolean {
     return false;
   }
+  /** どこも選んでいない時の Enter */
+  protected onEnter(): void {}
   /** 画面の中の細かい状態。自動検査が、次に押せるようになるのを待つのに使う */
   protected mark(): string {
     return '';
@@ -47,10 +54,10 @@ export abstract class BaseScene extends Phaser.Scene {
     this.armed = null;
     this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (this.overlay) {
+      if (this.overlay && !(this.modal && e.key !== 'Escape')) {
         this.closeOverlay();
         e.preventDefault();
-      } else if (this.onKey(e.key) || this.navigate(e.key)) e.preventDefault();
+      } else if ((!this.overlay && this.onKey(e.key)) || this.navigate(e.key)) e.preventDefault();
     });
     this.redraw();
   }
@@ -62,13 +69,15 @@ export abstract class BaseScene extends Phaser.Scene {
     for (const c of [...this.children.list]) c.destroy();
     this.cameras.main.setBackgroundColor(C.bg);
     this.draw();
+    this.under = this.children.length;
     if (this.overlay) {
       this.add
         .rectangle(W / 2, H / 2, W, H, C.deep, 0.85)
         .setInteractive()
         .on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => this.closeOverlay());
       this.overlay();
-    } else this.showFocus();
+    }
+    this.showFocus();
     // 作ったばかりの物は、次のフレームから押せる
     this.setMark('busy');
     this.events.off(Phaser.Scenes.Events.UPDATE, this.ready, this);
@@ -76,6 +85,8 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   private ready(): void {
+    // 自動検査が、押せる物の場所を知るのに使う
+    this.game.canvas.dataset.tiles = JSON.stringify(Object.fromEntries(this.tiles().map((x) => [x.id, [x.x, x.y]])));
     this.setMark(`${this.scene.key}:${this.mark()}${this.overlay ? '?' : ''}`);
   }
 
@@ -83,12 +94,14 @@ export abstract class BaseScene extends Phaser.Scene {
     button(this, { id: 'back', x: W - PAD - 130, y: 84, w: 260, h: 130, text, onTap: () => this.back() });
   }
 
-  protected openOverlay(draw: () => void): void {
+  /** modal なら、中の物をキーでも選べる。閉じるのは、外を押すか Escape */
+  protected openOverlay(draw: () => void, modal = false): void {
     this.overlay = draw;
+    this.modal = modal;
     this.redraw();
   }
 
-  private closeOverlay(): void {
+  protected closeOverlay(): void {
     this.overlay = null;
     this.redraw();
   }
@@ -103,20 +116,20 @@ export abstract class BaseScene extends Phaser.Scene {
       const top = (H - h) / 2;
       panel(this, 160, top, W - 320, h);
       label(this, W / 2, top + 76, t('howto'), { display: true, size: 56, ox: 0.5 });
-      rows.forEach(([s, color], i) => label(this, 230, top + 180 + i * 84, s, { size: 44, color }));
+      rows.forEach(([s, color], i) => rich(this, 230, top + 180 + i * 84, s, { size: 44, color }));
       label(this, W / 2, top + h - 48, t('closeHint'), { ox: 0.5, color: C.mut });
       if (chart) button(this, { id: 'chart', x: W - 380, y: top + 76, w: 340, h: 110, text: t('chartButton'), onTap: () => this.openChart(chart.tune, chart.style) });
     });
   }
 
-  /** 作成と合成でできる装備の図。追い煮の混ぜ鍛錬と上質な素材も下に並べる */
+  /** 作成と合成でできる装備の図。無限煮会の強化鍛錬と変わり種も下に並べる */
   protected openChart(tune: Tune, style: StyleId | null): void {
     const mat = (x: number, y: number, k: MatId) => matArt(this, x, y, k, 56);
     const gear = (x: number, y: number, k: GearId, detail = true) => {
       art(this, x + 40, y, `gear_${k}`, 72);
       const name = label(this, x + 90, y, t(`gear.${k}`));
       if (!detail) return;
-      label(this, name.x + name.width + 28, y, shortWords(gearNumbers(tune, style, k)).join(' '), { color: C.mut });
+      rich(this, name.x + name.width + 28, y, shortWords(gearNumbers(tune, style, k)).join(' '), { color: C.mut });
     };
     this.openOverlay(() => {
       panel(this, 30, 16, W - 60, H - 32);
@@ -131,7 +144,8 @@ export abstract class BaseScene extends Phaser.Scene {
       });
 
       label(this, 90, 280, t('chart.reforge'), { color: C.block });
-      (Object.entries(REFORGE) as [BaseGearId, NonNullable<(typeof REFORGE)[GearId]>][]).forEach(([from, to], i) => {
+      (Object.entries(REFORGE) as [BaseGearId, NonNullable<(typeof REFORGE)[GearId]>][]).forEach(([from, base], i) => {
+        const to: Partial<Record<MatId, GearId>> = from === KEEP_JAR_FROM.gear ? { ...base, [KEEP_JAR_FROM.mat]: 'keepJar' } : base;
         const x = 90 + (i % 2) * 910;
         const y = 356 + Math.floor(i / 2) * 176;
         const mats = MAT_IDS.filter((m) => to[m]);
@@ -144,18 +158,19 @@ export abstract class BaseScene extends Phaser.Scene {
         });
       });
 
-      label(this, 90, 884, t('chart.extra'), { color: C.hot });
+      rich(this, 90, 884, tr('chart.extra'), { color: C.hot });
       MAT_PAIRS.forEach(([a, b], i) => {
         const x = 90 + i * 610;
         const [key, n] = mixPlus(tune, a, b)!;
         mat(x + 30, 944, a);
         mat(x + 96, 944, b);
-        label(this, x + 144, 944, t(`plus.${key}`, { n }));
+        rich(this, x + 144, 944, tr(`plus.${key}`, { n }));
       });
-      MAT_IDS.forEach((k, i) => {
-        const [key, n] = finePlus(tune, k);
-        matArt(this, 120 + i * 610, 1012, k, 56, true);
-        label(this, 234 + i * 610, 1012, t(`plus.${key}`, { n }));
+      TRAIT_IDS.forEach((k, i) => {
+        const [key, n] = traitPlus(tune, k);
+        const x = 90 + i * 352;
+        art(this, x + 28, 1012, `trait_${k}`, 52);
+        rich(this, x + 64, 1012, `${t(`trait.${k}`)} ${tr(`plus.${key}`, { n })}`);
       });
     });
   }
@@ -163,7 +178,7 @@ export abstract class BaseScene extends Phaser.Scene {
   /** 煮物か図鑑を見るボタン。図鑑が空なら押せない。戻ると、今の画面になる */
   protected relicsButton(at: { x: number; y: number; w: number; h: number }): void {
     const seen = session.progress.codex.length;
-    const text = session.owned.length ? t('relicsButton', { n: session.course.equipped.length }) : t('codexButton', { n: seen });
+    const text = session.owned.length ? relicsText(session.course.equipped.length, session.stew) : t('codexButton', { n: seen });
     button(this, { ...at, id: 'relics', text, onTap: seen ? () => this.scene.start('Relics', { from: this.scene.key }) : null });
   }
 
@@ -171,33 +186,41 @@ export abstract class BaseScene extends Phaser.Scene {
     button(this, { id: 'help', x, y, w: 130, h: 130, text: t('help'), size: 56, onTap });
   }
 
-  /** この煮で効いている煮物の絵。押すと効果を出す。x は左端 */
-  protected relicStrip(x: number, y: number, relics: readonly RelicId[], extra = false): void {
+  /** この煮会で効いている煮物の絵。押すと効果を出す。x は左端。onTap があれば、そちらを行う */
+  protected relicStrip(x: number, y: number, relics: readonly RelicId[], extra = false, onTap?: () => void): void {
     const ids = [...new Set(relics)];
-    if (!ids.length) return;
-    const w = ids.length * 72 + 24;
-    const strip = new Tile(this, { id: 'using', x: x + w / 2, y, w, h: 100, color: C.panel, onTap: () => this.openRelics(relics, extra) });
+    if (!ids.length && !onTap) return;
+    // 4つからは小さくして、2段に並べる
+    const small = ids.length > 3;
+    const cols = small ? Math.ceil(ids.length / 2) : Math.max(1, ids.length);
+    const step = small ? 52 : 72;
+    const w = cols * step + 24;
+    const strip = new Tile(this, { id: 'using', x: x + w / 2, y, w, h: small ? 120 : 100, color: C.panel, onTap: onTap ?? (() => this.openRelics(relics, extra)) });
     ids.forEach((id, i) => {
-      const at = (i - (ids.length - 1) / 2) * 72;
-      strip.add(art(this, at, 0, `relic_${id}`, 60));
+      const at = ((i % cols) - (cols - 1) / 2) * step;
+      const row = small ? (i < cols ? -28 : 28) : 0;
+      strip.add(art(this, at, row, `relic_${id}`, small ? 48 : 60));
       const n = countOf(relics, id);
-      if (n > 1) strip.add(label(this, at + 40, 24, t('times', { n }), { ox: 1, color: C.ok }).setStroke(css(C.deep), 10));
+      if (n > 1) strip.add(label(this, at + step / 2 + 4, row + (small ? 12 : 24), small ? `${n}` : t('times', { n }), { ox: 1, color: C.ok, size: small ? 32 : 40 }).setStroke(css(C.deep), 10));
     });
   }
 
   private openRelics(relics: readonly RelicId[], extra: boolean): void {
+    const ids = [...new Set(relics)];
+    const many = ids.length > 4;
     this.openOverlay(() => {
-      panel(this, 260, 190, W - 520, 700);
-      label(this, W / 2, 266, t('relicsUsing'), { display: true, size: 50, ox: 0.5 });
-      [...new Set(relics)].forEach((id, i) => {
+      panel(this, many ? 60 : 260, 100, W - (many ? 120 : 520), 880);
+      label(this, W / 2, 170, t('relicsUsing'), { display: true, size: 50, ox: 0.5 });
+      ids.forEach((id, i) => {
         const n = countOf(relics, id);
         const name = n > 1 ? t('join.items', { a: t(`relic.${id}`), b: t('times', { n }) }) : t(`relic.${id}`);
-        const y = 400 + i * 160;
-        art(this, 370, y, `relic_${id}`, 120);
-        label(this, 460, y - 34, name, { size: 50 });
-        label(this, 460, y + 34, relicAbout(id, n, extra), { size: 44, color: C.mut });
+        const x = many ? 110 + (i % 2) * 870 : 310;
+        const y = 290 + (many ? Math.floor(i / 2) * 132 : i * 150);
+        art(this, x + 55, y, `relic_${id}`, 100);
+        label(this, x + 126, y - 30, name, { size: 46 });
+        rich(this, x + 126, y + 30, relicAbout(id, n, extra), { color: C.mut, tips: false });
       });
-      label(this, W / 2, 846, t('closeHint'), { ox: 0.5, color: C.mut });
+      label(this, W / 2, 940, t('closeHint'), { ox: 0.5, color: C.mut });
     });
   }
 
@@ -222,7 +245,8 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   private tiles(): Tile[] {
-    return this.children.getChildren().filter((c): c is Tile => c instanceof Tile && !!c.onTap);
+    // 重ねた画面が出ている間は、下の物を選べない
+    return this.children.getChildren().slice(this.overlay ? this.under : 0).filter((c): c is Tile => c instanceof Tile && !!c.onTap);
   }
 
   private showFocus(): void {
@@ -237,8 +261,9 @@ export abstract class BaseScene extends Phaser.Scene {
     const tiles = this.tiles();
     const now = tiles.find((x) => x.id === this.focusId);
     if (key === 'Enter' || key === ' ') {
-      now?.onTap!();
-      return !!now;
+      if (now) now.onTap!();
+      else this.onEnter();
+      return true;
     }
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];
     if (!dir || !tiles.length) return false;

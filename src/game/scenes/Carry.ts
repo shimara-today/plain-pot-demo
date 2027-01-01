@@ -4,11 +4,11 @@ import { maxHp, startHp } from '../../core/style.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
-import { button, gearCard, styleBadge } from '../ui/widgets.ts';
+import { button, gearCard, stewName, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
-/** 次の煮へ持っていく装備を選ぶ。追い煮へは全部持っていくので、確かめるだけ */
+/** 次の煮会へ持っていく装備を選ぶ。無限煮会へは全部持っていくので、確かめるだけ */
 export class Carry extends BaseScene {
   private picked: number[] = [];
 
@@ -40,11 +40,11 @@ export class Carry extends BaseScene {
     label(this, W / 2, 400, from === to ? t('hpOf', { hp: to, max }) : t('carryHp', { from, to }), { ox: 0.5, size: 60 });
 
     const y = 560;
-    button(this, { id: 'go', x: W / 2, y, w: 660, h: 150, text: t('nextStew', { n: session.stew }), primary: true, size: 52, onTap: () => this.start() });
+    button(this, { id: 'go', x: W / 2, y, w: 660, h: 150, text: t('nextStew', { stew: stewName(session.stew) }), primary: true, size: 52, onTap: () => this.start() });
     if (session.progress.codex.length) this.relicsButton({ x: W / 2 + 600, y, w: 460, h: 150 });
 
     if (!n && !extra) return;
-    // 追い煮は、始まった時の装備（全回復、補充、ごった煮の分を含む）を見せる
+    // 無限煮会は、始まった時の装備（全回復、補充、ごった煮の分を含む）を見せる
     const gear = extra ? session.preview().gear : course.chest;
     gear.forEach((g, i) => {
       const on = this.picked.includes(g.id);

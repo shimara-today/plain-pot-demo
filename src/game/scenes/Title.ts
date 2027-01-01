@@ -3,7 +3,7 @@ import { canExtend, courseDone } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
 import { C, W, label } from '../theme.ts';
-import { button } from '../ui/widgets.ts';
+import { button, stewName } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -18,7 +18,9 @@ export class Title extends BaseScene {
     const { run, progress, course } = session;
     label(this, W / 2, 200, t('title'), { display: true, size: 170, ox: 0.5 });
     if (progress.plays) label(this, W / 2, 340, t('record', { plays: progress.plays, wins: progress.wins }), { ox: 0.5, color: C.mut });
-    if (progress.best > STEWS) label(this, W / 2, 394, t('bestRecord', { n: progress.best }), { ox: 0.5, color: C.ok });
+    if (progress.best > STEWS) label(this, W / 2, 394, t('bestRecord', { n: stewName(progress.best) }), { ox: 0.5, color: C.ok });
+
+    if (course.custom) label(this, W - 40, 60, t('custom'), { ox: 1, size: 46, color: C.hot });
 
     const openStyle = () => {
       session.openCourse();
@@ -39,14 +41,14 @@ export class Title extends BaseScene {
       button(this, { ...left, text: t('toFinal'), onTap: () => this.scene.start('Final') });
       button(this, { ...right, text: t('newCourse'), onTap: openStyle });
     } else if (run) {
-      const text = run.phase === 'pot' ? t('resumePot', { stew: run.stew }) : t('resume', { stew: run.stew, fight: run.phase === 'road' ? run.fight + 1 : run.fight });
+      const text = run.phase === 'pot' ? t('resumePot', { stew: stewName(run.stew) }) : t('resume', { stew: stewName(run.stew), fight: run.phase === 'road' ? run.fight + 1 : run.fight });
       button(this, { ...left, text, onTap: () => this.scene.start(sceneFor(run)) });
       restart();
     } else if (canExtend(course)) {
       button(this, { ...left, text: t('toFinal'), onTap: () => this.scene.start('Final') });
       restart();
     } else if (course.style) {
-      button(this, { ...left, text: t('nextStew', { n: session.stew }), onTap: () => this.scene.start('Carry') });
+      button(this, { ...left, text: t('nextStew', { stew: stewName(session.stew) }), onTap: () => this.scene.start('Carry') });
       restart();
     } else {
       button(this, { ...at, id: 'start', x: W / 2, w: 640, text: course.offer.length ? t('styleTitle') : t('start'), primary: true, size: 60, onTap: openStyle });

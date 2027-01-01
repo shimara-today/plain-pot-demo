@@ -25,7 +25,7 @@ test('途中経過と煮物を保存して読み直せる', () => {
     plays: 2,
     wins: 1,
     best: 1,
-    course: { counts: { fang1: 2 }, ended: false, stews: [{ win: true, fight: 7, turns: 30, relic: 'fang1' }], owned: ['fang1'], equipped: ['fang1'], style: 'guard', offer: ['guard', 'fist', 'last'], lost: 3, chest: [] },
+    course: { counts: { fang1: 2 }, ended: false, stews: [{ win: true, fight: 7, turns: 30, relic: 'fang1' }], owned: ['fang1'], equipped: ['fang1'], style: 'guard', offer: ['guard', 'fist', 'last'], lost: 3, chest: [], custom: null },
   };
   a.saveProgress(p);
   const b = createStore(() => s);
@@ -35,7 +35,7 @@ test('途中経過と煮物を保存して読み直せる', () => {
   expect(b.loadRun()).toBeNull();
 });
 
-test.each(['{', 'null', '{"version":0,"run":{}}', '{"version":4,"run":{"phase":"battle"}}'])(
+test.each(['{', 'null', '{"version":0,"run":{}}', '{"version":5,"run":{"phase":"battle"}}'])(
   '読めない途中経過 %s は捨て、図鑑は残す',
   (bad) => {
     const s = fake();

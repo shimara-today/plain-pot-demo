@@ -1,4 +1,5 @@
 import type { MatId } from '../types.ts';
+import { isExtra } from './extra.ts';
 
 export type Series = MatId | 'mix';
 export type Rank = 1 | 2 | 3;
@@ -8,8 +9,12 @@ export const SERIES: readonly Series[] = ['fang', 'hide', 'core', 'mix'];
 export const RANKS: readonly Rank[] = [1, 2, 3];
 export const RELIC_IDS: readonly RelicId[] = SERIES.flatMap((s) => RANKS.map((r): RelicId => `${s}${r}`));
 export const RELIC_SLOTS = 3;
+/** 付けられる煮物の数。無限煮会では、煮会の番号と同じだけ（9つまで） */
+export const relicSlots = (stew: number): number => (isExtra(stew) ? Math.min(9, stew) : RELIC_SLOTS);
+/** 強敵が落とす煮物の、★1、★2、★3の出やすさ（％） */
+export const DROP_RANKS: readonly [Rank, number][] = [[1, 60], [2, 30], [3, 10]];
 
-/** 同じ煮物を重ねて持っている数。追い煮では、数だけ効果が増える */
+/** 同じ煮物を重ねて持っている数。無限煮会では、数だけ効果が増える */
 export const countOf = (relics: readonly RelicId[], id: RelicId): number => relics.filter((x) => x === id).length;
 
 /** 重ねた数から、効果の大きさが変わる煮物。ほかの煮物は、数がそのまま大きさ */

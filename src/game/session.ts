@@ -1,9 +1,13 @@
 import type { RelicId } from '../core/data/relics.ts';
+import { isExtra } from '../core/data/extra.ts';
 import type { StyleId } from '../core/data/styles.ts';
-import { DEFAULT_TUNE, type Tune } from '../core/data/tune.ts';
+import { changedOnly, DEFAULT_TUNE, type Tune } from '../core/data/tune.ts';
 import {
+  canSwapRelics,
   chooseStyle,
+  collect,
   courseDone,
+  customTune,
   emptyCourse,
   emptyProgress,
   endCourse,
@@ -13,6 +17,7 @@ import {
   skipsPot,
   startOf,
   stewNo,
+  syncRelics,
   toggleRelic,
   type Course,
   type Progress,
@@ -25,13 +30,18 @@ import { createStore } from '../platform/save.ts';
 const store = createStore(() => window.localStorage);
 const newSeed = () => (Math.random() * 2 ** 31) | 0;
 
-/** 画面をまたいで使う、今の煮と記録。変えたら必ず保存する */
+/** 画面をまたいで使う、今の煮会と記録。変えたら必ず保存する */
 class Session {
   progress: Progress = store.loadProgress();
   run: Run | null = store.loadRun();
   result: StewResult | null = null;
-  /** 新しい煮に使う数値。デバッグ画面を開いた時だけ、変えた値になる */
-  tune: Tune = DEFAULT_TUNE;
+  /** デバッグ画面を開いた時だけ、変えた値になる */
+  private base: Tune = DEFAULT_TUNE;
+
+  /** 新しい煮に使う数値。カスタムゲームなら、そのコースの数値 */
+  get tune(): Tune {
+    return customTune(this.course) ?? this.base;
+  }
 
   get canSave(): boolean {
     return store.ok;
@@ -39,7 +49,7 @@ class Session {
   get course(): Course {
     return this.progress.course;
   }
-  /** 今の煮の番号。コースが終わっていれば最後の番号 */
+  /** 今の煮会の番号。コースが終わっていれば最後の番号 */
   get stew(): number {
     return this.run?.stew ?? stewNo(this.course);
   }
@@ -56,14 +66,14 @@ class Session {
     this.save();
   }
 
-  /** 流儀を選んで、1煮目を始める */
+  /** 流儀を選んで、煮会1を始める */
   chooseStyle(style: StyleId, seed?: number): boolean {
     if (!chooseStyle(this.course, style)) return false;
     this.begin([], seed);
     return true;
   }
 
-  /** 次の煮を始める。carry は、前の煮から引き継ぐ装備の番号。追い煮へは全部持っていく */
+  /** 次の煮会を始める。carry は、前の煮会から引き継ぐ装備の番号。無限煮会へは全部持っていく */
   begin(carry: readonly number[] = [], seed = newSeed()): void {
     const { course, tune } = this;
     const stew = stewNo(course);
@@ -72,14 +82,14 @@ class Session {
     this.save();
   }
 
-  /** 次の煮を始めた時の状態。保存はしない */
+  /** 次の煮会を始めた時の状態。保存はしない */
   preview(): Run {
     const { course, tune } = this;
     const stew = stewNo(course);
     return newRun(0, relicsFor(course, stew), tune, stew, startOf(course, tune));
   }
 
-  /** 追い煮へ進まずに、コースを終える */
+  /** 無限煮会へ進まずに、コースを終える */
   endCourse(): void {
     if (endCourse(this.course)) this.save();
   }
@@ -94,19 +104,23 @@ class Session {
   act(a: Action): GameEvent[] | null {
     const events = this.run && act(this.run, a);
     if (!events) return null;
-    // 最後の煮に負けた時は、大釜を通らないので、ここで記録する
+    if (events.some((e) => e.type === 'win' && e.relics)) {
+      collect(this.progress, this.run!);
+      store.saveProgress(this.progress);
+    }
+    // 最後の煮会に負けた時は、大釜を通らないので、ここで記録する
     if (this.skipsPot) this.finish();
     else store.saveRun(this.run);
     return events;
   }
 
-  /** 最後の煮に負けた */
+  /** 最後の煮会に負けた */
   get skipsPot(): boolean {
     const run = this.run;
     return !!run && run.phase === 'pot' && skipsPot(run.stew, run.win);
   }
 
-  /** 選んだ素材を煮込んで、煮を終える */
+  /** 選んだ素材を煮込んで、煮会を終える */
   finish(mats?: Mats): void {
     if (!this.run || this.run.phase !== 'pot') return;
     this.result = settle(this.progress, this.run, mats);
@@ -114,8 +128,31 @@ class Session {
     this.save();
   }
 
+  /** 煮物を付け替えられるか。無限煮会の戦や出来事の途中では変えられない */
+  get canToggle(): boolean {
+    const { run } = this;
+    return !run || run.phase === 'pot' || canSwapRelics(run) || !isExtra(run.stew);
+  }
+
+  /** 煮物を付け外しする。無限煮会の途中なら、すぐ効く */
   toggleRelic(id: RelicId): void {
-    if (toggleRelic(this.course, id)) this.save();
+    if (!this.canToggle || !toggleRelic(this.course, id, this.stew)) return;
+    if (this.run && canSwapRelics(this.run)) syncRelics(this.course, this.run);
+    this.save();
+  }
+
+  /** カスタムゲームの画面で使う数値 */
+  get custom(): Tune {
+    return store.loadCustom() ?? structuredClone(DEFAULT_TUNE);
+  }
+  saveCustom(t: Tune): void {
+    store.saveCustom(t);
+  }
+  /** 今のコースを捨てて、変えた数値でコースを始める。記録と図鑑には残らない */
+  startCustom(): void {
+    this.progress.course = { ...emptyCourse(), custom: changedOnly(this.custom) };
+    this.run = null;
+    this.openCourse();
   }
 
   save(): void {
@@ -125,17 +162,20 @@ class Session {
 
   /** デバッグ用：保存した数値を使う */
   loadTune(): void {
-    this.tune = store.loadTune() ?? structuredClone(DEFAULT_TUNE);
+    this.base = store.loadTune() ?? structuredClone(DEFAULT_TUNE);
   }
 
-  /** デバッグ用：数値を変える。今の煮にも効かせる */
+  /** デバッグ用：数値を変える。今の煮会にも効かせる */
   setTune(t: Tune): void {
-    this.tune = t;
-    store.saveTune(t);
+    if (this.course.custom) this.course.custom = changedOnly(t);
+    else {
+      this.base = t;
+      store.saveTune(t);
+    }
     if (this.run) {
       this.run.tune = structuredClone(t);
-      this.save();
     }
+    this.save();
   }
 
   /** デバッグ用：記録をすべて消す */

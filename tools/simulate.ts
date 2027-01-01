@@ -1,26 +1,26 @@
 /**
- * 自動プレイで勝率などを測る。コース（3煮）を通しで遊ぶ。
+ * 自動プレイで勝率などを測る。コース（3つの煮会）を通しで遊ぶ。
  * 使い方：npm run simulate -- [回数] [変える数値のJSON] [quick|extra]
  * 例：npm run simulate -- 300 '{"fights":5,"gear":{"flame":{"atk":9}}}'
  * 回数は、流儀1つあたりのコース数。JSON はデバッグ画面の「値をコピー」と同じ形。書かなかった項目は初期値になる。
  * quick を付けると、上手い打ち方の流儀ごとの勝率だけを出す（数値の当たりを探す時に使う）。
- * extra を付けると、3煮目に勝ったコースを追い煮へ進めて、何煮目まで行けるかを出す。
+ * extra を付けると、煮会3に勝ったコースを無限煮会へ進めて、何つ目の煮会まで行けるかを出す。
  */
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { alive } from '../src/core/battle.ts';
-import { afterMix, afterRepair, afterReforge, canMix, canRepair, crafted, gearFull, haveMat, reforgeOf, releaseHeal, repairCost } from '../src/core/camp.ts';
+import { alive, jarPicks } from '../src/core/battle.ts';
+import { afterMix, afterRepair, afterReforge, brewPlus, canDrink, canMix, canRepair, canStuff, crafted, gearFull, haveMat, reforgeOf, releaseHeal, repairCost } from '../src/core/camp.ts';
 import { potMats, relicOf } from '../src/core/cauldron.ts';
 import { isExtra, STEWS } from '../src/core/data/extra.ts';
-import { GEAR_IDS, recipeOf, REFORGE, type GearId } from '../src/core/data/gear.ts';
-import { RELIC_SLOTS, type RelicId } from '../src/core/data/relics.ts';
+import { GEAR_IDS, isJar, recipeOf, REFORGE, type GearId } from '../src/core/data/gear.ts';
+import { relicSlots, type RelicId } from '../src/core/data/relics.ts';
 import { STYLE_IDS, type StyleId } from '../src/core/data/styles.ts';
 import { readTune } from '../src/core/data/tune.ts';
-import { carryCount, emptyProgress, relicsFor, settle, startOf, type Progress } from '../src/core/progress.ts';
+import { carryCount, collect, emptyProgress, relicsFor, settle, startOf, type Progress } from '../src/core/progress.ts';
 import { canChoose } from '../src/core/road.ts';
 import { act, newRun, type Start } from '../src/core/run.ts';
 import { statsOf } from '../src/core/style.ts';
-import { MAT_IDS, type Action, type Gear, type MatId, type Run } from '../src/core/types.ts';
+import { MAT_IDS, TRAIT_IDS, type Action, type Gear, type MatId, type Run, type TraitId } from '../src/core/types.ts';
 
 interface Policy {
   /** 守りだけの装備（盾など）を使う */
@@ -52,13 +52,13 @@ function rate1(r: Run, p: Policy, g: Pick<Gear, 'k' | 'lv' | 'plus'>): number {
 }
 
 /** 残り耐久 d の装備の値打ち。散り際の流儀は、最後の一振りが大きい */
-const worth = (r: Run, p: Policy, g: Gear, d = g.d): number => (d > 0 ? (d + (r.style === 'last' ? r.tune.style.lastMult - 1 : 0)) * value(r, p, g) : 0);
+const worth = (r: Run, p: Policy, g: Gear, d = g.d): number => g.inside ? 4 * d + g.inside.reduce((s, x) => s + worth(r, p, x), 0) : (d > 0 ? (d + (r.style === 'last' ? r.tune.style.lastMult - 1 : 0)) * value(r, p, g) : 0);
 
 const clone = (r: Run): Run => ({
   ...r,
   mats: { ...r.mats },
-  fine: { ...r.fine },
-  gear: r.gear.map((g) => ({ ...g })),
+  fine: { fang: { ...r.fine.fang }, hide: { ...r.fine.hide }, core: { ...r.fine.core } },
+  gear: r.gear.map((g) => ({ ...g, ...(g.inside ? { inside: g.inside.map((x) => ({ ...x })) } : {}) })),
   heroes: r.heroes.map((h) => ({ ...h })),
   battle: r.battle && { ...r.battle, enemies: r.battle.enemies.map((e) => ({ ...e })) },
   stats: { ...r.stats },
@@ -69,7 +69,15 @@ function battleMoves(r: Run, p: Policy): Action[] {
   const targets = alive(r.battle!);
   const seen = new Set<string>();
   for (const g of [...r.gear, null]) {
-    // Lv と補正は追い煮でだけ効くので、それより前は同じ装備とみなす
+    if (g?.inside) {
+      // 壺は、中の1つか、値打ちの高い2つを使う
+      const items = [...g.inside].sort((a, b) => value(r, p, b) - value(r, p, a));
+      const n = jarPicks(r, g);
+      const uses = [...(n ? items.map((x) => [x.id]) : []), ...(n > 1 ? [items.slice(0, n).map((x) => x.id)] : [])];
+      for (const inside of uses) out.push({ type: 'useGear', gearId: g.id, targetId: targets[0]!.id, inside });
+      continue;
+    }
+    // Lv と補正は無限煮会でだけ効くので、それより前は同じ装備とみなす
     const key = g ? `${g.k}${g.d}${isExtra(r.stew) ? `${g.lv}${JSON.stringify(g.plus)}` : ''}` : 'fist';
     if ((g && (g.d <= 0 || !value(r, p, g))) || seen.has(key)) continue;
     seen.add(key);
@@ -109,8 +117,8 @@ function search(r: Run, p: Policy, depth: number): [number, Action | null] {
   return best;
 }
 
-/** 上質な素材があれば先に使う */
-const fineOf = (r: Run, mat: MatId, n: number): number => Math.min(n, r.fine[mat]);
+/** 変わり種があれば先に使う */
+const fineOf = (r: Run, mat: MatId, n: number): TraitId[] => TRAIT_IDS.flatMap((t) => Array<TraitId>(r.fine[mat][t] ?? 0).fill(t)).slice(0, n);
 
 /** 装備の値打ちが一番増える使い方を選ぶ。増えなければ null */
 function campMove(r: Run, p: Policy): Action | null {
@@ -121,12 +129,19 @@ function campMove(r: Run, p: Policy): Action | null {
   const consider = (g: number, a: Action) => {
     if (g > gain) [gain, best] = [g, a];
   };
+  // 枠がいっぱいなら、値打ちの低い装備を壺へ移して、作る場所を空ける
+  const jar = gearFull(r) && r.gear.find((g) => g.inside && g.inside.length < r.tune.extra.jarSize);
+  if (jar) {
+    const low = r.gear.filter((g) => canStuff(r, jar, g)).sort((a, b) => worth(r, p, a) - worth(r, p, b))[0];
+    if (low) return { type: 'stuff', jarId: jar.id, gearId: low.id };
+  }
+  if (r.found) return { type: 'takeJar', replaceId: [...r.gear].filter((g) => !isJar(g.k)).sort((a, b) => worth(r, p, a) - worth(r, p, b))[0]?.id };
   for (const a of MAT_IDS)
     for (const b of MAT_IDS) {
       const k = recipeOf(a, b);
       if (!k || a > b || !haveMat(r, a) || !haveMat(r, b)) continue;
-      const fine = { fineA: r.fine[a] > 0, fineB: r.fine[b] > 0 };
-      const add = worth(r, p, crafted(r, k, a, b, fine.fineA, fine.fineB)) - 2 * hold;
+      const fine = { traitA: fineOf(r, a, 1)[0], traitB: fineOf(r, b, 1)[0] };
+      const add = worth(r, p, crafted(r, k, [fine.traitA, fine.traitB])) - 2 * hold;
       if (!gearFull(r)) consider(add, { type: 'craft', a, b, ...fine });
       // 回復は、体力1が装備の値打ち2くらい
       else for (const g of r.gear) consider(add - worth(r, p, g) + releaseHeal(r, g) * 2, { type: 'craft', a, b, replaceId: g.id, ...fine });
@@ -135,22 +150,31 @@ function campMove(r: Run, p: Policy): Action | null {
     for (const g of r.gear) {
       const cost = repairCost(r) * hold;
       const fine = fineOf(r, mat, repairCost(r));
-      if (p.repair && canRepair(r, mat, g)) consider(worth(r, p, afterRepair(r, g, mat, fine)) - worth(r, p, g) - cost, { type: 'repair', mat, gearId: g.id, fine });
+      if (p.repair && canRepair(r, mat, g)) consider(worth(r, p, afterRepair(r, g, fine)) - worth(r, p, g) - cost, { type: 'repair', mat, gearId: g.id, traits: fine });
       const k = p.reforge && reforgeOf(r, mat, g);
-      if (k) consider(worth(r, p, afterReforge(r, g, k, mat, fine)) - worth(r, p, g) - cost, { type: 'reforge', mat, gearId: g.id, fine });
+      if (k) consider(worth(r, p, afterReforge(r, g, k, fine)) - worth(r, p, g) - cost, { type: 'reforge', mat, gearId: g.id, traits: fine });
     }
   if (isExtra(r.stew) && p.repair)
     for (const a of MAT_IDS)
       for (const b of MAT_IDS)
         for (const g of r.gear) {
           if (a >= b || !canMix(r, a, b, g)) continue;
-          const fine = { fineA: r.fine[a] > 0, fineB: r.fine[b] > 0 };
-          consider(worth(r, p, afterMix(r, g, a, b, fine.fineA, fine.fineB)) - worth(r, p, g) - 2 * hold, { type: 'mix', a, b, gearId: g.id, ...fine });
+          const fine = { traitA: fineOf(r, a, 1)[0], traitB: fineOf(r, b, 1)[0] };
+          consider(worth(r, p, afterMix(r, g, a, b, [fine.traitA, fine.traitB])) - worth(r, p, g) - 2 * hold, { type: 'mix', a, b, gearId: g.id, ...fine });
         }
+  // 煮汁の値打ちは、次の戦が4ターンほど続くと見積もる
+  if (canDrink(r) && p.repair)
+    for (const a of MAT_IDS)
+      for (const b of MAT_IDS) {
+        if (a > b || haveMat(r, a) < (a === b ? 2 : 1) || !haveMat(r, b)) continue;
+        const [traitA, traitB] = a === b ? fineOf(r, a, 2) : [fineOf(r, a, 1)[0], fineOf(r, b, 1)[0]];
+        const n = brewPlus(r, a, b, [traitA, traitB]);
+        consider(((n.atk ?? 0) + (n.block ?? 0) * 0.75 + (n.heal ?? 0) * 0.85 + (n.all ?? 0) * 0.4 + (n.thorns ?? 0)) * 4 - 2 * hold, { type: 'drink', a, b, traitA, traitB });
+      }
   return best;
 }
 
-/** 追い煮の行き先。体力が少なければ出来事へ、多ければ強敵へ行く */
+/** 無限煮会の行き先。体力が少なければ出来事へ、多ければ強敵へ行く */
 function roadMove(r: Run): Action {
   const h = r.heroes[0]!;
   const rate = h.hp / h.max;
@@ -168,11 +192,12 @@ function eventMove(r: Run, p: Policy): Action {
   const trade = [...MAT_IDS].sort((a, b) => r.mats[b] - r.mats[a])[0]!;
   switch (r.event!) {
     case 'peddler':
+      if (canChoose(r, 'jar') && !gearFull(r) && !r.gear.some((g) => isJar(g.k))) return { type: 'chooseEvent', option: 'jar' };
       return { type: 'chooseEvent', option: canChoose(r, trade) ? trade : 'pass' };
     case 'spring':
       return { type: 'chooseEvent', option: rate < 0.7 ? 'drink' : 'gather' };
     case 'forge': {
-      const gear = [...r.gear].sort((a, b) => value(r, p, b) - value(r, p, a))[0];
+      const gear = r.gear.filter((g) => !isJar(g.k)).sort((a, b) => value(r, p, b) - value(r, p, a))[0];
       return rate > 0.7 && gear && canChoose(r, 'hammer') ? { type: 'chooseEvent', option: 'hammer', gearId: gear.id } : { type: 'chooseEvent', option: 'pass' };
     }
     case 'oddPot':
@@ -180,7 +205,7 @@ function eventMove(r: Run, p: Policy): Action {
   }
 }
 
-/** 1煮の結果 */
+/** 1煮会の結果 */
 interface Stew {
   win: boolean;
   hp: number;
@@ -194,11 +219,11 @@ interface Stew {
   made: GearId[];
 }
 
-function play(seed: number, p: Policy, relics: readonly RelicId[], stew: number, start: Start): [Run, Stew] {
+function play(seed: number, p: Policy, relics: readonly RelicId[], stew: number, start: Start, progress: Progress): [Run, Stew] {
   const r = newRun(seed, relics, tune, stew, start);
   const made: GearId[] = [];
   while (r.phase !== 'pot') {
-    // 追い煮は敵が多く長いので、読みを1手浅くして時間を抑える
+    // 無限煮会は敵が多く長いので、読みを1手浅くして時間を抑える
     const a: Action =
       r.phase === 'battle'
         ? bestUse(r, p, isExtra(stew) ? 2 : 3)
@@ -209,23 +234,24 @@ function play(seed: number, p: Policy, relics: readonly RelicId[], stew: number,
             : (campMove(r, p) ?? { type: 'leaveCamp' });
     const events = act(r, a);
     if (!events) throw new Error(`できない行動：${JSON.stringify(a)}`);
+    if (events.some((e) => e.type === 'win')) collect(progress, r);
     for (const e of events) if (e.type === 'crafted' || e.type === 'reforged') made.push(e.k);
   }
   const { turns, repair, reforge, craft, broke } = r.stats;
   return [r, { win: r.win, hp: r.heroes[0]!.hp, turns, repair, reforge, craft, broke, pot: relicOf(potMats(r), tune)?.count ?? 0, made }];
 }
 
-/** 追い煮で装備する煮物の、選ぶ順の目安 */
+/** 無限煮会で装備する煮物の、選ぶ順の目安 */
 const LIKED: Record<RelicId, number> = {
   mix3: 9, fang3: 8, fang1: 7, hide3: 7, hide1: 5, mix2: 5, fang2: 4, core3: 4, core2: 3, mix1: 3, hide2: 2, core1: 1,
 };
 
-/** 追い煮がいつまでも終わらない組み合わせがないかを見るための、打ち切り */
+/** 無限煮会がいつまでも終わらない組み合わせがないかを見るための、打ち切り */
 const CAP = 30;
 
 /**
- * 続けて stews 煮。煮物は手に入れた順に3つまで使う。引き継ぐ装備は、値打ちの高い順。
- * extra なら、3煮目に勝ったコースを、負けるまで追い煮へ進める。
+ * 続けて stews 煮会。煮物は手に入れた順に、枠の数まで使う。引き継ぐ装備は、値打ちの高い順。
+ * extra なら、煮会3に勝ったコースを、負けるまで無限煮会へ進める。
  */
 function playCourse(seed: number, p: Policy, style: StyleId, stews: number, extra = false): Stew[] {
   const progress: Progress = emptyProgress();
@@ -237,11 +263,11 @@ function playCourse(seed: number, p: Policy, style: StyleId, stews: number, extr
     const prev = last;
     const rank = (g: Gear) => worth(prev!, p, g) * 100 + worth(prev!, p, g, g.max);
     const stew = i + 1;
-    // 追い煮では、重ねた数の多い、強い煮物を選ぶ
-    if (isExtra(stew)) course.equipped = [...course.owned].sort((a, b) => LIKED[b] * course.counts[b]! - LIKED[a] * course.counts[a]!).slice(0, RELIC_SLOTS);
+    // 無限煮会では、重ねた数の多い、強い煮物を選ぶ
+    if (isExtra(stew)) course.equipped = [...course.owned].sort((a, b) => LIKED[b] * course.counts[b]! - LIKED[a] * course.counts[a]!).slice(0, relicSlots(stew));
     const ids = prev && !isExtra(stew) ? [...course.chest].sort((a, b) => rank(b) - rank(a)).slice(0, carryCount(course, tune)).map((g) => g.id) : [];
-    // 最初の3煮のシードは、前の記録と比べられるように変えない
-    const [run, result] = play(i < STEWS ? seed * STEWS + i : seed * CAP + i, p, relicsFor(course, stew), stew, startOf(course, tune, ids));
+    // 最初の3つの煮会のシードは、前の記録と比べられるように変えない
+    const [run, result] = play(i < STEWS ? seed * STEWS + i : seed * CAP + i, p, relicsFor(course, stew), stew, startOf(course, tune, ids), progress);
     settle(progress, run);
     last = run;
     out.push(result);
@@ -295,7 +321,7 @@ async function main(): Promise<void> {
     pct(avg(courses, (c) => Number(c.every((h) => h.win)))),
   ];
 
-  /** 素材の取っておき方は、本番とは別のシードで、1煮目の成績が一番良いものを選ぶ */
+  /** 素材の取っておき方は、本番とは別のシードで、煮会1の成績が一番良いものを選ぶ */
   const run = async (base: Omit<Policy, 'hold'>, style: StyleId, n: number, extra = false) => {
     const tried = await Promise.all(
       [0, 5, 10, 15].map(async (hold) => {
@@ -316,9 +342,9 @@ async function main(): Promise<void> {
   ];
   if (process.argv[4] === 'extra') {
     const all = await Promise.all(STYLE_IDS.map((style) => run({ guard: true, repair: true, reforge: true }, style, N, true)));
-    console.log(`追い煮（流儀1つあたり${N}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);
-    console.log('「何煮目まで」は、追い煮へ進んだコースのうち、その煮に挑めた割合\n');
-    console.log('| 流儀 | 追い煮へ | 5煮目 | 6煮目 | 7煮目 | 10煮目 | 中央の煮 | 一番先 |');
+    console.log(`無限煮会（流儀1つあたり${N}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);
+    console.log('「何つ目の煮会まで」は、無限煮会へ進んだコースのうち、その煮会に挑めた割合\n');
+    console.log('| 流儀 | 無限煮会へ | 無限煮会5 | 無限煮会6 | 無限煮会7 | 無限煮会10 | 中央の煮会 | 一番先 |');
     console.log('|---|---|---|---|---|---|---|---|');
     const line = (name: string, courses: Stew[][]) => {
       const entered = courses.filter((c) => c.length > STEWS);
@@ -346,7 +372,7 @@ async function main(): Promise<void> {
 
   console.log(`流儀1つあたり${N}コース（比較の打ち方は${Math.ceil(N / 4)}コース）。変えた数値：${process.argv[3] ?? 'なし'}\n`);
   console.log('打ち方の比較（6つの流儀を同じ数ずつ）\n');
-  console.log('| 打ち方 | 1煮目 | 2煮目 | 3煮目 | 3連勝 | 平均ターンの合計 |');
+  console.log('| 打ち方 | 煮会1 | 煮会2 | 煮会3 | 3連勝 | 平均ターンの合計 |');
   console.log('|---|---|---|---|---|---|');
   for (const [name, courses] of rows) {
     const turns = avg(courses, (c) => c.reduce((s, h) => s + h.turns, 0));
@@ -354,7 +380,7 @@ async function main(): Promise<void> {
   }
 
   console.log(`\n流儀ごと（${BEST}）\n`);
-  console.log('| 流儀 | 1煮目 | 2煮目 | 3煮目 | 3連勝 | 1煮のターン | 鍛錬 | 合成 | 作成 | 壊れた | 勝った時の残り体力 | 大釜の素材 |');
+  console.log('| 流儀 | 煮会1 | 煮会2 | 煮会3 | 3連勝 | 1煮会のターン | 鍛錬 | 合成 | 作成 | 壊れた | 勝った時の残り体力 | 大釜の素材 |');
   console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
   STYLE_IDS.forEach((style, i) => {
     const all = best[i]!.flat();

@@ -14,7 +14,7 @@ export function gearNumbers(tune: Tune, style: StyleId | null, k: GearId): GearN
   return n;
 }
 
-/** 効いている段。素手は、追い煮が1つ進むごとに1段 */
+/** 効いている段。素手は、無限煮会が1つ進むごとに1段 */
 export const lvOf = (stew: number, gear: Pick<Gear, 'lv'> | null): number => (!isExtra(stew) ? 0 : gear ? gear.lv : stew - STEWS);
 
 /** 段と補正を足した、実際の効果。戦い、画面、自動プレイは必ずここを通す。gear が null なら素手 */
@@ -42,5 +42,5 @@ export function maxHp(tune: Tune, style: StyleId | null, relics: readonly RelicI
   return Math.max(1, tune.heroHp + relic - cost);
 }
 
-/** 煮を始める時の体力 */
+/** 煮会を始める時の体力 */
 export const startHp = (max: number, missing: number): number => Math.max(1, max - missing);

@@ -1,9 +1,11 @@
-/** 追い煮の、行き先を選ぶことと、小イベント */
+/** 無限煮会の、行き先を選ぶことと、小イベント */
 import { startBattle } from './battle.ts';
+import { gainFine, gainJar } from './camp.ts';
+import { isJar } from './data/gear.ts';
 import { EVENTS, PEDDLER_COST, type EventOption } from './data/road.ts';
 import { pick } from './rng.ts';
 import { rollRoads } from './roll.ts';
-import { MAT_IDS, type GameEvent, type Run } from './types.ts';
+import { MAT_IDS, TRAIT_IDS, type GameEvent, type Run } from './types.ts';
 
 export function chooseRoad(run: Run, i: number): GameEvent[] | null {
   const road = run.phase === 'road' ? run.road[i] : undefined;
@@ -39,8 +41,10 @@ export function canChoose(run: Run, option: EventOption): boolean {
     case 'hide':
     case 'core':
       return run.mats[option] >= PEDDLER_COST;
+    case 'jar':
+      return MAT_IDS.every((k) => run.mats[k] > 0);
     case 'hammer':
-      return hp > run.tune.extra.forgeHp && run.gear.length > 0;
+      return hp > run.tune.extra.forgeHp && run.gear.some((g) => !isJar(g.k));
     case 'taste':
       return hp > oddPotCost(run);
     default:
@@ -50,18 +54,22 @@ export function canChoose(run: Run, option: EventOption): boolean {
 
 export function chooseEvent(run: Run, option: EventOption, gearId?: number): GameEvent[] | null {
   const gear = run.gear.find((g) => g.id === gearId);
-  if (!canChoose(run, option) || (option === 'hammer' && !gear)) return null;
+  if (!canChoose(run, option) || (option === 'hammer' && (!gear || isJar(gear.k)))) return null;
   const event = run.event!;
   const hero = run.heroes[0]!;
   run.loot = [];
   run.lootFine = [];
+  run.foundRelics = [];
   switch (option) {
     case 'fang':
     case 'hide':
     case 'core':
       run.mats[option] -= PEDDLER_COST;
-      run.fine[option]++;
-      run.lootFine = [option];
+      run.lootFine = [{ mat: option, trait: pick(run, TRAIT_IDS) }];
+      break;
+    case 'jar':
+      for (const k of MAT_IDS) run.mats[k]--;
+      gainJar(run);
       break;
     case 'drink':
       hero.hp += springAmount(run);
@@ -76,12 +84,12 @@ export function chooseEvent(run: Run, option: EventOption, gearId?: number): Gam
       break;
     case 'taste':
       hero.hp -= oddPotCost(run);
-      run.lootFine = [pick(run, MAT_IDS), pick(run, MAT_IDS)];
-      for (const k of run.lootFine) run.fine[k]++;
+      run.lootFine = Array.from({ length: 2 }, () => ({ mat: pick(run, MAT_IDS), trait: pick(run, TRAIT_IDS) }));
       break;
     case 'pass':
       break;
   }
+  for (const { mat, trait } of run.lootFine) gainFine(run, mat, trait);
   run.event = null;
   run.phase = 'camp';
   rollRoads(run);

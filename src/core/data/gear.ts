@@ -4,11 +4,15 @@ import { pairKey, type MatId } from '../types.ts';
 export type BaseGearId = 'sword' | 'shield' | 'wand' | 'spike' | 'flame' | 'tonic';
 /** 合成するとできる装備。もう一度は合成できない */
 export type ForgedGearId = 'leather' | 'flint' | 'tusk' | 'cinder' | 'bone' | 'pray' | 'needle' | 'blaze' | 'blood';
-export type GearId = BaseGearId | ForgedGearId | 'fist';
+/** 中に装備を入れて使う壺。無限煮会でだけ手に入る */
+export type JarId = 'keepJar' | 'oddJar';
+export type GearId = BaseGearId | ForgedGearId | JarId | 'fist';
+export const isJar = (k: GearId): k is JarId => k === 'keepJar' || k === 'oddJar';
 
 export const GEAR_IDS: readonly GearId[] = [
   'sword', 'shield', 'wand', 'spike', 'flame', 'tonic',
   'leather', 'flint', 'tusk', 'cinder', 'bone', 'pray', 'needle', 'blaze', 'blood',
+  'keepJar', 'oddJar',
   'fist',
 ];
 
@@ -22,13 +26,18 @@ export const REFORGE: Partial<Record<GearId, Partial<Record<MatId, ForgedGearId>
   tonic: { fang: 'blood' },
 };
 
-const BASE_MATS: Record<BaseGearId | 'fist', readonly MatId[]> = {
+/** 保存の壺は、癒しの壺に皮で蓋をして作る。持てるのは1つだけ */
+export const KEEP_JAR_FROM = { gear: 'tonic', mat: 'hide' } as const;
+
+const BASE_MATS: Record<BaseGearId | JarId | 'fist', readonly MatId[]> = {
   sword: ['fang'],
   shield: ['hide'],
   wand: ['core'],
   spike: ['fang', 'hide'],
   flame: ['fang', 'core'],
   tonic: ['hide', 'core'],
+  keepJar: ['hide', 'core'],
+  oddJar: ['fang', 'hide', 'core'],
   fist: [],
 };
 
