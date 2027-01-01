@@ -63,3 +63,8 @@ test('CSVの形の誤りは、何行目かを付けて知らせる', () => {
   expect(read('k,場面,,,,')).toThrow('ja が空');
   expect(() => readRows('ui', 'key,where\n')).toThrow('1行目：見出し');
 });
+
+test('1文だけの説明は、「。」を付けない（監修済みの文章は除く）', () => {
+  const found = all.filter((r) => !r.jaChecked && /^[^。\n]*。$/.test(r.ja)).map((r) => r.key);
+  expect(found).toEqual([]);
+});

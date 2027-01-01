@@ -15,7 +15,7 @@ import { C, H, PAD, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { CARD_H, CARD_W, CARD_Y, HpBar, cardX, arrow, brewAbout, brewBadge, button, effectLines, gearTitle, gearAbout, gearCard, joinItems, matArt, matName, panel, plusLine, relicAbout, relicKind, shortWords, styleBadge } from '../ui/widgets.ts';
+import { CARD_H, CARD_W, CARD_Y, cardX, arrow, brewAbout, brewBadge, button, effectLines, gearTitle, gearAbout, gearCard, joinItems, matArt, matName, panel, plusLine, relicAbout, relicKind, shortWords } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 import { enemyName } from '../ui/words.ts';
@@ -90,13 +90,9 @@ export class Camp extends BaseScene {
     const extra = isExtra(run.stew);
     const chosen = run.gear.find((g) => g.id === this.chosen);
 
-    const hero = run.heroes[0]!;
-    label(this, PAD, 84, t('camp'), { display: true, size: SIZE.lead });
-    label(this, PAD + 210, 86, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });
-    new HpBar(this, PAD + 520, 88, 90, hero.hp, hero.max, C.ok);
-    styleBadge(this, PAD + 660, 84, run.style, run.tune);
-    if (extra) brewBadge(this, 1160, 84, run.brew);
-    this.relicStrip(760, 84, run, extra ? () => this.scene.start('Relics', { from: 'Camp' }) : undefined);
+    // 素材は下の札に出すので、上の帯には置かない
+    this.topBar(run, { place: t('camp'), hp: true, mats: false, onRelics: extra ? () => this.scene.start('Relics', { from: 'Camp' }) : undefined });
+    if (extra) brewBadge(this, 1340, 84, run.brew);
     this.corner(() => this.openHelp(this.helpLines(), false, { tune: run.tune, style: run.style }), true);
 
     // 小釜
@@ -114,8 +110,7 @@ export class Camp extends BaseScene {
     else if (picked.length) this.drawList();
     else {
       if (this.note) rich(this, X, 210, this.note, { size: SIZE.body, color: C.ok, oy: 0, wrap: WIDE });
-      label(this, X, 380, t('campEmpty'), { size: SIZE.body });
-      label(this, X, 450, t('campIdle'), { color: C.mut });
+      label(this, X, 400, t('campEmpty'), { size: SIZE.body });
     }
     this.drawMats();
     this.drawForecast();

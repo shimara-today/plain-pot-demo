@@ -15,7 +15,7 @@ export class Result extends BaseScene {
     const r = session.result!;
     label(this, 60, 84, stewName(r.stew), { display: true, size: SIZE.body, color: C.mut });
     label(this, W / 2, 110, t(r.win ? 'potWin' : 'potLose'), { display: true, size: SIZE.top, ox: 0.5, color: r.win ? C.ok : C.hot });
-    label(this, W / 2, 216, t(r.win ? 'potWinNote' : 'potLoseNote'), { ox: 0.5, size: SIZE.body });
+    if (!r.win) label(this, W / 2, 216, t('potLoseNote'), { ox: 0.5, size: SIZE.body });
     matRow(this, W / 2 - 230, 310, r.mats, 80);
 
     panel(this, W / 2 - 620, 390, 1240, 300, C.deep);

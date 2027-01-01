@@ -1,4 +1,4 @@
-import { fineCount, potMats, relicOf } from '../../core/cauldron.ts';
+import { potMats, relicOf } from '../../core/cauldron.ts';
 import { isExtra } from '../../core/data/extra.ts';
 import { wasteBonus, type StewResult } from '../../core/progress.ts';
 import { MAT_IDS, type MatId, type Mats, type Run } from '../../core/types.ts';
@@ -9,7 +9,7 @@ import { session } from '../session.ts';
 import { C, H, W, label, SIZE } from '../theme.ts';
 import { art } from '../ui/art.ts';
 import { rich } from '../ui/rich.ts';
-import { button, panel, joinItems, relicAbout, relicKind, stewName } from '../ui/widgets.ts';
+import { button, panel, relicAbout, relicKind, stewName } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 
 /** 煮会の終わりに、大釜へ入れる素材を選ぶ */
@@ -33,10 +33,8 @@ export class Pot extends BaseScene {
     label(this, 60, 84, stewName(run.stew), { display: true, size: SIZE.body, color: C.mut });
     this.corner(() => this.openHelp(this.helpLines()));
     label(this, W / 2, 84, t(run.win ? 'potWin' : 'potLose'), { display: true, size: SIZE.head, ox: 0.5, color: run.win ? C.ok : C.hot });
-    label(this, W / 2, 176, t(run.win ? 'potWinNote' : 'potLoseNote'), { ox: 0.5, size: SIZE.body });
-    // ＋−のボタンと大釜の欄の間は狭いので、変わり種の数え方も上の行に続ける
-    const note = [t('join.items', { a: t('potTitle'), b: t('pot.rest', { n: run.tune.wasteHp }) }), ...(MAT_IDS.some((k) => fineCount(run.fine, k)) ? [tr('potFine')] : [])];
-    rich(this, W / 2, 232, joinItems(note), { ox: 0.5, color: C.mut });
+    // 余りや変わり種の決まりは「？」に置く。増える体力は、減らした時に右へ出る
+    label(this, W / 2, 196, t('potTitle'), { ox: 0.5, size: SIZE.body });
 
     MAT_IDS.forEach((k, i) => {
       const x = W / 2 + (i - 1) * 520;
@@ -71,7 +69,7 @@ export class Pot extends BaseScene {
 
   private helpLines(): string[] {
     const { rank2, rank3, wasteHp } = this.run.tune;
-    return [tr('help.pot.series'), tr('help.pot.rank', { a: rank2, b: rank3 }), tr('help.pot.rest', { n: wasteHp }), ...(isExtra(this.run.stew) ? [tr('help.pot.fine')] : [])];
+    return [tr('help.pot.series'), tr('help.pot.rank', { a: rank2, b: rank3 }), tr('help.pot.rest', { n: wasteHp }), tr('help.pot.lose'), ...(isExtra(this.run.stew) ? [tr('help.pot.fine')] : [])];
   }
 
   private shift(k: MatId, by: number): void {

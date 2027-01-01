@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { isExtra } from '../../core/data/extra.ts';
-import { countOf, RANKS, relicSlots, SERIES, type RelicId } from '../../core/data/relics.ts';
+import { countOf, RANKS, SERIES, type RelicId } from '../../core/data/relics.ts';
 import { activeStyle, canToggleRelic, courseDone, stackOf, usedSlots } from '../../core/progress.ts';
 import { t } from '../../i18n/index.ts';
 import { session } from '../session.ts';
@@ -34,10 +34,8 @@ export class Relics extends BaseScene {
     const { owned, progress } = session;
     const { course } = progress;
     const { equipped } = course;
-    const slots = relicSlots(session.stew);
     label(this, PAD, 84, relicsText(courseDone(course) ? 0 : usedSlots(course), session.stew), { display: true, size: SIZE.lead });
     label(this, PAD + 470, 88, t('codexButton', { n: progress.codex.length }), { size: SIZE.body });
-    label(this, PAD + 800, 88, t(isExtra(session.stew) ? 'relicsNoteExtra' : 'relicsNote', { n: slots }), { color: C.mut });
     this.backButton();
 
     const w = (W - 2 * PAD - 3 * 20) / 4;

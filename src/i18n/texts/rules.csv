@@ -1,12 +1,11 @@
 ﻿名前,使う場面,ja,ja監修,en,en監修
-help.title0,タイトルの遊び方,[course]の最初に[style]を選ぶ。,,,
+help.title0,タイトルの遊び方,[course]の最初に[style]を選ぶ,,,
 help.title1,タイトルの遊び方,装備を選んで「行動する」を押すと、敵も動く。使うたびに[durability]が減る。,,,
 help.title2,タイトルの遊び方,素材は[camp]で使うか、残して[cauldron]へ。残すほど良い[relic]ができる。,,,
 help.title3,タイトルの遊び方,{fights}[fight]で1つの[stew]、{stews}つの[stew]で1[course]。敵は[stew]ごとに強くなる。,,,
-help.title4,タイトルの遊び方,[course]が終わると[relic]はなくなり、[codex]にだけ残る。,,,
+help.title4,タイトルの遊び方,[course]が終わると[relic]はなくなり、[codex]にだけ残る,,,
 help.battle1,戦闘の遊び方,敵と装備を選び、「行動する」を押す。敵の上に、次の行動が出ている。,,,
 help.battle2,戦闘の遊び方,体力の帯の赤い所は、次に減る分。演出の途中で押すと早送り。,,,
-pot.rest,煮込む画面,入れなかった素材は、{n}つごとに最大♡+1になる。,,,
 carry.note,引き継ぎの画面,最初の装備に加わる。[durability]はそのまま。,,,
 codex.about,図鑑の印の説明,"[codex]に記載されている、
 煮こぼれた器物。",,,
@@ -19,7 +18,7 @@ style.guard.about,初期煮物の効果,"[block]の装備は[block]+{block}。
 [fight]の始めに[thorns]{thorns}。",,,
 style.blood.about,初期煮物の効果,"装備で攻撃すると♡+{heal}。
 最大♡-{down}。",,,
-style.staff.about,初期煮物の効果,全体への攻撃+{n}。,,,
+style.staff.about,初期煮物の効果,全体への攻撃+{n},,,
 style.smith.about,初期煮物の効果,"[repair]、[reforge]のたびに
 最大[durability]がさらに+{n}。",,,
 style.fist.about,初期煮物の効果,"素手の攻撃+{n}。
@@ -43,8 +42,8 @@ relic.mix1.extra,煮物の効果（無限煮会）,[stew]の最初に全装備�
 help.title5,タイトルの遊び方,[stew]{n}に勝つと[extra]へ。1回負けるまで続く。,,,
 lvAbout,Lvの説明（煮会3まで）,[repair]と[reforge]で{n}段。[extra]では効果+{p}%。,,,
 lvNow,Lvの説明（無限煮会）,[repair]と[reforge]で{n}段。効果+{p}%。,,,
-event.peddler.about,出来事の説明,同じ素材2つを[fine]1つに、牙と皮と核を[gear.oddJar]に替えてくれる。,,,
-event.spring.about,出来事の説明,岩の間から、澄んだ水が湧いている。,,,
+event.peddler.about,出来事の説明,同じ素材2つを[fine]1つに、牙と皮と核を[gear.oddJar]に替えてくれる,,,
+event.spring.about,出来事の説明,岩の間から、澄んだ水が湧いている,,,
 event.forge.about,出来事の説明,火の残った鍛冶場。体を張れば、装備を打ち直せる。,,,
 event.oddPot.about,出来事の説明,誰かの鍋が煮えている。味見すれば、[fine]が2つ取れる。,,,
 help.camp.repair,小釜の遊び方,・直したい：適合する素材{n}つと装備を選んで[repair]。最大[durability]も{b}増える,,,
@@ -72,7 +71,7 @@ help.extra.fine,無限煮会の説明,・[fine]：性質の付いた素材。使
 help.extra.mix,無限煮会の説明,・[mixForge]：違う素材2つで、装備をもっと強くする,,,
 help.extra.brew,無限煮会の説明,・[brew]：素材2つを飲むと、次の[fight]だけ強くなる,,,
 help.extra.jar,無限煮会の説明,・[jar]：装備をしまって使う。その分、枠が空く,,,
-help.extra.relic,無限煮会の説明,・[relic]：重ねた数だけ効き、枠も使う。[camp]と[road]で付け替えられる,,,
+help.extra.relic,無限煮会の説明,・[relic]：重ねた数だけ効く。×2は枠を2つ使う。[camp]と[road]で付け替えられる,,,
 help.extra.end,無限煮会の説明,・1回負けたら終わり。装備は全部持っていき、[stew]ごとに全回復する,,,
 honor.bare.how,称号の条件,ドラゴンに、素手でとどめを刺す,,,
 honor.bare.eff,称号の効果,素手の攻撃+{n},,,
@@ -85,3 +84,4 @@ honor.plain.eff,称号の効果,[stew]の最初に各素材{n}つ,,,
 honor.deep.how,称号の条件,[extra]{stew}に勝つ,,,
 honor.deep.eff,称号の効果,最大♡+{n},,,
 help.camp.plan,小釜の遊び方,・何ができるか知りたい：素材を入れずに装備を押す。札を押すと素材が入る,,,
+help.pot.lose,煮込む画面の遊び方,・負けた時は、残した素材が半分になる,,,

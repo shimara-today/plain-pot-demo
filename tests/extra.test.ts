@@ -7,6 +7,7 @@ import { RELIC_IDS, type RelicId } from '../src/core/data/relics.ts';
 import type { EventId } from '../src/core/data/road.ts';
 import { DEFAULT_TUNE, type Tune } from '../src/core/data/tune.ts';
 import { canExtend, courseDone, emptyCourse, emptyProgress, endCourse, gainRelic, relicsFor, settle, stewNo, toggleRelic, usedSlots } from '../src/core/progress.ts';
+import { isIdle } from '../src/core/road.ts';
 import { act, newRun } from '../src/core/run.ts';
 import { statsOf } from '../src/core/style.ts';
 import type { Gear, Mats, Run } from '../src/core/types.ts';
@@ -370,6 +371,13 @@ describe('無限煮会の始まりと行き先', () => {
     const s = event('spring');
     act(s, { type: 'chooseEvent', option: 'gather' });
     expect([s.loot.length, s.mats.fang + s.mats.hide + s.mats.core]).toEqual([2, 2]);
+  });
+
+  test('何も増えないのは、満タンの時に水を飲むことだけ', () => {
+    const r = event('spring');
+    expect([isIdle(r, 'drink'), isIdle(r, 'gather'), isIdle(r, 'pass')]).toEqual([true, false, false]);
+    hero(r).hp = 10;
+    expect(isIdle(r, 'drink')).toBe(false);
   });
 
   test('古い鍛冶場と怪しい鍋は、体力を払う。力尽きるなら選べない', () => {

@@ -19,7 +19,7 @@ import { art } from '../ui/art.ts';
 import { Tile, type TileOpts } from '../ui/Tile.ts';
 import { lineCount, rich } from '../ui/rich.ts';
 import { logBlocks, logPages, type LogRow } from '../ui/logText.ts';
-import { arrow, button, gearAbout, matArt, panel, relicAbout, relicsText, shortWords } from '../ui/widgets.ts';
+import { arrow, button, gearAbout, HpBar, matArt, matRow, panel, relicAbout, relicsText, shortWords, styleBadge } from '../ui/widgets.ts';
 
 /** コース全体の遊び方 */
 const courseHelp = (): string[] => [tr('help.title0'), tr('help.title1'), tr('help.title2'), tr('help.title3', { fights: session.tune.fights, stews: STEWS }), tr('help.title4'), tr('help.title5', { n: STEWS })];
@@ -255,10 +255,31 @@ export abstract class BaseScene extends Phaser.Scene {
     this.scene.start('Settings', { from });
   }
 
-  /** この煮会で効いている煮物の絵。押すと効果を出す。x は左端。onTap があれば、そちらを行う */
-  protected relicStrip(x: number, y: number, run: Run, onTap?: () => void): void {
+  /** 上の帯：場所、体力、煮物、素材の順。どの画面でも同じ位置に置く。戦闘は体力を下に出すので hp を省く */
+  protected topBar(run: Run, o: { place: string; hp?: boolean; onRelics?: () => void; mats?: boolean; right?: number }): void {
+    label(this, PAD, 84, o.place, { display: true, size: SIZE.body });
+    if (o.hp) {
+      const hero = run.heroes[0]!;
+      label(this, 560, 62, t('hpOf', { hp: hero.hp, max: hero.max }), { size: SIZE.body });
+      new HpBar(this, 560, 116, 220, hero.hp, hero.max, C.ok);
+      styleBadge(this, 840, 84, run.style, run.tune);
+    }
+    const end = 890 + this.relicStrip(890, 84, run, o.onRelics);
+    if (o.mats === false) return;
+    // 煮物が多い時は、素材を右へ寄せて縮める。maxW は、後ろの余白を含んだ幅
+    const x = Math.max(1110, end + 16);
+    matRow(this, x, 84, run.mats, 44, run.fine, (o.right ?? 1600) + 36 - x);
+  }
+
+  /** この煮会で効いている煮物の絵。押すと効果を出す。x は左端。onTap があれば、そちらを行う。置いた幅を返す */
+  private relicStrip(x: number, y: number, run: Run, onTap?: () => void): number {
     const ids = [...new Set(run.relics)];
-    if (!ids.length && !onTap) return;
+    if (!ids.length) {
+      // 空の箱は出さない。付け替えられる画面では、持っている時だけ、開く札を数で出す
+      if (!onTap || !session.hasRelics) return 0;
+      button(this, { id: 'using', x: x + 110, y, w: 220, h: 130, text: relicsText(0, run.stew), size: SIZE.note, onTap });
+      return 220;
+    }
     // 4つからは小さくして、2段に並べる
     const small = ids.length > 3;
     const cols = small ? Math.ceil(ids.length / 2) : Math.max(1, ids.length);
@@ -277,6 +298,7 @@ export abstract class BaseScene extends Phaser.Scene {
       strip.add(art(this, at - shift, row - shift, `relic_${id}`, (small ? 48 : 60) - shift).setAlpha(n ? 1 : 0.3));
       if (num) strip.add(label(this, at + step / 2 + 4, row + (small ? 12 : 24), small || pill ? `${n}` : t('times', { n }), { ox: 1, color: n ? C.ok : C.dim }).setStroke(css(C.deep), 10));
     });
+    return w;
   }
 
   private openRelics(run: Run): void {

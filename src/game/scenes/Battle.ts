@@ -1,6 +1,5 @@
 import Phaser from 'phaser';
 import { alive, incoming, intent, jarPicks, lastFight, planOf } from '../../core/battle.ts';
-import { isExtra } from '../../core/data/extra.ts';
 import type { BgmKey } from '../../assets/manifest.ts';
 import { statsOf } from '../../core/style.ts';
 import type { Gear, Run } from '../../core/types.ts';
@@ -14,7 +13,7 @@ import { Chip } from '../ui/Chip.ts';
 import { ENEMY_W, EnemyView } from '../ui/EnemyView.ts';
 import { rich } from '../ui/rich.ts';
 import { Tile } from '../ui/Tile.ts';
-import { brewBadge, button, effectLines, gearAbout, gearCard, HpBar, joinItems, joinSlash, matRow, panel, stewName, styleBadge } from '../ui/widgets.ts';
+import { brewBadge, button, effectLines, gearAbout, gearCard, HpBar, joinItems, joinSlash, panel, stewName, styleBadge } from '../ui/widgets.ts';
 import { BaseScene } from './BaseScene.ts';
 import { sceneFor } from './flow.ts';
 
@@ -60,9 +59,8 @@ export class Battle extends BaseScene {
     const b = run.battle!;
     if (!alive(b).some((e) => e.id === this.target)) this.target = alive(b)[0]?.id ?? 0;
 
-    label(this, PAD, 84, t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.fight, all: run.path.length }) }), { display: true, size: SIZE.body });
-    this.relicStrip(700, 84, run);
-    matRow(this, 1040, 84, run.mats, isExtra(run.stew) ? 44 : 60, run.fine, 395);
+    // 右はログのボタンがあるので、素材はその手前まで
+    this.topBar(run, { place: t('join.items', { a: stewName(run.stew), b: t('fightOf', { n: run.fight, all: run.path.length }) }), right: 1450 });
     this.corner(() => this.openHelp([tr('help.battle1'), tr('help.battle2')], true, { tune: run.tune, style: run.style }), true);
 
     this.views.clear();
@@ -130,8 +128,6 @@ export class Battle extends BaseScene {
     const top = y + 84;
     const text = plan && rich(this, left, top, this.planText(plan.run), { oy: 0, wrap: w - 56, gap: 1.12, tips: false });
     if (!text) label(this, left, top + 24, t('planEmpty'), { size: SIZE.body });
-    // 長い時は、注意書きを出さずに場所を空ける
-    if (top + (text?.height ?? 0) < y + h - 215) label(this, x + w / 2, y + h - 190, t('actNote'), { ox: 0.5, color: C.mut });
     button(this, { id: 'act', x: x + w / 2, y: y + h - 88, w: w - 40, h: 140, text: t('actButton'), primary: true, size: SIZE.lead, onTap: plan ? () => void this.use() : null });
   }
 

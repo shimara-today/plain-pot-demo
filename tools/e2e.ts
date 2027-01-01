@@ -357,7 +357,7 @@ async function wholeCourse(name: string, options: BrowserContextOptions): Promis
     const chest = (await g.progress()).course.chest;
     const picks = chest.slice(-stew);
     for (const [n, x] of picks.entries()) {
-      await g.tap(CARD_X(chest.indexOf(x)), CARD_Y);
+      await g.press(`gear${chest.indexOf(x)}`);
       await g.until(`Carry:${picks.slice(0, n + 1).map((y) => y.id).join('+')}`, true);
     }
     await g.shot(`carry_${stew}`);

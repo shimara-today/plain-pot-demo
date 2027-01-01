@@ -63,7 +63,7 @@ npm run verify     # check と e2e をまとめて行い、撮った画像を数
 - [docs/PLAYTEST.md](docs/PLAYTEST.md)：デバッグ画面の使い方と、確かめる点
 - [docs/ASSETS.md](docs/ASSETS.md)：素材の扱い方と、必要な絵の一覧
 - [docs/ASSET_PROMPTS.md](docs/ASSET_PROMPTS.md)：画像と音の生成プロンプト
-- [docs/DESIGN_AUDIT.md](docs/DESIGN_AUDIT.md)：画面の指針との違いと、決めてほしいこと
+- [docs/DESIGN_AUDIT.md](docs/DESIGN_AUDIT.md)：画面の指針と4原則で見直した結果、残っている違い
 - [docs/IDEAS.md](docs/IDEAS.md)：後で考える案
 
 同梱フォントは Dela Gothic One と Zen Kaku Gothic New（どちらも SIL Open Font License 1.1）。
