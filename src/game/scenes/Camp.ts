@@ -61,8 +61,16 @@ export class Camp extends BaseScene {
     this.picked = [];
     this.chosen = this.stuffing = 0;
     this.fixed = this.tidy = false;
-    this.note = [...this.run.foundRelics.map((id) => t('foundRelic', { name: t(`relic.${id}`) })), ...(this.run.gotJar ? [t('gotJar')] : [])].join('\n');
+    this.note = [this.lootNote(), ...this.run.foundRelics.map((id) => t('foundRelic', { name: t(`relic.${id}`) })), ...(this.run.gotJar ? [t('gotJar')] : [])].filter(Boolean).join('\n');
     super.create();
+  }
+
+  /** 直前の戦で手に入れた素材。小釜に着いた時だけ出す */
+  private lootNote(): string {
+    const { loot, lootFine } = this.run;
+    const count = new Map<string, number>();
+    for (const name of [...loot.map((m) => matName(m)), ...lootFine.map((m) => matName(m.mat, m.trait))]) count.set(name, (count.get(name) ?? 0) + 1);
+    return count.size ? t('gotMats', { list: joinItems([...count].map(([name, n]) => `${name}${t('times', { n })}`)) }) : '';
   }
 
   protected draw(): void {
@@ -129,8 +137,6 @@ export class Camp extends BaseScene {
       const tile = new Tile(this, { id: `mat_${k}`, x: PAD + 265 + i * 480, y: 604, w: 460, h: 156, onTap: on ? tap : null });
       tile.add([matArt(this, -145, 0, k, 124), label(this, -60, 0, t('times', { n: left }), { size: SIZE.lead })]);
       if (fine) tile.add(rich(this, 212, 44, `${t('fine')}${fine}`, { ox: 1, color: C.gold, tips: false }));
-      const gained = run.loot.filter((m) => m === k).length + run.lootFine.filter((m) => m.mat === k).length;
-      if (gained) tile.add(label(this, 212, -44, t('gained', { n: gained }), { ox: 1, color: C.ok }));
       tile.setAlpha(on ? 1 : 0.45);
     });
   }

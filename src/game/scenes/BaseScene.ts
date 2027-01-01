@@ -118,11 +118,12 @@ export abstract class BaseScene extends Phaser.Scene {
     if (keywords) for (const k of ['block', 'weak', 'thorns'] as const) rows.push([t('keywordLine', { name: t(k), about: t(`${k}.about`) }), C.info]);
     this.openOverlay(() => {
       // 図へのボタンは、見出しの右に置く
-      const h = 260 + rows.length * 84;
+      const step = rows.length > 9 ? 74 : 84;
+      const h = 260 + rows.length * step;
       const top = (H - h) / 2;
       panel(this, 160, top, W - 320, h);
       label(this, W / 2, top + 76, t('howto'), { display: true, size: SIZE.lead, ox: 0.5 });
-      rows.forEach(([s, color], i) => rich(this, 230, top + 180 + i * 84, s, { color }));
+      rows.forEach(([s, color], i) => rich(this, 230, top + 180 + i * step, s, { color }));
       label(this, W / 2, top + h - 48, t('closeHint'), { ox: 0.5, color: C.mut });
       if (chart) button(this, { id: 'chart', x: W - 380, y: top + 76, w: 340, h: 130, text: t('chartButton'), onTap: () => this.openChart(chart.tune, chart.style) });
     });
