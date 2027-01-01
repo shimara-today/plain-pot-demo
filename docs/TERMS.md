@@ -65,3 +65,45 @@
 | 無限煮会入口 | 記録を選んで、無限煮会4から始める場所 | `Records` | |
 | デフォルト記録 | 最初から用意してある、強めの手持ち。攻めの型、守りの型、壺の型 | `PRESETS` | |
 | 自分の記録 | 煮会3に勝った時の記録。新しい順に5件 | `records` | |
+
+## 英語
+
+英語の正は `terms.csv` の en の列。文の中では、用語の頭を大文字にして、普通の言葉と見分ける。似た別の言葉（Repair を fix、Uses を durability など）には替えない。
+
+- 素の釜：Plain Pot Demo
+- コース：Run
+- 煮会：Stew
+- 無限煮会：Endless Stew
+- 戦：Battle
+- 体力：HP
+- 耐久：Uses
+- 守り：Block
+- 気弱：Weak
+- トゲ：Thorns
+- 威嚇：Menace
+- かじる：Bite
+- ためる：Charging
+- 初期煮物：Starter Dish
+- 煮物：Dish
+- 図鑑：Cookbook
+- 称号：Title
+- 強敵：Elite
+- 小釜：Camp Pot
+- 大釜：Cauldron
+- 煮込む：Cook
+- 行き先：Path
+- 鍛錬：Repair
+- 作成：Craft
+- 合成：Reforge
+- 強化鍛錬：Infuse
+- 上出来：Masterwork
+- Lv：Lv
+- 変わり種：Rare
+- 煮汁：Broth
+- 壺：Jar
+- 引き継ぐ：Carry Over
+- 牙：Fang
+- 皮：Hide
+- 核：Core
+
+無限煮会の番号だけは、上の帯に入るように「Endless 4」と短くする。図鑑は、料理の記録なので Cookbook。

@@ -2,10 +2,9 @@
  * dist を相対パスのまま配信し、実ブラウザで遊ぶ。煮会1回、コースの通し、無限煮会、壺、カスタムゲーム、デバッグ画面を確かめる。
  * 使い方：npm run build && npm run e2e -- [画像の保存先] [検査の名前…]
  */
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { createServer } from 'node:http';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
 import { startBattle } from '../src/core/battle.ts';
 import { PRESET_IDS, PRESETS } from '../src/core/data/presets.ts';
@@ -20,20 +19,12 @@ import { potMats } from '../src/core/cauldron.ts';
 import { RUN_VERSION } from '../src/platform/save.ts';
 import type { Lang } from '../src/i18n/index.ts';
 import { headlessShell } from './browser.ts';
+import { serveDist } from './serve.ts';
 
 const out = process.argv[2] ?? 'dist-e2e';
 mkdirSync(out, { recursive: true });
 
-const MIME: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.mp3': 'audio/mpeg' };
-const server = createServer((req, res) => {
-  // itch.io と同じく、サブフォルダで配信する
-  const path = decodeURIComponent(new URL(req.url!, 'http://x').pathname).replace(/^\/html\/123\//, '');
-  const file = join('dist', path || 'index.html');
-  if (!req.url!.startsWith('/html/123/') || path.includes('..') || !existsSync(file)) return void res.writeHead(404).end();
-  res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
-});
-await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
-const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/html/123/`;
+const { url, close } = await serveDist();
 
 const check = (ok: unknown, what: string) => {
   if (!ok) throw new Error(`失敗：${what}`);
@@ -1444,7 +1435,7 @@ async function attempt(name: string, f: () => Promise<string>): Promise<void> {
   }
 }
 // 長い物から順に始める。最後に1つだけ残って待つのを避ける
-const LONG = ['course', 'course_en', 'phone', 'phone_en', 'pc', 'extra', 'extra_en', 'extra_phone'];
+const LONG = ['course', 'course_en', 'phone', 'phone_en', 'pc', 'extra', 'extra_en', 'extra_phone', 'phone_extracamp', 'phone_en_extracamp', 'pc_extracamp', 'phone_en_jars', 'phone_jars'];
 const rank = (k: string) => (LONG.indexOf(k) + LONG.length + 1) % (LONG.length + 1);
 queue.sort(([a], [b]) => rank(a) - rank(b));
 await Promise.all(
@@ -1460,5 +1451,5 @@ if (spilt.size) {
   log(`失敗：文字のはみ出しか重なり\n${[...spilt].map(([s, at]) => `  ${at}：${s}`).join('\n')}`);
 }
 await Promise.all(browsers.map((b) => b.close()));
-server.close();
+close();
 process.exitCode = failed ? 1 : 0;

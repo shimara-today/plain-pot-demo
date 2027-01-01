@@ -25,11 +25,11 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `src/game/` | Phaser の画面、部品、演出 |
 | `src/platform/` | 保存。公開先で変わる物はここに置く |
 | `src/i18n/` | 画面の文章（CSV） |
-| `src/assets/` | 絵の登録と、仮素材 |
+| `src/assets/` | 絵と音の登録（`manifest.ts`）、仮素材、クレジットに出す物（`credits.ts`） |
 | `src/custom/` | 数値を変える欄（`form.ts`）と、カスタムゲームの画面（`panel.ts`）。HTML の入力欄で作る |
 | `src/debug/` | デバッグ画面。欄は `src/custom/form.ts` を使い回す。開発中か `?debug=1` の時だけ読み込む |
 | `tests/` | ルール、保存、文章、素材のテスト |
-| `tools/` | 自動プレイ、通しプレイ、文章とフォントの生成。`tools/assets/` は素材を作ったコード |
+| `tools/` | 自動プレイ、通しプレイ、文章とフォントの生成、紹介用の画像。`tools/assets/` は素材を作ったコード |
 
 ## ルール（src/core）
 
@@ -47,6 +47,7 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | `titles.ts` | 称号の条件 `titlesFor()` と効果 |
 | `progress.ts` | コースの進行、引き継ぎ、煮物と初期煮物の付け外し、煮会3に勝った時の記録、記録から始める `startRecord()`、最高記録 |
 | `data/presets.ts` | 無限煮会入口のデフォルト記録。自分の記録と同じ形 |
+| `tips.ts` | 初めて遊ぶ人に出す1行の説明を、いつ出すか。見た物は `Progress.tips` に残る |
 | `rng.ts` | シード付きの乱数 |
 
 `run.phase` が、今いる場所を表す。
@@ -85,10 +86,14 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 | 場所 | 内容 |
 |---|---|
 | `session.ts` | 画面をまたぐ状態。行動のたびに保存する |
-| `scenes/` | `Boot` `Title` `Style` `Battle` `Camp` `Road`（行き先と出来事）`Pot` `Result` `Carry` `Final` `Relics` `Settings` `Titles`（称号）`Records`（無限煮会入口）。`Boot` はBGMを読み終わるまで、`Title` の後ろに残る |
+| `scenes/` | `Boot` `Language`（初めて開いた時の言語の選択）`Title` `Style` `Battle` `Camp` `Road`（行き先と出来事）`Pot` `Result` `Carry` `Final` `Relics` `Settings` `Titles`（称号）`Records`（無限煮会入口）`Credits`。`Boot` はBGMを読み終わるまで、`Title` の後ろに残る |
 | `scenes/BaseScene.ts` | 画面の土台。描き直し、キー操作、上の帯 `topBar()`（場所、体力、煮物、素材）、右上の「？」と歯車 `corner()`、重ねて出す説明、ログ `openLog()`、2回押しのボタン |
 | `scenes/flow.ts` | `run.phase` から、開く画面を決める |
 | `ui/` | `Tile`（押せる四角）、`widgets`（札や棒）、`art`（絵か仮素材）、`rich`（数字の強調、用語の説明、♡）、`EnemyView`、`tip`（説明）、`words`（名前や並べた文。Phaser を使わない）、`logText`（ログを行とページにする） |
+| `ui/lines.ts` | 印付きの文の折り返し。英単語の途中で切らず、日本語は「。」を行の頭に置かない。Phaser を使わない |
+| `ui/backdrop.ts`、`ui/spots.ts` | 背景。画面ごとに `BaseScene.backdrop()` で選ぶ。木や月などの部品は、**描いた文字や札と重なったら、別の場所に置くか、出さない**。画面を変えても、背景の側は直さなくてよい |
+| `ui/spill.ts` | 文字のはみ出しと重なりを調べる。通しプレイが使う |
+| `lang.ts` | 言語を替えて、タブの題と縦向きの案内もそろえる |
 | `audio.ts` | 効果音と曲。**鳴らす所はすべてここを通す。** 曲は1つだけで、画面が変わっても続く。画面ごとの曲は `BaseScene.music()` |
 | `fx/Fx.ts` | 演出の部品：待つ、早送り、浮かぶ文字、釜へ飛び込む素材、光、揺れ、かけら、湯気。画面全体の揺れ `quake()` は設定で切れる |
 | `fx/EventPlayer.ts` | 戦闘で起きたことを順に見せる。タップで早送り |
@@ -103,16 +108,18 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 - 演出の途中で画面が変わったら、`Fx.wait()` は終わらない。続きが、消えた物に触らないようにするため
 - `canvas.dataset.bgm` は今の曲、`dataset.sfx` は直近に鳴らした音30個。通しプレイが読む
 - `canvas.dataset.tiles` には、今押せる `Tile` の名前と場所が入る。通しプレイは `g.press('act')` のように名前で押す
+- `canvas.dataset.spill` には、札や板や画面からはみ出した文字と、重なった文字が入る。撮った画面に1つでもあれば、通しプレイは失敗する
+- 長くなりうる文字は、`label()` の `fit` で幅を決めると、超えた時だけ縮む
 - **押すと選ぶだけ、実行は必ずボタン。** 装備や素材の札を押しただけで、物を消費しない
 
 ## 保存（src/platform/save.ts）
 
 | localStorage の名前 | 中身 |
 |---|---|
-| `plain-pot/progress` | 図鑑、回数、最高記録、称号、煮会3に勝った時の記録（新しい順に5件）、今のコース |
+| `plain-pot/progress` | 図鑑、回数、最高記録、称号、煮会3に勝った時の記録（新しい順に5件）、もう見た初回の説明、今のコース |
 | `plain-pot/run` | 途中の煮会 |
 | `plain-pot/log` | 直近のコースのログ。次のコースの初期煮物か記録を選ぶまで残す |
-| `plain-pot/settings` | 効果音とBGMの音量（0〜5）、画面の揺れ。デバッグの「記録をすべて消す」では消えない |
+| `plain-pot/settings` | 効果音とBGMの音量（0〜5）、画面の揺れ、言語（まだ選んでいなければ `null`）。デバッグの「記録をすべて消す」では消えない |
 | `plain-pot/custom-tune` | カスタムゲームの数値（変えた所だけ） |
 | `plain-pot/debug-tune` | デバッグ画面で変えた数値（変えた所だけ） |
 
@@ -126,6 +133,8 @@ TypeScript と Phaser 4。画面の使い方は [README](../README.md)、進め�
 
 `texts/*.csv` → `tools/textsCsv.ts` → `texts.gen.ts`（自動で作るので直さない）→ `t('名前', { n: 3 })`。
 
+- 言語は `setLang()` で替わる。画面を描いた後に替えたら、描き直す。画面の外で `t()` の結果を変数に残すと、前の言語のままになる
+- デバッグ画面は日本語だけ。カスタムゲームは両方ある
 - `t()` は普通の文字、`tr()` は数字と用語に印の付いた文を返す。`tr()` の文は `rich()` で描く
 - `名前.about` の行がある用語は、`tr()` の文の中で色が付き、説明が出る
 - 名前や `{n}` の書き忘れは、型検査で分かる
@@ -143,7 +152,8 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 | `tools/simulate.ts` | 自動プレイ。[TUNING.md](TUNING.md) |
 | `tools/sounds.ts` | 音の長さ、大きさ、前後の無音を測る。`npm run sounds` |
 | `tools/verify.ts`、`tools/sheet.ts` | 確認をまとめて行う。撮った画像を並べる |
-| `tools/e2e.ts` | 実ブラウザの通しプレイと撮影。`npm run e2e -- [保存先] [検査の名前…]` で一部だけ走らせられる |
+| `tools/promo.ts`、`tools/gif.ts` | itch.io に載せる画像。表紙は今のアイコンと背景から組み、画面の画像とGIFはゲームを動かして撮る |
+| `tools/e2e.ts` | 実ブラウザの通しプレイと撮影。名前に `_en` が付く検査は、英語で遊ぶ。`npm run e2e -- [保存先] [検査の名前…]` で一部だけ走らせられる |
 
 ## 足す時に触る場所
 
@@ -171,4 +181,4 @@ CSVの書き方は [README](../README.md) の「文章を直す」。
 | 分岐マップ | 無限煮会の行き先（`roll.ts`、`road.ts`、`Road.ts`）を広げる |
 | 複数の狩人 | `run.heroes` は配列にしてある。今は先頭の1人だけを使う |
 | PC版 | `platform/` に保存の実装を足す |
-| 英語 | CSVの en の列を埋め、`i18n/index.ts` で切り替える |
+| ほかの言語 | CSVに列を足し、`tools/textsCsv.ts`、`i18n/index.ts` の `TABLES` と `LANG_NAMES` に足す。設定のボタンは、押すたびに次の言語になる |

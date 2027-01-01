@@ -231,19 +231,17 @@ assets/bgm/（mp3、モノラル、44.1kHz、96kbps）、作ったコードとMI
 | `hunt.mp3` | タイトル、ふつうの戦、小釜 | 60BPM、16小節（64秒） | `Instrumental, dark and low minimal ambient for a quiet night in the forest, sparse, one to three notes per bar over a soft low drone, long silences, mellow sine-like synth and muted low strings, gentle bass that is not boomy, no drums, no arpeggios, A minor, 60 BPM, seamless loop.` |
 | `boss.mp3` | ドラゴン戦 | 72BPM、16小節（約53.3秒） | `Instrumental, dark low minimal boss theme, slow and heavy, sparse deep heartbeat-like drum every two beats, low drone and muted low strings, tension from weight and not from speed, gentle bass that is not boomy, A minor, 72 BPM, seamless loop.` |
 
-## 背景と紹介用の絵
+## 背景（9点）と紹介用の画像
 
-背景（1920×1080）は、表示する仕組みがまだない（M4で作る）。文字と札が上に載るので、暗く、模様を少なくする。紹介用の絵（itch.ioの表紙、630×500）は、上の3分の1を空けて、ゲーム名の文字は後から載せる。
+背景は [tools/assets/bg.ts](../tools/assets/bg.ts) で描く。`node tools/assets/bg.ts` で `public/assets/bg/` に書き出す。1マスは画面の20px。
 
-````text
-ブラウザゲーム「素の釜」の背景3点と紹介用の絵1点を、PythonとPillowのドット絵で描いてください。
-色は、下の18色を中心にした暗い紺色。文字と札が上に載るので、中央は静かにします。人物は描かない（紹介用の絵を除く）。
-  0b1620 2b2f45 4d5266 8b929c c9d0c4 f8f1dc 7a3440 d8504a ff8a70 8f6244 dba062 f2c23a 2f6f70 55b59a 5b4a99 9ec9f5 a88ae0 9aad4a
-- bg/forest.png：夜の森の空き地。左右の端にだけ木の影
-- bg/camp.png：夜の狩人の野営地。端に、小さな鍋をかけた火
-- bg/cauldron.png：古い石の部屋。下に大きな釜の影と、かすかな温かい光
-- keyart.png：鉄の釜を背負った小さな狩人と、泡立つ大釜。奥に、オオカミ、イノシシ、ドラゴンの影。上の3分の1は空ける
-````
+| 種類 | 点 | 決まり |
+|---|---|---|
+| 地（96×54） | `forest`（夜の空と地面）、`wall`（石の壁と床） | 文字が直接載る。共通の18色を暗い紺に混ぜて、暗さをそろえる。文字との明るさの差は4.5以上（テストが調べる） |
+| 部品（透過） | `tree_near` `tree_far` `tree_small` `moon` `tent` `campfire` `cauldron` | 文字や札と重なる時は、ゲームが別の場所へ置くか、出さない。置く場所の候補は `src/game/ui/backdrop.ts` |
+
+- 部品を足す時は、`bg.ts` の `BACKDROPS`、`manifest.ts` の `BG_KEYS`、`backdrop.ts` の3か所
+- 紹介用の画像は、別に描かない。`npm run promo`（`tools/promo.ts`）が、今のアイコンと背景と画面から作る
 
 ## 別の画風の候補
 

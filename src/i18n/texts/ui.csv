@@ -135,7 +135,7 @@ short.all,装備の札（効果が3つ以上の時）,全{n},,All {n},
 short.block,装備の札（効果が3つ以上の時）,守{n},,Blk {n},
 short.heal,装備の札（効果が3つ以上の時）,♡{n},,♡{n},
 short.thorns,装備の札（効果が3つ以上の時）,トゲ{n},,Thn {n},
-stewExtra,戦闘、結果（4から先）,[extra]{n},,[extra] {n},
+stewExtra,戦闘、結果（4から先）,[extra]{n},,Endless {n},
 option.jar,出来事の選択,"牙、皮、核を
 [gear.oddJar]に",,"Fang, Hide, Core
 for a [gear.oddJar]",
